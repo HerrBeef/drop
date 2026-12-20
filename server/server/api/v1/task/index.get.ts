@@ -1,8 +1,8 @@
 import taskHandler from "~/server/internal/tasks";
 import type { MinimumRequestObject } from "~/server/h3";
 
-// TODO add web socket sessions for horizontal scaling
-// ID to admin
+// Task updates are broadcast across instances via RealtimeBus (PostgreSQL LISTEN/NOTIFY).
+// This map only holds request headers for the local instance's connections.
 const socketHeaders = new Map<string, MinimumRequestObject>();
 
 export default defineWebSocketHandler({

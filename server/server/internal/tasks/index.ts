@@ -7,6 +7,11 @@ import { ArkErrors, type } from "arktype";
 import pino from "pino";
 import { logger } from "~/server/internal/logging";
 import { Writable } from "node:stream";
+import {
+  getRealtimeBus,
+  RealtimeChannel,
+  type TaskUpdateEvent,
+} from "../realtime";
 
 import cleanupInvites from "./registry/invitations";
 import cleanupSessions from "./registry/sessions";
@@ -53,6 +58,8 @@ class TaskHandler {
   private taskPool = new Map<string, TaskPoolEntry>();
   // list of all clients currently connected to tasks
   private clientRegistry = new Map<string, PeerImpl>();
+  // task ID to set of client IDs watching it (includes remote tasks for horizontal scaling)
+  private taskClients = new Map<string, Set<string>>();
 
   private dailyScheduledTasks: TaskGroup[] = [
     "cleanup:invitations",
@@ -69,6 +76,81 @@ class TaskHandler {
     this.saveScheduledTask(cleanupObjects);
     this.saveScheduledTask(checkIntegrity);
     this.saveScheduledTask(rebuildLaunchboxIndex);
+
+    // Subscribe to cross-instance task updates
+    this.subscribeToRealtimeUpdates();
+  }
+
+  /**
+   * Subscribe to task updates from other instances via the RealtimeBus.
+   * When a task update arrives, dispatch it to locally-connected clients
+   * that are watching that task.
+   */
+  private subscribeToRealtimeUpdates() {
+    try {
+      const bus = getRealtimeBus();
+      bus.subscribe(RealtimeChannel.TaskUpdate, (event) => {
+        if (event.type !== RealtimeChannel.TaskUpdate) return;
+        this.dispatchRemoteTaskUpdate(event);
+      });
+    } catch {
+      // RealtimeBus not available (e.g., DATABASE_URL not set)
+      // Fall back to single-instance mode
+    }
+  }
+
+  /**
+   * Dispatch a task update received from another instance to local clients.
+   */
+  private dispatchRemoteTaskUpdate(event: TaskUpdateEvent) {
+    const clientIds = this.taskClients.get(event.taskId);
+    if (!clientIds || clientIds.size === 0) return;
+
+    const message = JSON.stringify(event.message);
+    for (const clientId of clientIds) {
+      const client = this.clientRegistry.get(clientId);
+      if (!client) {
+        clientIds.delete(clientId);
+        continue;
+      }
+      try {
+        client.send(message);
+      } catch (err) {
+        logger.warn({ err, clientId }, "Failed to send remote task update");
+        clientIds.delete(clientId);
+      }
+    }
+
+    if (clientIds.size === 0) {
+      this.taskClients.delete(event.taskId);
+    }
+  }
+
+  /**
+   * Publish a task update to all instances via the RealtimeBus.
+   */
+  private publishTaskUpdate(
+    taskId: string,
+    taskGroup: string,
+    message: TaskMessage,
+  ) {
+    try {
+      const bus = getRealtimeBus();
+      if (!bus.isConnected) return;
+
+      bus
+        .publish({
+          type: RealtimeChannel.TaskUpdate,
+          taskId,
+          taskGroup,
+          message,
+        })
+        .catch((err) => {
+          logger.warn({ err, taskId }, "Failed to publish task update");
+        });
+    } catch {
+      // RealtimeBus not available
+    }
   }
 
   /**
@@ -134,6 +216,10 @@ class TaskHandler {
             if (!client) continue;
             client.send(JSON.stringify(taskMessage));
           }
+
+          // Publish to other instances via RealtimeBus
+          this.publishTaskUpdate(task.id, taskEntry.taskGroup, taskMessage);
+
           updateCollectTimeout = undefined;
 
           for (const resolve of updateCollectResolves) {
@@ -310,6 +396,12 @@ class TaskHandler {
       task.clients.set(clientId, true); // Uniquely insert client to avoid sending duplicate traffic
     }
 
+    // Register for cross-instance updates (works for both local and remote tasks)
+    if (!this.taskClients.has(taskId)) {
+      this.taskClients.set(taskId, new Set());
+    }
+    this.taskClients.get(taskId)!.add(clientId);
+
     const catchupMessage: TaskMessage = {
       id: taskId,
       name: task.name,
@@ -336,6 +428,14 @@ class TaskHandler {
       this.sendDisconnectEvent(id, taskId);
     }
 
+    // Clean up cross-instance task client registrations
+    for (const [taskId, clientIds] of this.taskClients) {
+      clientIds.delete(id);
+      if (clientIds.size === 0) {
+        this.taskClients.delete(taskId);
+      }
+    }
+
     this.clientRegistry.delete(id);
   }
 
@@ -344,6 +444,10 @@ class TaskHandler {
     if (!task) return false;
 
     task.clients.delete(id);
+    this.taskClients.get(taskId)?.delete(id);
+    if (this.taskClients.get(taskId)?.size === 0) {
+      this.taskClients.delete(taskId);
+    }
     this.sendDisconnectEvent(id, taskId);
 
     const allClientIds = this.taskPool
