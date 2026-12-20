@@ -54,6 +54,19 @@ export abstract class LibraryProvider<CFG> {
     filename: string,
   ): Promise<{ size: number } | undefined>;
 
+  /**
+   * Resolves a file inside a version to an absolute path on local disk, so
+   * services can read it directly. Returns undefined when the file does not
+   * exist or the backend cannot expose local files.
+   */
+  abstract resolveFile(
+    game: string,
+    version: string,
+    filename: string,
+  ): Promise<
+    { absolutePath: string; size: number; mtimeMs: number } | undefined
+  >;
+
   abstract fsStats(): { freeSpace: number; totalSpace: number } | undefined;
 }
 

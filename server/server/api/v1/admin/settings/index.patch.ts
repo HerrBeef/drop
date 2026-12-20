@@ -1,5 +1,6 @@
 import { type } from "arktype";
 import { applicationSettings } from "~/server/internal/config/application-configuration";
+import { ps3netsrvManager } from "~/server/internal/ps3netsrv";
 import { readDropValidatedBody } from "~/server/arktype";
 import { defineEventHandler, createError } from "h3";
 import aclManager from "~/server/internal/acls";
@@ -13,6 +14,11 @@ const UpdateSettings = type({
   "generalSettings?": {
     serverName: "string",
     mLogoObjectId: "string | null",
+  },
+  "ps3netsrv?": {
+    enabled: "boolean",
+    bindAddress: "string",
+    port: "number",
   },
 });
 
@@ -45,6 +51,34 @@ export default defineEventHandler<{ body: typeof UpdateSettings.infer }>(
           body.generalSettings.mLogoObjectId || null,
         );
       }
+    }
+    if (body.ps3netsrv) {
+      if (
+        !Number.isInteger(body.ps3netsrv.port) ||
+        body.ps3netsrv.port < 1 ||
+        body.ps3netsrv.port > 65535
+      ) {
+        throw createError({
+          statusCode: 400,
+          statusMessage:
+            "ps3netsrv port must be an integer between 1 and 65535",
+        });
+      }
+      if (body.ps3netsrv.bindAddress.trim().length === 0) {
+        throw createError({
+          statusCode: 400,
+          statusMessage: "ps3netsrv bind address must not be empty",
+        });
+      }
+
+      await applicationSettings.set("ps3netsrvEnabled", body.ps3netsrv.enabled);
+      await applicationSettings.set(
+        "ps3netsrvBindAddress",
+        body.ps3netsrv.bindAddress.trim(),
+      );
+      await applicationSettings.set("ps3netsrvPort", body.ps3netsrv.port);
+
+      await ps3netsrvManager.applySettings();
     }
     return await applicationSettings.getSettings();
   },

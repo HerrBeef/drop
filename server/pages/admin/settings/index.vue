@@ -76,6 +76,76 @@
         </div>
       </div>
 
+      <div class="pb-4 border-b border-zinc-700 w-2xl mt-2">
+        <h2 class="text-xl font-semibold text-zinc-100">
+          {{ $t("settings.admin.ps3netsrv.title") }}
+        </h2>
+        <p class="mt-1 text-sm text-zinc-400">
+          {{ $t("settings.admin.ps3netsrv.description") }}
+        </p>
+
+        <div class="mt-4 flex items-center gap-x-2">
+          <input
+            id="ps3netsrvEnabled"
+            v-model="settings.ps3netsrv.enabled"
+            type="checkbox"
+            name="ps3netsrvEnabled"
+            class="size-4 rounded border-zinc-700 bg-zinc-800 text-blue-600 focus:ring-blue-600"
+            @change="allowSave = true"
+          />
+          <label
+            for="ps3netsrvEnabled"
+            class="block text-sm/6 font-medium text-zinc-100"
+            >{{ $t("settings.admin.ps3netsrv.enabled") }}</label
+          >
+        </div>
+
+        <div class="mt-4">
+          <label
+            for="ps3netsrvBindAddress"
+            class="block text-sm/6 font-medium text-zinc-100"
+            >{{ $t("settings.admin.ps3netsrv.bindAddress") }}</label
+          >
+          <div class="mt-2">
+            <input
+              id="ps3netsrvBindAddress"
+              v-model="settings.ps3netsrv.bindAddress"
+              type="text"
+              name="ps3netsrvBindAddress"
+              class="block w-full rounded-md bg-zinc-800 px-3 py-1.5 text-base text-zinc-100 outline outline-1 -outline-offset-1 outline-zinc-700 placeholder:text-zinc-400 focus:outline focus:outline-2 focus:-outline-offset-2 focus:outline-blue-600 sm:text-sm/6"
+              @input="allowSave = true"
+            />
+          </div>
+          <p class="mt-1 text-sm text-zinc-400">
+            {{ $t("settings.admin.ps3netsrv.bindAddressDescription") }}
+          </p>
+        </div>
+
+        <div class="mt-4">
+          <label
+            for="ps3netsrvPort"
+            class="block text-sm/6 font-medium text-zinc-100"
+            >{{ $t("settings.admin.ps3netsrv.port") }}</label
+          >
+          <div class="mt-2">
+            <input
+              id="ps3netsrvPort"
+              v-model.number="settings.ps3netsrv.port"
+              type="number"
+              min="1"
+              max="65535"
+              name="ps3netsrvPort"
+              class="block w-full rounded-md bg-zinc-800 px-3 py-1.5 text-base text-zinc-100 outline outline-1 -outline-offset-1 outline-zinc-700 placeholder:text-zinc-400 focus:outline focus:outline-2 focus:-outline-offset-2 focus:outline-blue-600 sm:text-sm/6"
+              @input="allowSave = true"
+            />
+          </div>
+        </div>
+
+        <p class="mt-4 rounded-md bg-yellow-600/10 p-3 text-sm text-yellow-500">
+          {{ $t("settings.admin.ps3netsrv.securityWarning") }}
+        </p>
+      </div>
+
       <ModalUploadFile
         v-model="uploadLogoOpen"
         :endpoint="`/api/v1/admin/settings/logo`"
@@ -139,6 +209,11 @@ async function saveSettings() {
         generalSettings: {
           serverName: settings.value.generalSettings.serverName,
           mLogoObjectId: settings.value.generalSettings.mLogoObjectId,
+        },
+        ps3netsrv: {
+          enabled: settings.value.ps3netsrv.enabled,
+          bindAddress: settings.value.ps3netsrv.bindAddress,
+          port: settings.value.ps3netsrv.port,
         },
       },
     });

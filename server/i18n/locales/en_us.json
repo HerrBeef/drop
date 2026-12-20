@@ -675,6 +675,15 @@
         "title": "General settings",
         "uploadLogo": "Upload logo"
       },
+      "ps3netsrv": {
+        "bindAddress": "Bind address",
+        "bindAddressDescription": "Interface address to listen on. Use 0.0.0.0 for all interfaces, or your LAN IP. Loopback (127.0.0.1) only allows local clients.",
+        "description": "Expose PS3 ISO games to real PlayStation 3 consoles running webMAN MOD over your local network.",
+        "enabled": "Enable ps3netsrv",
+        "port": "Port",
+        "securityWarning": "The ps3netsrv protocol has no authentication. Only enable it on trusted networks; anyone who can reach the port can read the exposed ISOs.",
+        "title": "PS3 network server (ps3netsrv)"
+      },
       "store": {
         "dropGameAltPlaceholder": "Example Game icon",
         "dropGameDescriptionPlaceholder": "This is an example game. It will be replaced if you import a game.",
