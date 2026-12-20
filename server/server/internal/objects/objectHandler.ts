@@ -71,6 +71,7 @@ export abstract class ObjectBackend {
     metadata: ObjectMetadata,
   ): Promise<boolean>;
   abstract fetchHash(id: ObjectReference): Promise<string | undefined>;
+  abstract hasContent(id: ObjectReference): Promise<boolean>;
   abstract listAll(): Promise<string[]>;
   abstract cleanupMetadata(taskLogger: pino.Logger): Promise<void>;
 }
@@ -219,6 +220,7 @@ export class ObjectHandler {
    * @param id object id
    * @param sourceFetcher callback used to provide image
    * @param userId user to check, or act as anon user
+   * @param allowOverwrite whether to allow overwriting an object that already has content
    * @returns
    * @description If we need to fetch a remote resource, it doesn't make sense
    * to immediately fetch the object, *then* check permissions.
@@ -230,6 +232,7 @@ export class ObjectHandler {
     id: ObjectReference,
     sourceFetcher: () => Promise<Source>,
     userId?: string,
+    allowOverwrite: boolean = false,
   ) {
     const metadata = await this.backend.fetchMetadata(id);
     if (!metadata) return false;
@@ -242,8 +245,11 @@ export class ObjectHandler {
 
     if (!hasPermission) return false;
 
+    if (!allowOverwrite && (await this.backend.hasContent(id))) {
+      return false;
+    }
+
     const source = await sourceFetcher();
-    // TODO: prevent user from overwriting existing object
     const result = await this.backend.write(id, source);
 
     return result;
