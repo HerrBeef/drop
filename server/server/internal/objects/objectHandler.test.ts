@@ -1,10 +1,6 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { ObjectHandler, ObjectBackend } from "./objectHandler";
-import type {
-  ObjectMetadata,
-  ObjectReference,
-  Source,
-} from "./objectHandler";
+import type { ObjectMetadata, ObjectReference, Source } from "./objectHandler";
 import type { Writable } from "stream";
 import { Readable } from "stream";
 import type pino from "pino";
@@ -36,9 +32,7 @@ class MockObjectBackend extends ObjectBackend {
     return false;
   }
 
-  async startWriteStream(
-    _id: ObjectReference,
-  ): Promise<Writable | undefined> {
+  async startWriteStream(_id: ObjectReference): Promise<Writable | undefined> {
     return undefined;
   }
 
