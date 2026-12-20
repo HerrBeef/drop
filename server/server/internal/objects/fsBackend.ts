@@ -181,6 +181,16 @@ export class FsObjectBackend extends ObjectBackend {
     return true;
   }
 
+  async hasContent(id: ObjectReference): Promise<boolean> {
+    const objectPath = path.join(this.baseObjectPath, id);
+    try {
+      const stat = await fs.promises.stat(objectPath);
+      return stat.isFile() && stat.size > 0;
+    } catch {
+      return false;
+    }
+  }
+
   async fetchHash(id: ObjectReference): Promise<string | undefined> {
     const cacheResult = await this.hashStore.get(id);
     // FsHashStore#get returns undefined on a database miss, not null
