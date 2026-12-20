@@ -26,7 +26,7 @@ pub async fn upload(
 
     info!("Uploading chunks");
 
-    let v2_manifest = generate_v2_manifest(
+    generate_v2_manifest(
         Path::new(&path),
         ClosureFactory::new(
             async move |id: String| {
@@ -64,7 +64,7 @@ async fn get_depot_manifest(operator: &Operator) -> Result<DepotManifest, anyhow
 }
 
 fn get_operator(config: Config, name: &Option<String>) -> anyhow::Result<Operator> {
-    let operator = match if let Some(name) = name {
+    let config_option = if let Some(name) = name {
         config
             .get(name)
             .ok_or(anyhow::anyhow!("Name does not exist"))?
@@ -72,8 +72,7 @@ fn get_operator(config: Config, name: &Option<String>) -> anyhow::Result<Operato
         config.get_active().ok_or(anyhow::anyhow!(
             "No active connection set. Please specify with --name"
         ))?
-    } {
-        ConfigOption::S3(s3_config) => s3_config.build()?,
     };
-    Ok(operator)
+    let ConfigOption::S3(s3_config) = config_option;
+    s3_config.build()
 }

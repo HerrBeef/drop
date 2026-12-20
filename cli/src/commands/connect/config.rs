@@ -46,7 +46,7 @@ impl Config {
             .expect("Apparently your home directory doesn't exist") // Should probably formalise that error
             .join(CONFIG_DIR);
         if fs::exists(&save_path)
-            .unwrap_or_else(|_| panic!("Could not read save path {:#?}", &save_path))
+            .unwrap_or_else(|_| panic!("Could not read save path {:#?}", save_path))
         {
             serde_json::from_str(&fs::read_to_string(save_path).unwrap()).unwrap()
         } else {
@@ -92,9 +92,8 @@ pub async fn manage_configuration(
             return Err(anyhow::anyhow!("User cancelled action"));
         }
     }
-    let config_option = match option {
-        ConfigOptionCli::S3(s3_config_cli) => s3_config_cli.clone().configure(&mut name).await?,
-    };
+    let ConfigOptionCli::S3(s3_config_cli) = option;
+    let config_option = s3_config_cli.clone().configure(&mut name).await?;
     let name = name.expect("Default name was not provided by ConfigOption. This is a bug");
     config.add_item(name, config_option.clone());
     let operator = config_option.build()?;

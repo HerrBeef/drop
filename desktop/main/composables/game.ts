@@ -14,7 +14,6 @@ const gameRegistry: { [key: string]: { game: Game; version: Ref<GameVersion | un
 const gameStatusRegistry: { [key: string]: Ref<GameStatus> } = {};
 
 export const parseStatus = (status: RawGameStatus): GameStatus => {
-  console.log(status[0]);
   if (status[0]) {
     return status[0];
   }
@@ -33,26 +32,21 @@ export const useGame = async (gameId: string) => {
     } = await invoke("fetch_game", {
       gameId,
     });
-    gameRegistry[gameId] = { game: data.game, version: ref(data.version) };
+    const gameEntry = { game: data.game, version: ref(data.version) };
+    gameRegistry[gameId] = gameEntry;
     if (!gameStatusRegistry[gameId]) {
-      gameStatusRegistry[gameId] = ref(parseStatus(data.status));
+      const statusRef = ref(parseStatus(data.status));
+      gameStatusRegistry[gameId] = statusRef;
 
       listen(`update_game/${gameId}`, (event) => {
         const payload: {
           status: RawGameStatus;
           version?: GameVersion;
         } = event.payload as any;
-        gameStatusRegistry[gameId].value = parseStatus(payload.status);
+        statusRef.value = parseStatus(payload.status);
 
-        /**
-         * I am not super happy about this.
-         *
-         * This will mean that we will still have a version assigned if we have a game installed then uninstall it.
-         * It is necessary because a flag to check if we should overwrite seems excessive, and this function gets called
-         * on transient state updates.
-         */
         if (payload.version) {
-          gameRegistry[gameId].version.value = payload.version;
+          gameEntry.version.value = payload.version;
         }
       });
     }
@@ -60,6 +54,9 @@ export const useGame = async (gameId: string) => {
 
   const game = gameRegistry[gameId];
   const status = gameStatusRegistry[gameId];
+  if (!game || !status) {
+    throw new Error(`Game ${gameId} not found in registry`);
+  }
   return { ...game, status };
 };
 

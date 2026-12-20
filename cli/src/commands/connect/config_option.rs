@@ -19,9 +19,7 @@ pub enum ConfigOption {
 
 impl ConfigOption {
     pub fn build(&self) -> anyhow::Result<Operator> {
-        Ok(match self {
-            ConfigOption::S3(s3_config) => s3_config.build()?,
-        }
-        .layer(LoggingLayer::default()))
+        let ConfigOption::S3(s3_config) = self;
+        Ok(s3_config.build()?.layer(LoggingLayer::default()))
     }
 }
