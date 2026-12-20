@@ -19,7 +19,7 @@
           </p>
           <NuxtLink
             class="mt-4 rounded-md inline-flex items-center text-sm font-semibold text-blue-500 hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
-            href="https://droposs.org/docs/admin/authentication/simple"
+            href="https://github.com/HerrBeef/drop/blob/develop/sites/docs/src/content/docs/admin/authentication/simple.mdx"
             target="_blank"
           >
             <i18n-t
@@ -74,7 +74,7 @@
           </p>
           <NuxtLink
             class="mt-4 rounded-md inline-flex items-center text-sm font-semibold text-blue-500 hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
-            href="https://droposs.org/docs/admin/authentication/oidc"
+            href="https://github.com/HerrBeef/drop/blob/develop/sites/docs/src/content/docs/admin/authentication/oidc.md"
             target="_blank"
           >
             <i18n-t

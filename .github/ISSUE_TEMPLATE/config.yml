@@ -4,5 +4,5 @@ contact_links:
     url: https://github.com/HerrBeef/drop/security/advisories/new
     about: Please report security vulnerabilities privately, not as a public issue. See SECURITY.md.
   - name: Documentation
-    url: https://developer.droposs.org/
+    url: https://github.com/HerrBeef/drop/tree/develop/sites/docs/src/content/docs
     about: Check the documentation for setup, usage, and development guides.

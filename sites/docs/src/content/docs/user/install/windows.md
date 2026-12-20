@@ -2,7 +2,7 @@
 title: Windows
 ---
 
-To install drop-app on Windows, simply download the setup executable [from our website](https://droposs.org/download) and run it.
+To install drop-app on Windows, simply download the setup executable [from our GitHub releases page](https://github.com/HerrBeef/drop/releases) and run it.
 
 ## Uninstalling drop-app
 

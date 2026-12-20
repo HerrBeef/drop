@@ -122,7 +122,7 @@ export function Team() {
           <div className="mt-6">
             <Button
               className="w-full sm:w-auto"
-              href="https://developer.droposs.org/contributing"
+              href="https://github.com/HerrBeef/drop/blob/develop/CONTRIBUTING.md"
               target="_blank"
               variant="outline"
             >

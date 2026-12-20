@@ -2,8 +2,6 @@
 
 Thank you for your interest in contributing to Headwater! This document provides an overview of the repository structure and how to get started.
 
-For the full contributing guide, see [developer.droposs.org/contributing](https://developer.droposs.org/contributing).
-
 ## Repository Structure
 
 Headwater is a polyglot monorepo. Here's what each directory contains:
@@ -107,4 +105,4 @@ All components have CI workflows that run on PRs:
 ## Reporting Issues
 
 - **Bugs**: Open a GitHub issue
-- **Security vulnerabilities**: Email security@droposs.org (do NOT open a public issue)
+- **Security vulnerabilities**: Use [GitHub private vulnerability reporting](https://github.com/HerrBeef/drop/security/advisories/new) (do NOT open a public issue)

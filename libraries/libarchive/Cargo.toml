@@ -3,7 +3,7 @@ name = "libarchive-drop"
 version = "0.1.1"
 authors = ["Jamie Winsor <reset@chef.io>", "Drop OSS"]
 license = "Apache-2.0"
-repository = "https://lab.droposs.org/drop-oss/drop/-/tree/develop/libraries/libarchive"
+repository = "https://github.com/HerrBeef/drop/tree/develop/libraries/libarchive"
 description = "A safe Rust API for authoring and extracting archives with libarchive"
 keywords = ["libarchive", "archive", "tar", "zip"]
 

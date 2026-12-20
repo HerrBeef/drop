@@ -1,3 +1,3 @@
 # Contributing
 
-Check out our contributing guidelines on our developer docs: [https://developer.droposs.org/contributing](https://developer.droposs.org/contributing).
+Check out our contributing guidelines in [CONTRIBUTING.md](../CONTRIBUTING.md).

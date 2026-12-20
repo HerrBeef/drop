@@ -438,7 +438,7 @@
 
         <NuxtLink
           class="transition text-xs text-zinc-600 hover:underline hover:text-zinc-400"
-          href="https://droposs.org/docs/reference/library-sources"
+          href="https://github.com/HerrBeef/drop/blob/develop/sites/docs/src/content/docs/reference/library-sources.mdx"
           target="_blank"
         >
           <i18n-t
