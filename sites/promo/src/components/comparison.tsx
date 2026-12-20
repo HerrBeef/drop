@@ -16,7 +16,7 @@ import {
 } from '@heroicons/react/16/solid'
 import { useSearchParams } from 'next/navigation'
 import type React from 'react'
-function DropLogo() {
+function HeadwaterLogo() {
   return (
     <div className="relative -mb-1 inline-flex items-center justify-center gap-x-1">
       <svg
@@ -29,7 +29,7 @@ function DropLogo() {
       </svg>
       <Mark aria-hidden="true" className="h-6" />
       <span className="font-display text-xl font-bold text-blue-400 uppercase">
-        Drop
+        Headwater
       </span>
     </div>
   )
@@ -98,9 +98,9 @@ const projects: Array<{
   }
 }> = [
   {
-    name: 'Drop OSS' as const,
+    name: 'Headwater' as const,
     slug: 'drop',
-    logo: DropLogo,
+    logo: HeadwaterLogo,
     description: 'An open-source and free self-hosted Steam alternative.',
     href: '/',
     highlights: [
@@ -273,7 +273,7 @@ function Header() {
       </Heading>
       <Lead className="mt-6 max-w-3xl">
         A breakdown between the different projects available to you, put
-        together by the Drop OSS project.
+        together by the Headwater project.
       </Lead>
       <Subheading className="mt-2">Last updated 19-01-2026</Subheading>
     </Container>

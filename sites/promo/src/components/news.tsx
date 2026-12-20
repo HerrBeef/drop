@@ -216,8 +216,8 @@ export default function News() {
           What&apos;s about to drop?
         </Heading>
         <Lead className="mt-6 max-w-3xl">
-          Check out what&apos;s new and what&apos;s upcoming in Drop through our
-          hand-written articles by the core team of Drop.
+          Check out what&apos;s new and what&apos;s upcoming in Headwater through our
+          hand-written articles by the core team of Headwater.
         </Lead>
       </Container>
       {page === 1 && <FeaturedPosts />}

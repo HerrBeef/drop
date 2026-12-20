@@ -17,7 +17,7 @@ function CallToAction() {
         </p>
       </hgroup>
       <p className="mx-auto mt-6 max-w-xs text-sm/6 text-zinc-400">
-        Get started hosting Drop in 10 minutes or less, and explore all the
+        Get started hosting Headwater in 10 minutes or less, and explore all the
         features it has to offer.
       </p>
       <div className="mt-6">
@@ -68,7 +68,7 @@ function Sitemap() {
           <SitemapLink href="/docs">
             Self-hosters
           </SitemapLink>
-          <SitemapLink href="https://developer.droposs.org/">
+          <SitemapLink href="https://developer.headwater-oss.org/">
             Developers
           </SitemapLink>
         </SitemapLinks>
@@ -79,7 +79,7 @@ function Sitemap() {
           <SitemapLink href="https://discord.gg/ACq4qZp4a9">
             Discord
           </SitemapLink>
-          <SitemapLink href="https://github.com/orgs/Drop-OSS/discussions">
+          <SitemapLink href="https://github.com/orgs/Headwater-OSS/discussions">
             GitHub Discussions
           </SitemapLink>
         </SitemapLinks>
@@ -143,7 +143,7 @@ function SocialLinks() {
   return (
     <>
       <Link
-        href="https://github.com/Drop-OSS"
+        href="https://github.com/Headwater-OSS"
         target="_blank"
         aria-label="Check us out on GitHub"
         className="text-gray-950 data-hover:text-gray-950/75"
@@ -165,7 +165,7 @@ function SocialLinks() {
 function Copyright() {
   return (
     <div className="text-xs text-zinc-400">
-      &copy; {new Date().getFullYear()} Drop OSS. Website licensed under AGPLv3 and
+      &copy; {new Date().getFullYear()} Headwater. Website licensed under AGPLv3 and
       Tailwind UI Plus (where applicable).
     </div>
   )

@@ -18,7 +18,7 @@ import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
   description:
-    'Drop is an open-source, self-hostabled alternative to platforms like Steam and Epic Games.',
+    'Headwater is an open-source, self-hostabled alternative to platforms like Steam and Epic Games.',
 }
 
 function Hero() {
@@ -32,7 +32,7 @@ function Hero() {
             An open Steam.
           </h1>
           <p className="mt-8 max-w-lg text-xl/7 font-medium text-zinc-100/75 sm:text-2xl/8">
-            Drop is an open-source, self-hosted alternative to platforms like
+            Headwater is an open-source, self-hosted alternative to platforms like
             Steam and Epic.
           </p>
           <div className="mt-12 flex flex-col gap-x-6 gap-y-4 sm:flex-row">
@@ -54,13 +54,13 @@ function FeatureSection() {
     <div className="py-24 sm:py-32">
       <div className="mx-auto max-w-7xl px-6 lg:px-8">
         <div className="mx-auto max-w-2xl sm:text-center">
-          <Subheading>Drop OSS</Subheading>
+          <Subheading>Headwater</Subheading>
           <Heading as="h3" className="mt-2 max-w-4xl">
             The ultimate self-hosted game manager.
           </Heading>
 
           <p className="mt-6 text-lg/8 text-zinc-400">
-            Drop is built from the ground up to be flexible, fast, and
+            Headwater is built from the ground up to be flexible, fast, and
             beautiful. It&apos;s designed to scale with your library, and handle
             thousands of games.
           </p>
@@ -91,7 +91,7 @@ function FeatureSection() {
               Self-hosted &amp; open-source.
             </dt>{' '}
             <dd className="inline">
-              Run Drop entirely on your own hardware. Your library, your data,
+              Run Headwater entirely on your own hardware. Your library, your data,
               your rules &mdash; all under the AGPLv3.
             </dd>
           </div>
@@ -177,7 +177,7 @@ function BentoSection() {
         <BentoCard
           eyebrow="Metadata"
           title="Rich metadata editing"
-          description="Drop has a rich metadata editor - you can use Markdown, images, and update icons, descriptions, and names."
+          description="Headwater has a rich metadata editor - you can use Markdown, images, and update icons, descriptions, and names."
           graphic={
             <div className="flex h-full w-full items-center justify-center p-4">
               <div className="bg-position-center h-full w-full grow rounded-lg bg-[url(/screenshots/metadata.webp)] bg-cover bg-no-repeat" />
@@ -189,7 +189,7 @@ function BentoSection() {
         <BentoCard
           eyebrow="Store"
           title="Let your users discover games"
-          description="Drop has a fully featured store, where your users can discover and filter your game library, and create collections of their favourite games."
+          description="Headwater has a fully featured store, where your users can discover and filter your game library, and create collections of their favourite games."
           graphic={
             <div className="flex h-full w-full items-center justify-center p-4">
               <div className="bg-position-center h-full w-full grow rounded-lg bg-[url(/screenshots/storepage.png)] bg-cover bg-no-repeat" />
@@ -201,7 +201,7 @@ function BentoSection() {
         <BentoCard
           eyebrow="Authentication"
           title="Flexible authentication"
-          description="Drop supports both simple and SSO authentication, so users can sign in however suits them."
+          description="Headwater supports both simple and SSO authentication, so users can sign in however suits them."
           graphic={
             <div className="flex h-full w-full items-center justify-center p-4">
               <div className="bg-position-center h-full w-full grow rounded-lg bg-[url(/screenshots/authentication.png)] bg-cover bg-no-repeat" />
@@ -213,7 +213,7 @@ function BentoSection() {
         <BentoCard
           eyebrow="Metadata"
           title="Automatically import metadata"
-          description="Drop can import metadata for your games from platforms like IGDB, GiantBomb, and PCGamingWiki."
+          description="Headwater can import metadata for your games from platforms like IGDB, GiantBomb, and PCGamingWiki."
           graphic={<LogoCluster />}
           className="lg:col-span-2"
         />

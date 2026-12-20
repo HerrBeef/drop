@@ -1,4 +1,5 @@
 <div align="center">
+<img src="./desktop/headwater.svg" width="120"/>
 <h1>Headwater</h1>
 <p><em>An open-source game distribution platform</em></p>
 </div>

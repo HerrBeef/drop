@@ -14,14 +14,14 @@ export default defineConfig({
         starlightLinksValidator(),
         starlightImageZoom(),
       ],
-      title: "Drop OSS",
-      logo: { src: "./src/assets/wordmark.png", replacesTitle: true },
+      title: "Headwater",
+      logo: { src: "./src/assets/headwater.svg" },
       tableOfContents: { minHeadingLevel: 2, maxHeadingLevel: 4 },
       social: [
         {
           icon: "github",
           label: "GitHub",
-          href: "https://github.com/Drop-OSS/",
+          href: "https://github.com/headwater-oss/",
         },
         {
           icon: "discord",
