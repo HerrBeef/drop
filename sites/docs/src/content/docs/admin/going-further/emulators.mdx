@@ -11,6 +11,8 @@ Emulation, broadly speaking, is launching one game with another executable, inst
 
 For convenience's sake, we can also specify file extensions for Headwater's auto-detect features. For this guide, we'll use `.rom`
 
+Suggestions starting with `.` are matched against the file extension. Any other suggestion is treated as a **path suffix** and matched case-insensitively against the whole relative file path, on a path-segment boundary. This is useful for folder-based dumps: for example, the suggestion `ps3_game/usrdir/eboot.bin` detects PlayStation 3 disc dumps, and the matched path (e.g. `PS3_GAME/USRDIR/EBOOT.BIN`) becomes the launch command passed to the emulator via `{rom}`. See the [PS3 guide](/drop/docs/admin/going-further/ps3/) for a concrete example.
+
 <Steps>
 1. ## Import the emulator
 

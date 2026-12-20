@@ -93,6 +93,11 @@ class ApplicationConfiguration {
         serverName: await applicationSettings.get("serverName"),
         mLogoObjectId: await applicationSettings.get("mLogoObjectId"),
       },
+      ps3netsrv: {
+        enabled: await applicationSettings.get("ps3netsrvEnabled"),
+        bindAddress: await applicationSettings.get("ps3netsrvBindAddress"),
+        port: await applicationSettings.get("ps3netsrvPort"),
+      },
     };
   }
 }

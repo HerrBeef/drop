@@ -10,6 +10,10 @@ model ApplicationSettings {
     showGamePanelTextDecoration Boolean @default(true)
     serverName String @default("Drop")
     mLogoObjectId String?
+
+    ps3netsrvEnabled     Boolean @default(false)
+    ps3netsrvBindAddress String  @default("127.0.0.1")
+    ps3netsrvPort        Int     @default(38008)
 }
 
 enum Platform {

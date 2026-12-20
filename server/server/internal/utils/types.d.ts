@@ -20,4 +20,9 @@ export type Settings = {
     serverName: string;
     mLogoObjectId: string | null;
   };
+  ps3netsrv: {
+    enabled: boolean;
+    bindAddress: string;
+    port: number;
+  };
 };

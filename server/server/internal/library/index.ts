@@ -20,6 +20,7 @@ import gameSizeManager from "~/server/internal/gamesize";
 import type { ImportVersion } from "~/server/api/v1/admin/import/version/index.post";
 import { GameType, type Platform } from "~/prisma/client/enums";
 import { castManifest } from "./manifest/utils";
+import { matchEmulatorSuggestion } from "./emulator-suggestions";
 import { Shescape } from "shescape";
 import type { Prisma } from "~/prisma/client/client";
 
@@ -76,6 +77,17 @@ class LibraryManager {
 
   getLibrary(libraryId: string): LibraryProvider<unknown> | undefined {
     return this.libraries.get(libraryId);
+  }
+
+  async resolveVersionFile(
+    libraryId: string,
+    game: string,
+    version: string,
+    filename: string,
+  ) {
+    const library = this.libraries.get(libraryId);
+    if (!library) return undefined;
+    return await library.resolveFile(game, version, filename);
   }
 
   async fetchLibraries(): Promise<WorkingLibrarySource[]> {
@@ -369,7 +381,7 @@ class LibraryManager {
       }
       for (const emulator of emulators) {
         for (const suggestion of emulator.emulatorSuggestions) {
-          if (suggestion != ext) continue;
+          if (!matchEmulatorSuggestion(suggestion, filename, ext)) continue;
           const fuzzyValue = fuzzy(basename, game.mName);
           options.push({
             type: "emulator",

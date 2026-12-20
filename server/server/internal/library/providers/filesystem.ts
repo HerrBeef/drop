@@ -102,6 +102,20 @@ export class FilesystemProvider implements LibraryProvider<
     return { size: Number(stat) };
   }
 
+  async resolveFile(game: string, version: string, filename: string) {
+    const versionDir = path.join(this.config.baseDir, game, version);
+    const absolutePath = path.join(versionDir, filename);
+    if (!absolutePath.startsWith(versionDir + path.sep)) return undefined;
+    if (!fs.existsSync(absolutePath)) return undefined;
+    const stat = fs.statSync(absolutePath);
+    if (!stat.isFile()) return undefined;
+    return {
+      absolutePath,
+      size: stat.size,
+      mtimeMs: stat.mtimeMs,
+    };
+  }
+
   fsStats() {
     return fsStats(this.config.baseDir);
   }

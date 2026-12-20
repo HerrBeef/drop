@@ -1,0 +1,78 @@
+---
+title: PS3 games (RPCS3 and real hardware)
+---
+
+import { Steps } from "@astrojs/starlight/components";
+
+Headwater can distribute PlayStation 3 games both to PC clients (launched through the RPCS3 emulator) and to real PlayStation 3 consoles on your network (via the built-in ps3netsrv server, used by webMAN MOD).
+
+:::caution
+Only host games you have the legal right to distribute. The ps3netsrv protocol has **no authentication**: anyone who can reach the port can list and read the exposed ISOs. Only enable it on trusted networks.
+:::
+
+## PC clients: RPCS3
+
+Follow the [Emulators](/drop/docs/admin/going-further/emulators/) guide with these concrete values:
+
+<Steps>
+1. ## Import RPCS3 as an emulator
+
+   Import RPCS3 as a game, set its type to "emulator", and import a version containing the RPCS3 binaries for each platform you want to support.
+
+2. ## Configure the RPCS3 launch commands
+
+   Add a launch executable per platform, using the `{rom}` placeholder:
+
+   - Windows: `rpcs3.exe --no-gui "{rom}"`
+   - Linux: `rpcs3 --no-gui "{rom}"`
+
+   Add these suggestions to auto-detect PS3 games during version import:
+
+   - `.iso` — ISO disc images
+   - `.pkg` — installable PKG files
+   - `ps3_game/usrdir/eboot.bin` — folder-based disc dumps (the matched `PS3_GAME/USRDIR/EBOOT.BIN` path is passed to RPCS3)
+   - `ps3_disc.sfb` — disc marker files
+
+3. ## Import your PS3 games
+
+   Import the game (IGDB and LaunchBox both have PlayStation 3 metadata), then import its version. The auto-suggest dropdown will offer the detected ROM files; selecting one pre-fills the launch configuration and links it to RPCS3.
+
+   When a user launches the game on a client, Headwater checks that RPCS3 is installed (offering to install it if not) and runs the RPCS3 launch command with `{rom}` replaced by the absolute path of the game's ROM.
+
+</Steps>
+
+:::note
+RPCS3 stores its save games in its own profile directory, not in the game folder. Cloud saves therefore do not cover RPCS3 save data yet.
+:::
+
+## Real hardware: ps3netsrv
+
+Headwater includes a read-only ps3netsrv server, so a jailbroken PS3 running webMAN MOD can browse and mount your ISO games directly from the server.
+
+<Steps>
+1. ## Enable the service
+
+   Go to **Admin → Settings → General** and configure the "PS3 network server (ps3netsrv)" section:
+
+   - **Enable ps3netsrv**: turns the service on. It is disabled by default.
+   - **Bind address**: the interface to listen on. The default `127.0.0.1` only allows local clients; use your server's LAN IP (or `0.0.0.0` for all interfaces) so the PS3 can connect.
+   - **Port**: defaults to `38008`, the standard ps3netsrv port.
+
+   The service (re)starts immediately when you save. When running in Docker, publish the port as well (e.g. `-p 38008:38008`).
+
+2. ## Configure webMAN MOD
+
+   On the PS3, add a net server in webMAN MOD's settings (usually under "Network" / "ps3netsrv"): enter your Headwater server's IP address and the port you configured. Scan for games; titles appear under the net server's `PS3ISO` folder and can be mounted like local ISOs.
+
+</Steps>
+
+### What is exposed
+
+- Games are published under `/PS3ISO/<game name>.iso` when a version's launch configuration is **linked to an emulator** and points at an `.iso` file. This is the same configuration used for RPCS3 launching, so one import serves both PC clients and real hardware.
+- Only filesystem-backed libraries can be served (the server reads the ISO bytes directly from disk).
+- The service is **read-only**: write, delete, mkdir and rmdir commands are always rejected.
+- Folder-based (JB) dumps are **not** converted to virtual ISOs; `/GAMES` is exposed as an empty directory. Only ISO files are served.
+
+:::caution
+The ps3netsrv protocol has no authentication or encryption. Treat the bind address as a trust boundary: prefer a specific LAN IP over `0.0.0.0`, and do not expose the port to the internet.
+:::
