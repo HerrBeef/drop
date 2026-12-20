@@ -88,10 +88,7 @@ pub fn extract(file: PathBuf) -> Result<(), BackupError> {
     let manifest: CloudSaveMetadata = serde_json::from_slice(&manifest_slice)?;
 
     for file in manifest.files {
-        let file_id = file
-            .id
-            .as_ref()
-            .ok_or(BackupError::ParseError)?;
+        let file_id = file.id.as_ref().ok_or(BackupError::ParseError)?;
         let current_path = path.join(file_id);
 
         let manager = BackupManager::new();
@@ -193,9 +190,7 @@ pub fn parse_path(
 ) -> Result<PathBuf, BackupError> {
     let mut s = PathBuf::new();
     for component in path.components() {
-        let component_str = component
-            .as_str()
-            .ok_or(BackupError::ParseError)?;
+        let component_str = component.as_str().ok_or(BackupError::ParseError)?;
         match component_str {
             ROOT => s.push(backup_handler.root_translate(&path, game)?),
             GAME => s.push(backup_handler.game_translate(&path, game)?),

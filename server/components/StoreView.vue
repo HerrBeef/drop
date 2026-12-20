@@ -528,7 +528,7 @@ function initialOptionValues(): OptionValues {
           Object.entries(storedValue).filter(
             ([key, on]) => on && allowed.includes(key),
           ),
-        );
+        ) as { [key: string]: boolean | undefined };
         validated[option.param] = filtered;
       }
     }
