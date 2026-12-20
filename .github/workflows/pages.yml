@@ -15,11 +15,10 @@ on:
   # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
 
-# Sets permissions of the GITHUB_TOKEN to allow deployment to GitHub Pages
+# Publishing uses the gh-pages branch (Pages source: "Deploy from a branch"),
+# since this repository is a fork and GitHub only offers branch-based Pages.
 permissions:
-  contents: read
-  pages: write
-  id-token: write
+  contents: write
 
 # Allow only one concurrent deployment per the "pages" group, skipping runs queued
 # between the in-progress run and the latest queued one. cancel-in-progress defaults
@@ -50,10 +49,6 @@ jobs:
       - name: Install dependencies
         run: pnpm install --filter radiant... --filter docs-next...
 
-      - name: Setup Pages
-        id: setup_pages
-        uses: actions/configure-pages@v6
-
       - name: Restore cache
         uses: actions/cache@v6
         with:
@@ -69,32 +64,35 @@ jobs:
         working-directory: sites/promo
         run: pnpm run build
         env:
-          PAGES_BASE_PATH: ${{ steps.setup_pages.outputs.base_path }}
+          PAGES_BASE_PATH: /drop
 
       - name: Build docs site with Astro
         working-directory: sites/docs
         run: pnpm run build
 
-      # Nest the Starlight docs (built with base: "/docs") inside the promo export
-      # so both ship from a single GitHub Pages deployment at /docs.
+      # Nest the Starlight docs (built with base: "/drop/docs") inside the promo export
+      # so both ship from a single GitHub Pages deployment at /drop/docs.
       - name: Assemble docs into /docs
         run: |
           rm -rf sites/promo/out/docs
           mkdir -p sites/promo/out/docs
           cp -r sites/docs/dist/. sites/promo/out/docs/
 
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: sites/promo/out
-
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
-    needs: build
-    steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+      - name: Deploy to gh-pages branch
+        run: |
+          cp -r sites/promo/out /tmp/site-out
+          touch /tmp/site-out/.nojekyll
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin gh-pages > /dev/null 2>&1; then
+            git fetch origin gh-pages:gh-pages
+            git checkout gh-pages
+          else
+            git checkout --orphan gh-pages
+          fi
+          git rm -rf --ignore-unmatch .
+          git clean -fdx
+          cp -r /tmp/site-out/. .
+          git add -A
+          git commit -m "Deploy site"
+          git push origin gh-pages
