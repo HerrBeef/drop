@@ -12,6 +12,12 @@ import type { DurationLike } from "luxon";
 import { DateTime } from "luxon";
 import prisma from "../db/database";
 import createDBSessionHandler from "./db";
+import {
+  signSessionToken,
+  verifySessionToken,
+  isJwtToken,
+  isUuidToken,
+} from "./jwt";
 
 /*
 This implementation may need work.
@@ -65,7 +71,8 @@ export class SessionHandler {
     const expiresAt = this.createExipreAt(rememberMe);
 
     const token =
-      this.getSessionToken(h3) ?? this.createSessionCookie(h3, expiresAt);
+      (await this.getSessionToken(h3)) ??
+      (await this.createSessionCookie(h3, expiresAt));
     const defaultSession: Session = {
       expiresAt,
       data,
@@ -99,7 +106,7 @@ export class SessionHandler {
   }
 
   async mfa(h3: H3Event, amount: number) {
-    const token = this.getSessionToken(h3);
+    const token = await this.getSessionToken(h3);
     if (!token)
       throw createError({ statusCode: 403, message: "User not signed in" });
     const session = await this.sessionProvider.getSession(token);
@@ -115,7 +122,7 @@ export class SessionHandler {
    * @returns session
    */
   async getSession<T extends SessionWithToken>(request: MinimumRequestObject) {
-    const token = this.getSessionToken(request);
+    const token = await this.getSessionToken(request);
     if (!token) return undefined;
 
     const session = await this.sessionProvider.getSession<T>(token);
@@ -135,7 +142,7 @@ export class SessionHandler {
     request: MinimumRequestObject,
     key: string,
   ): Promise<T | undefined> {
-    const token = this.getSessionToken(request);
+    const token = await this.getSessionToken(request);
     if (!token) return undefined;
 
     const session = await this.sessionProvider.getSession(token);
@@ -147,8 +154,8 @@ export class SessionHandler {
     const expiresAt = this.createExipreAt(true);
 
     const token =
-      this.getSessionToken(request) ??
-      this.createSessionCookie(request, expiresAt);
+      (await this.getSessionToken(request)) ??
+      (await this.createSessionCookie(request, expiresAt));
 
     const defaultSession: Session = {
       expiresAt,
@@ -162,7 +169,7 @@ export class SessionHandler {
   }
 
   async deleteSessionDataKey(request: MinimumRequestObject, key: string) {
-    const token = this.getSessionToken(request);
+    const token = await this.getSessionToken(request);
     if (!token) return false;
 
     const session = await this.sessionProvider.getSession(token);
@@ -179,7 +186,7 @@ export class SessionHandler {
    * @returns
    */
   async signout(h3: H3Event) {
-    const token = this.getSessionToken(h3);
+    const token = await this.getSessionToken(h3);
     if (!token) return false;
     if (!this.signoutByToken(token)) return false;
     deleteCookie(h3, dropTokenCookieName);
@@ -230,19 +237,34 @@ export class SessionHandler {
   // ---------------------- Private API Below ------------------------
 
   /**
-   * Get session token on a request
+   * Get session token on a request.
+   * Supports both JWT tokens (signed) and legacy UUID tokens.
+   * Returns the session ID extracted from the token.
    * @param request
-   * @returns session token
+   * @returns session ID or undefined
    */
-  private getSessionToken(
+  private async getSessionToken(
     request: MinimumRequestObject | undefined,
-  ): string | undefined {
+  ): Promise<string | undefined> {
     if (!request) throw new Error("Native web request not available");
     const cookieHeader = request.headers.get("Cookie");
     if (!cookieHeader) return undefined;
     const cookies = parseCookies(cookieHeader);
     const cookie = cookies[dropTokenCookieName];
-    return cookie;
+    if (!cookie) return undefined;
+
+    // JWT token: verify signature and extract session ID
+    if (isJwtToken(cookie)) {
+      return await verifySessionToken(cookie);
+    }
+
+    // Legacy UUID token: accept as-is for backward compatibility
+    if (isUuidToken(cookie)) {
+      return cookie;
+    }
+
+    // Unknown token format
+    return undefined;
   }
 
   private createExipreAt(rememberMe: boolean) {
@@ -252,17 +274,24 @@ export class SessionHandler {
   }
 
   /**
-   * Creates cookie that represents user session
+   * Creates cookie that represents user session.
+   * Issues a signed JWT containing the session ID.
    * @param h3
-   * @param extend
-   * @returns
+   * @param expiresAt
+   * @returns session ID
    */
-  private createSessionCookie(h3: H3Event, expiresAt: Date) {
-    const token = randomUUID();
-    // TODO: we should probably switch to jwts to minimize possibility of someone
-    // trying to guess a session id (jwts let us sign + encrypt stuff in a std way)
-    setCookie(h3, dropTokenCookieName, token, { expires: expiresAt });
-    return token;
+  private async createSessionCookie(
+    h3: H3Event,
+    expiresAt: Date,
+  ): Promise<string> {
+    const sessionId = randomUUID();
+    const token = await signSessionToken(sessionId, expiresAt);
+    setCookie(h3, dropTokenCookieName, token, {
+      expires: expiresAt,
+      httpOnly: true,
+      sameSite: "lax",
+    });
+    return sessionId;
   }
 }
 

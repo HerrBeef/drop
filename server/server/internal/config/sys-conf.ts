@@ -1,8 +1,12 @@
 import normalizeUrl from "normalize-url";
+import { randomBytes } from "node:crypto";
+import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { join } from "node:path";
 
 class SystemConfig {
   private libraryFolder = process.env.LIBRARY ?? "./.data/library";
   private dataFolder = process.env.DATA ?? "./.data/data";
+  private sessionSecret: string;
 
   private metadataTimeout = parseInt(process.env.METADATA_TIMEOUT ?? "5000");
 
@@ -40,6 +44,28 @@ class SystemConfig {
         : true;
 
     this.oidcPkce = process.env.OIDC_PKCE?.toLocaleLowerCase() !== "false";
+
+    this.sessionSecret = this.loadSessionSecret();
+  }
+
+  private loadSessionSecret(): string {
+    if (process.env.SESSION_SECRET) {
+      return process.env.SESSION_SECRET;
+    }
+
+    const secretPath = join(this.dataFolder, ".session-secret");
+    if (existsSync(secretPath)) {
+      return readFileSync(secretPath, "utf-8").trim();
+    }
+
+    const secret = randomBytes(32).toString("hex");
+    mkdirSync(this.dataFolder, { recursive: true });
+    writeFileSync(secretPath, secret, { mode: 0o600 });
+    return secret;
+  }
+
+  getSessionSecret() {
+    return this.sessionSecret;
   }
 
   getLibraryFolder() {
