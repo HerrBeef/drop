@@ -20,7 +20,7 @@ import { dirname, join } from "path";
 import { pipeline } from "stream/promises";
 import StreamZip from "node-stream-zip";
 import { StringDecoder } from "string_decoder";
-import { DropUserAgent } from ".";
+import { HeadwaterUserAgent } from ".";
 
 const METADATA_URL = "https://gamesdb.launchbox-app.com/Metadata.zip";
 
@@ -301,7 +301,7 @@ export class LaunchBoxProvider implements MetadataProvider {
     const previous = await this.loadIndex();
     const head = await $fetch.raw(METADATA_URL, {
       method: "HEAD",
-      headers: { "User-Agent": DropUserAgent },
+      headers: { "User-Agent": HeadwaterUserAgent },
     });
     const etag = head.headers.get("etag");
     const lastModified = head.headers.get("last-modified");
@@ -316,7 +316,7 @@ export class LaunchBoxProvider implements MetadataProvider {
     const zipPath = `${path}.zip.part`;
     const response = await $fetch.raw(METADATA_URL, {
       responseType: "stream",
-      headers: { "User-Agent": DropUserAgent },
+      headers: { "User-Agent": HeadwaterUserAgent },
     });
     await pipeline(
       response.body as unknown as AsyncIterable<Uint8Array>,
@@ -397,7 +397,7 @@ export class LaunchBoxProvider implements MetadataProvider {
     if (gameId === null || gameId === undefined) return [];
     try {
       const html = await $fetch<string>(`${IMAGES_PAGE_URL}/${gameId}`, {
-        headers: { "User-Agent": DropUserAgent },
+        headers: { "User-Agent": HeadwaterUserAgent },
       });
       return parseMediaPage(html);
     } catch (e) {

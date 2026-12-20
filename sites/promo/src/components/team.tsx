@@ -64,11 +64,11 @@ export function Team() {
       }
 
       const dropTeam: Array<TeamObject> = await (
-        await fetch('https://api.github.com/repos/Drop-OSS/drop/contributors')
+        await fetch('https://api.github.com/repos/Headwater-OSS/drop/contributors')
       ).json()
       const dropAppTeam: Array<TeamObject> = await (
         await fetch(
-          'https://api.github.com/repos/Drop-OSS/drop-app/contributors',
+          'https://api.github.com/repos/Headwater-OSS/drop-app/contributors',
         )
       ).json()
 
@@ -97,19 +97,19 @@ export function Team() {
     <Container className="mt-32">
       <Subheading>Meet the developers</Subheading>
       <Heading as="h3" className="mt-2">
-        Who&apos;s behind Drop?
+        Who&apos;s behind Headwater?
       </Heading>
       <Lead className="mt-6 max-w-3xl">
-        Drop OSS was started by privacy and FOSS advocates who know a little
+        Headwater was started by privacy and FOSS advocates who know a little
         code.
       </Lead>
       <div className="mt-12 grid grid-cols-1 gap-12 lg:grid-cols-2">
         <div className="max-w-lg">
           <p className="text-sm/6 text-zinc-400">
-            Drop OSS was started, mostly on a whim, in response to frustrations
+            Headwater was started, mostly on a whim, in response to frustrations
             with the controlled nature of DRM games, and the missing comforts of
             DRM-free games. Since then, we&apos;ve put together a small circle
-            of dedicated maintainers and contributors to develop Drop and all
+            of dedicated maintainers and contributors to develop Headwater and all
             its amazing features.
           </p>
           <p className="mt-8 text-sm/6 text-zinc-400">
@@ -122,7 +122,7 @@ export function Team() {
           <div className="mt-6">
             <Button
               className="w-full sm:w-auto"
-              href="https://developer.droposs.org/contributing"
+              href="https://developer.headwater-oss.org/contributing"
               target="_blank"
               variant="outline"
             >

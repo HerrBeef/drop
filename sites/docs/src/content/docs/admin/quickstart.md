@@ -1,11 +1,11 @@
 ---
 title: Quickstart
 ---
-This guide quickly runs through how to get set up with Drop in about five minutes, depending on your experience.
+This guide quickly runs through how to get set up with Headwater in about five minutes, depending on your experience.
 
 ## Setting up the instance
 
-The easiest way to get Drop running is using our pre-built Docker container.
+The easiest way to get Headwater running is using our pre-built Docker container.
 
 ```yaml compose.yaml
 services:
@@ -40,8 +40,8 @@ services:
 
 **The main things in this `compose.yaml` is the volumes attached to the `drop` service:**
 
-1. `./library` is where you will put your games to be imported into Drop. See '[Creating a library](/docs/admin/guides/creating-library/)' once you're set up.
-2. `./data` is where Drop will store anything that's using the default file-system backed storage system. Typically, these are objects.
+1. `./library` is where you will put your games to be imported into Headwater. See '[Creating a library](/docs/admin/guides/creating-library/)' once you're set up.
+2. `./data` is where Headwater will store anything that's using the default file-system backed storage system. Typically, these are objects.
 
 :::tip
 If you want to, you can generate a more secure PostgreSQL username & password.

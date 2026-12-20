@@ -73,7 +73,7 @@ jobs:
             FINAL_VER="${BASE_VER}-nightly.$TODAY"
           fi
 
-          echo "Drop's release tag will be: $FINAL_VER"
+          echo "Headwater's release tag will be: $FINAL_VER"
           echo "final_ver=$FINAL_VER" >> $GITHUB_OUTPUT
 
       - name: Build and push by digest

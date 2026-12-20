@@ -3,8 +3,8 @@ import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
   title: {
-    template: '%s - Drop OSS',
-    default: 'Drop - An open Steam',
+    template: '%s - Headwater',
+    default: 'Headwater - An open Steam',
   },
 }
 

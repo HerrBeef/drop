@@ -11,7 +11,7 @@ import Link from 'next/link'
 export const metadata: Metadata = {
   title: 'About',
   description:
-    'About Drop OSS - what we do, what we believe, and what we aim to achieve.',
+    'About Headwater - what we do, what we believe, and what we aim to achieve.',
 }
 
 function Header() {
@@ -36,7 +36,7 @@ function Header() {
             Don&apos;t get us wrong, we don&apos;t think Steam or Valve is bad.
             They are unusually consumer-friendly, and provide a great service.
             They will always have a place, providing a marketplace for DRM
-            games. Drop aims to be the alternative.
+            games. Headwater aims to be the alternative.
           </p>
         </div>
         <div className="max-lg:mt-16 lg:col-span-1">
@@ -92,15 +92,15 @@ function FrequentlyAskedQuestions() {
               Do you intend to replace Steam?
             </dt>
             <dd className="mt-4 text-sm/6 text-zinc-400">
-              No. Drop is not a replacement for Steam, in the sense that we will
-              ever offer a marketplace for developers to sell games. Drop can
+              No. Headwater is not a replacement for Steam, in the sense that we will
+              ever offer a marketplace for developers to sell games. Headwater can
               replace Steam <i>for an individual</i>, if they only played
               DRM-free games that they bought from outside of Steam (like GOG).
             </dd>
           </dl>
           <dl>
             <dt className="text-sm font-semibold">
-              Will Drop ever cost money or require a subscription?
+              Will Headwater ever cost money or require a subscription?
             </dt>
             <dd className="mt-4 text-sm/6 text-zinc-400">
               We believe in <strong>paying for services, not code</strong>. All
@@ -108,29 +108,29 @@ function FrequentlyAskedQuestions() {
               endeavour to allow users to self-host as much of it as possible.
               Where that is not possible, we may launch a subscription service -
               likely as a feature for multiplayer, to play between self-hosted
-              Drop instances. Naturally, this service will also be available to
+              Headwater instances. Naturally, this service will also be available to
               self-host.
             </dd>
           </dl>
           <dl>
-            <dt className="text-sm font-semibold">Is Drop legal?</dt>
+            <dt className="text-sm font-semibold">Is Headwater legal?</dt>
             <dd className="mt-4 text-sm/6 text-zinc-400">
-              Yes. Officially, Drop is <strong>only</strong> for DRM-free games,
+              Yes. Officially, Headwater is <strong>only</strong> for DRM-free games,
               like the ones you purchase from GOG or download from itch.io,{' '}
               <strong>and</strong> that you have a license to redistribute. We
-              cannot control whether you use Drop with cracked, pirated, or
+              cannot control whether you use Headwater with cracked, pirated, or
               DRM-bypassed games or not, and do not condone the use of
               torrenting and automation software to automatically download
               games.
             </dd>
           </dl>
           <dl>
-            <dt className="text-sm font-semibold">How can I support Drop or get involved?</dt>
+            <dt className="text-sm font-semibold">How can I support Headwater or get involved?</dt>
             <dd className="mt-4 text-sm/6 text-zinc-400">
               Thank you for helping us out! If you&apos;re looking to contribute
               code, check out our{' '}
               <Link
-                href="https://developer.droposs.org/contributing"
+                href="https://developer.headwater-oss.org/contributing"
                 className="text-blue-500 hover:underline"
                 target="_blank"
               >

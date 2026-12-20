@@ -107,7 +107,7 @@ jobs:
       - name: Verify Certificate
         if: matrix.platform == 'macos-14'
         run: |
-          CERT_INFO=$(security find-identity -v -p codesigning build.keychain | grep "Drop OSS")
+          CERT_INFO=$(security find-identity -v -p codesigning build.keychain | grep "Headwater OSS")
           CERT_ID=$(echo "$CERT_INFO" | awk -F'"' '{print $2}')
           echo "CERT_ID=$CERT_ID" >> $GITHUB_ENV
           echo "Certificate imported. Using identity: $CERT_ID"
@@ -121,7 +121,7 @@ jobs:
           # Do NOT set APPLE_CERTIFICATE / APPLE_CERTIFICATE_PASSWORD here. Doing so
           # makes tauri-action import the cert into its own throwaway keychain and
           # look up the identity by Apple-only name prefixes (e.g.
-          # "Developer ID Application:"), which never matches our "Drop OSS" cert
+          # "Developer ID Application:"), which never matches our "Headwater OSS" cert
           # and fails with "failed to resolve signing identity". Instead we rely on
           # the build.keychain prepared above and only pass the resolved identity.
           APPLE_SIGNING_IDENTITY: ${{ env.CERT_ID }}
@@ -178,7 +178,7 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "prerelease=$prerelease" >> "$GITHUB_OUTPUT"
 
-          deb_name="Drop.Desktop.Client_${version}_amd64.deb"
+          deb_name="Headwater.Desktop.Client_${version}_amd64.deb"
           gh release download "$tag" \
             --repo "$GITHUB_REPOSITORY" \
             --pattern "$deb_name" \
@@ -332,7 +332,7 @@ jobs:
 
           repo="$RUNNER_TEMP/flatpak-repo"
           build_dir="$RUNNER_TEMP/flatpak-build"
-          bundle="$RUNNER_TEMP/Drop.Desktop.Client_${RELEASE_VERSION}_x86_64.flatpak"
+          bundle="$RUNNER_TEMP/Headwater.Desktop.Client_${RELEASE_VERSION}_x86_64.flatpak"
           flatpak-builder --user --force-clean --repo="$repo" \
             "$build_dir" packages/flatpak/org.droposs.client.json
           flatpak build-bundle \

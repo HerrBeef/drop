@@ -1,17 +1,17 @@
 ---
-title: Building Drop server
+title: Building Headwater server
 ---
 
 import { Steps } from "@astrojs/starlight/components";
 
-The Drop server is compromised of the following components, and are built with the associated tools:
+The Headwater server is compromised of the following components, and are built with the associated tools:
 
 | Project        | Tools           |
 | -------------- | --------------- |
 | Frontend & API | Node.js, `pnpm` |
 | `torrential`   | Rust (nightly)  |
 
-Then, to be run outside the Docker container, Drop needs the following:
+Then, to be run outside the Docker container, Headwater needs the following:
 
 - NGINX, available on `$PATH`, as `nginx`
 - `torrential`, available in the [search path](#torrential-search-algorithm)
@@ -23,10 +23,10 @@ Then, to be run outside the Docker container, Drop needs the following:
 <Steps>
 1. ### Clone the repo and recurse submodules
     ```bash
-    git clone https://github.com/Drop-OSS/drop.git && cd drop
+    git clone https://github.com/Headwater-OSS/drop.git && cd drop
     ```
 
-    Drop also packages some components as submodules, so we will need to clone those too:
+    Headwater also packages some components as submodules, so we will need to clone those too:
     ```bash
     git submodule update --init --recursive
     ```
@@ -47,15 +47,15 @@ Then, to be run outside the Docker container, Drop needs the following:
 
 ## Building `torrential`
 
-To build `torrential`, you only need to run in the `torrential` directory in your Drop repository:
+To build `torrential`, you only need to run in the `torrential` directory in your Headwater repository:
 
 ```bash
 cd torrential && cargo build --release
 ```
 
-## Set up Drop runtime environment
+## Set up Headwater runtime environment
 
-As mentioned above, you will need a few more things to run Drop outside the Docker container. These requirements are for the **runtime** server, the actual application can be built elsewhere, and then copied to your runtime server.
+As mentioned above, you will need a few more things to run Headwater outside the Docker container. These requirements are for the **runtime** server, the actual application can be built elsewhere, and then copied to your runtime server.
 
 You will need to install:
 
@@ -65,7 +65,7 @@ You will need to install:
 - PostgreSQL
 
 :::tip
-Drop's [dockerfile](https://github.com/Drop-OSS/drop/blob/develop/Dockerfile) provides a great example on how to properly setup Drop's runtime environment.
+Headwater's [dockerfile](https://github.com/Headwater-OSS/drop/blob/develop/Dockerfile) provides a great example on how to properly setup Headwater's runtime environment.
 :::
 
 <Steps>
@@ -100,7 +100,7 @@ Drop's [dockerfile](https://github.com/Drop-OSS/drop/blob/develop/Dockerfile) pr
 
 4. ### Create your launch script
 
-   You will need to set several environment variables to configure Drop, both because you're running it outside the Docker container, and it's the intended way to configure Drop.
+   You will need to set several environment variables to configure Headwater, both because you're running it outside the Docker container, and it's the intended way to configure Headwater.
 
    It's best to create a launch script to configure them for you, like this:
 
@@ -108,7 +108,7 @@ Drop's [dockerfile](https://github.com/Drop-OSS/drop/blob/develop/Dockerfile) pr
    # required environment variables
    export NGINX_CONFIG=./nginx.conf # potentially update if you've renamed the nginx.conf
    export DATABASE_URL=<your database url>
-   export DATA=./data # potentially update if you'd like Drop to store data somewhere else (not library)
+   export DATA=./data # potentially update if you'd like Headwater to store data somewhere else (not library)
    export EXTERNAL_URL=http://localhost:3000
 
    # optional variables
@@ -121,9 +121,9 @@ Drop's [dockerfile](https://github.com/Drop-OSS/drop/blob/develop/Dockerfile) pr
    node ./.output/server/index.mjs
    ```
 
-5. ### Run Drop
+5. ### Run Headwater
 
-   Make your launch executable (`chmod +x <script>`), and then run in it your runtime directory. Drop should start up.
+   Make your launch executable (`chmod +x <script>`), and then run in it your runtime directory. Headwater should start up.
 
    :::caution
    If you're using relative paths (this guide does), make sure you run the script from your runtime directory.
@@ -133,18 +133,18 @@ Drop's [dockerfile](https://github.com/Drop-OSS/drop/blob/develop/Dockerfile) pr
 
 ### `torrential` search algorithm
 
-Drop searches for a torrential binary in the following order:
+Headwater searches for a torrential binary in the following order:
 
 <Steps>
-1. `torrential` **directory** in working directory: Drop executes `cargo run
+1. `torrential` **directory** in working directory: Headwater executes `cargo run
   --manifest-path ./torrential/Cargo.toml`. 
   
 2. `torrential` **file** in working
-  directory: Drop executes it.
+  directory: Headwater executes it.
 
-3. If `TORRENTIAL_PATH` is provided in env, Drop
+3. If `TORRENTIAL_PATH` is provided in env, Headwater
    executes it.
 
-4. Drop defaults executing it normally, so on the `$PATH`.
+4. Headwater defaults executing it normally, so on the `$PATH`.
 
 </Steps>

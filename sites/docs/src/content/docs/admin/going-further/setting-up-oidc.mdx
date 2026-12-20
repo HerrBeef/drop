@@ -8,7 +8,7 @@ You can find reference information in the [OIDC authentication docs](/docs/admin
 
 ## Authentik
 
-For this guide, `drop.tld` is used as a placeholder for your Drop instance's domain. Make sure to replace it with your actual domain.
+For this guide, `drop.tld` is used as a placeholder for your Headwater instance's domain. Make sure to replace it with your actual domain.
 
 ### In Authentik
 
@@ -17,13 +17,13 @@ For this guide, `drop.tld` is used as a placeholder for your Drop instance's dom
    Set any name and slug you want
 1. Select OpenID Connect as the provider type
 1. Configure the provider
-   - Copy the client ID, and secret, you'll need them for Drop
+   - Copy the client ID, and secret, you'll need them for Headwater
    - Set the redirect as `Strict` and the URL to `https://drop.tld/api/v1/auth/oidc/callback`
    - Set the logout URL to `https://drop.tld/api/v1/auth/oidc/logout`
      - Make sure to set the logout URL as a `back-channel` logout in the dropdown
 1. Configure everything else as you see fit
 
-### For Drop
+### For Headwater
 
 :::note
 Make sure to replace the client ID, secret, and well-known url with your actual values. You can find the well-known URL in the provider's configuration page in Authentik.

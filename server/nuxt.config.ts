@@ -24,15 +24,15 @@ const twemojiAssetsPath = path.join(
   "svg",
 );
 
-// get drop version
-const dropVersion = getDropVersion();
+// get headwater version
+const headwaterVersion = getHeadwaterVersion();
 
 // get git ref or supply during build
 const commitHash =
   process.env.BUILD_GIT_REF ??
   execSync("git rev-parse --short HEAD").toString().trim();
 
-console.log(`Drop ${dropVersion} #${commitHash}`);
+console.log(`Headwater ${headwaterVersion} #${commitHash}`);
 
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
@@ -87,7 +87,7 @@ export default defineNuxtConfig({
 
   runtimeConfig: {
     gitRef: commitHash,
-    dropVersion: dropVersion,
+    headwaterVersion: headwaterVersion,
   },
 
   routeRules: {
@@ -119,8 +119,8 @@ export default defineNuxtConfig({
       meta: {
         title: "Drop",
         description:
-          "Drop is an open-source, self-hosted game distribution platform, creating a Steam-like experience for DRM-free games.",
-        version: dropVersion,
+          "Headwater is an open-source, self-hosted game distribution platform, creating a Steam-like experience for DRM-free games.",
+        version: headwaterVersion,
       },
     },
 
@@ -268,8 +268,8 @@ export default defineNuxtConfig({
  * Gets the drop version from the environment variable or package.json
  * @returns {string} The drop version
  */
-function getDropVersion(): string {
-  // get drop version from environment variable
+function getHeadwaterVersion(): string {
+  // get headwater version from environment variable
   if (process.env.BUILD_DROP_VERSION) {
     return process.env.BUILD_DROP_VERSION;
   }

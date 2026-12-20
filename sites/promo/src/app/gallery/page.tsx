@@ -7,7 +7,7 @@ import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
   title: 'Gallery',
-  description: 'A collection of screenshots, across all components of Drop.',
+  description: 'A collection of screenshots, across all components of Headwater.',
 }
 
 

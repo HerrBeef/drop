@@ -4,7 +4,7 @@ import { Suspense } from 'react'
 
 export const metadata: Metadata = {
   title: 'News',
-  description: 'Stay up to date with updates and information about Drop.',
+  description: 'Stay up to date with updates and information about Headwater.',
 }
 
 export default function NewsPage() {

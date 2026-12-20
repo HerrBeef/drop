@@ -1,3 +1,3 @@
-# Drop Frontend Base
+# Headwater Frontend Base
 
-A repository of shared libraries for Drop apps
+A repository of shared libraries for Headwater apps

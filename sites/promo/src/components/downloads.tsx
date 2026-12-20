@@ -24,7 +24,7 @@ type Release = {
 }
 
 // The desktop client was released from drop-app before it moved into this repo.
-const releaseRepos = ['Drop-OSS/drop', 'Drop-OSS/drop-app']
+const releaseRepos = ['Headwater-OSS/drop', 'Headwater-OSS/drop-app']
 
 function WindowsIcon() {
   return (
@@ -122,7 +122,7 @@ const downloads: {
   Windows: {
     name: 'Windows',
     description:
-      'A setup executable to install the Drop Desktop Client on your Windows system.',
+      'A setup executable to install the Headwater Desktop Client on your Windows system.',
     icon: WindowsIcon,
     files: { x86: '_x64-setup.exe' },
   },
@@ -247,7 +247,7 @@ export default function DownloadCards() {
           <>
             Couldn&apos;t load the releases from GitHub.{' '}
             <Link
-              href="https://github.com/Drop-OSS/drop/releases/latest"
+              href="https://github.com/Headwater-OSS/drop/releases/latest"
               className="font-semibold text-zinc-100 hover:underline"
             >
               Open the GitHub releases page &rarr;

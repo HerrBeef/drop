@@ -28,7 +28,7 @@ It exposes an API that should stay static, but there are plenty of opportunities
 // 10 minutes
 const SUPERLEVEL_LENGTH = 10 * 60 * 1000;
 
-const dropTokenCookieName = "drop-token";
+const dropTokenCookieName = "headwater-token";
 const normalSessionLength: DurationLike = {
   days: 31,
 };

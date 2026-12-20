@@ -8,7 +8,7 @@ import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
   title: 'Download',
-  description: 'Download the latest version of the Drop client.',
+  description: 'Download the latest version of the Headwater client.',
 }
 
 function Header() {
@@ -18,7 +18,7 @@ function Header() {
         Download
       </Heading>
       <Lead className="mt-6 max-w-3xl">
-        Download the latest version of the Drop Desktop Client for your platform.
+        Download the latest version of the Headwater Desktop Client for your platform.
       </Lead>
     </Container>
   )

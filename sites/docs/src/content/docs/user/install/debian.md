@@ -13,7 +13,7 @@ sudo apt install libayatana-appindicator3-1
 
 ## Installing drop-app
 
-To install drop-app on Debian, simply download the `amd64.deb` or `arm64.deb` package [from this page](https://github.com/Drop-OSS/drop-app/releases/latest) and open the downloaded file.
+To install drop-app on Debian, simply download the `amd64.deb` or `arm64.deb` package [from this page](https://github.com/Headwater-OSS/drop-app/releases/latest) and open the downloaded file.
 
 It will open it in the Software app. You can click Install on this page.
 

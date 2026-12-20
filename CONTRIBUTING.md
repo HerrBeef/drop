@@ -1,12 +1,12 @@
-# Contributing to Drop
+# Contributing to Headwater
 
-Thank you for your interest in contributing to Drop! This document provides an overview of the repository structure and how to get started.
+Thank you for your interest in contributing to Headwater! This document provides an overview of the repository structure and how to get started.
 
 For the full contributing guide, see [developer.droposs.org/contributing](https://developer.droposs.org/contributing).
 
 ## Repository Structure
 
-Drop is a polyglot monorepo. Here's what each directory contains:
+Headwater is a polyglot monorepo. Here's what each directory contains:
 
 | Directory | Description | Stack |
 |-----------|-------------|-------|
