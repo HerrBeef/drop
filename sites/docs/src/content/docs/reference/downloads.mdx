@@ -2,11 +2,11 @@
 title: Download internals
 ---
 
-Headwater uses a special method to download over HTTP to ensure fast and reliable downloads, while achieving the goals of the [Depot API](https://developer.headwater-oss.dev/web/depot#notes). Here's how they work
+Headwater uses a special method to download over HTTP to ensure fast and reliable downloads, while achieving the goals of the [Depot API](https://developer.droposs.org/web/depot#notes). Here's how they work
 
 ## Game manifest
 
-On importing a version, Headwater generates a "game manifest". You can read more about it on the [Depot API section](https://developer.headwater-oss.dev/web/depot#manifest-v2), but what it means for non-developer is that **downloads stay the same speed no matter how many files there are, or how big they are.**
+On importing a version, Headwater generates a "game manifest". You can read more about it on the [Depot API section](https://developer.droposs.org/web/depot#manifest-v2), but what it means for non-developer is that **downloads stay the same speed no matter how many files there are, or how big they are.**
 
 Typical file transfer protocols, like FTP or HTTP, make one request for each file. This is great if you have just one, large file, but if you have lots of little ones, you lose a lot of bandwidth to overhead. Headwater minimises this by packing smaller files into larger chunks.
 
