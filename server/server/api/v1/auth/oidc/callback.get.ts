@@ -49,6 +49,10 @@ export default defineEventHandler(async (h3) => {
   };
   if (result.claims.sub) oidcData.sub = result.claims.sub;
   if (result.claims.sid) oidcData.sid = result.claims.sid;
+  if (result.claims.refreshToken)
+    oidcData.refreshToken = result.claims.refreshToken;
+  if (result.claims.accessTokenExpiry)
+    oidcData.accessTokenExpiry = result.claims.accessTokenExpiry;
 
   const sessionResult = await sessionHandler.signin(h3, result.user.id, {
     rememberMe: true,
