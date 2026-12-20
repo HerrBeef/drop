@@ -178,10 +178,7 @@ export class LibraryVfs implements Ps3netsrvVfs {
       const isos = await this.discoverIsos();
       const entries: VfsEntry[] = [];
       for (const virtualName of isos.keys()) {
-        const iso = await this.resolveIso(
-          `${PS3ISO_DIR}/${virtualName}`,
-          isos,
-        );
+        const iso = await this.resolveIso(`${PS3ISO_DIR}/${virtualName}`, isos);
         if (!iso) continue;
         entries.push(iso.entry);
       }
