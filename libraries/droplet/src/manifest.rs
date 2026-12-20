@@ -266,3 +266,159 @@ where
         permissions: file.permission,
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn make_file(name: &str, size: u64) -> VersionFile {
+        VersionFile {
+            relative_filename: name.to_string(),
+            permission: 0o644,
+            size,
+        }
+    }
+
+    #[test]
+    fn empty_input_produces_no_chunks() {
+        assert!(organise_files(vec![], true).is_empty());
+        assert!(organise_files(vec![], false).is_empty());
+    }
+
+    #[test]
+    fn single_small_file_whole_mode() {
+        let chunks = organise_files(vec![make_file("a.bin", 1024)], true);
+        assert_eq!(chunks.len(), 1);
+        assert_eq!(chunks[0].len(), 1);
+        let (file, start, length) = &chunks[0][0];
+        assert_eq!(file.relative_filename, "a.bin");
+        assert_eq!(*start, 0);
+        assert_eq!(*length, 1024);
+    }
+
+    #[test]
+    fn whole_mode_large_file_gets_own_chunk() {
+        let chunks = organise_files(
+            vec![
+                make_file("small.bin", 1024),
+                make_file("big.bin", CHUNK_SIZE),
+            ],
+            true,
+        );
+        assert_eq!(chunks.len(), 2);
+        // The large file is pushed immediately as its own chunk
+        assert_eq!(chunks[0].len(), 1);
+        assert_eq!(chunks[0][0].0.relative_filename, "big.bin");
+        assert_eq!(chunks[0][0].2, CHUNK_SIZE);
+        // The small file is flushed at the end
+        assert_eq!(chunks[1].len(), 1);
+        assert_eq!(chunks[1][0].0.relative_filename, "small.bin");
+    }
+
+    #[test]
+    fn whole_mode_packs_small_files() {
+        let chunks = organise_files(
+            vec![make_file("a.bin", 1024), make_file("b.bin", 2048)],
+            true,
+        );
+        assert_eq!(chunks.len(), 1);
+        assert_eq!(chunks[0].len(), 2);
+    }
+
+    #[test]
+    fn whole_mode_splits_after_overflow() {
+        let chunks = organise_files(
+            vec![
+                make_file("a.bin", CHUNK_SIZE - 1),
+                make_file("b.bin", 100),
+                make_file("c.bin", 100),
+            ],
+            true,
+        );
+        assert_eq!(chunks.len(), 2);
+        assert_eq!(chunks[0].len(), 2);
+        assert_eq!(chunks[1].len(), 1);
+        assert_eq!(chunks[1][0].0.relative_filename, "c.bin");
+    }
+
+    #[test]
+    fn max_file_count_forces_new_chunk() {
+        let files: Vec<VersionFile> = (0..MAX_FILE_COUNT + 1)
+            .map(|i| make_file(&format!("f{}.bin", i), 1))
+            .collect();
+        let chunks = organise_files(files, true);
+        assert_eq!(chunks.len(), 2);
+        assert_eq!(chunks[0].len(), MAX_FILE_COUNT);
+        assert_eq!(chunks[1].len(), 1);
+    }
+
+    #[test]
+    fn spanning_mode_packs_small_files() {
+        let chunks = organise_files(
+            vec![make_file("a.bin", 1024), make_file("b.bin", 2048)],
+            false,
+        );
+        assert_eq!(chunks.len(), 1);
+        assert_eq!(chunks[0].len(), 2);
+    }
+
+    #[test]
+    fn spanning_mode_splits_file_at_chunk_boundary() {
+        let chunks = organise_files(
+            vec![
+                make_file("a.bin", CHUNK_SIZE - 100),
+                make_file("b.bin", 200),
+            ],
+            false,
+        );
+        assert_eq!(chunks.len(), 2);
+        // First chunk: all of a.bin, then the first 100 bytes of b.bin
+        assert_eq!(chunks[0].len(), 2);
+        assert_eq!(chunks[0][0].0.relative_filename, "a.bin");
+        assert_eq!(chunks[0][1].0.relative_filename, "b.bin");
+        assert_eq!(chunks[0][1].1, 0);
+        assert_eq!(chunks[0][1].2, 100);
+        // Second chunk: the remaining 100 bytes of b.bin
+        assert_eq!(chunks[1].len(), 1);
+        assert_eq!(chunks[1][0].0.relative_filename, "b.bin");
+        assert_eq!(chunks[1][0].1, 100);
+        assert_eq!(chunks[1][0].2, 100);
+    }
+
+    #[test]
+    fn spanning_mode_large_file_produces_full_chunks_plus_remainder() {
+        let size = CHUNK_SIZE * 2 + CHUNK_SIZE / 2;
+        let chunks = organise_files(vec![make_file("big.bin", size)], false);
+        assert_eq!(chunks.len(), 3);
+        assert_eq!(chunks[0][0].1, 0);
+        assert_eq!(chunks[0][0].2, CHUNK_SIZE);
+        assert_eq!(chunks[1][0].1, CHUNK_SIZE);
+        assert_eq!(chunks[1][0].2, CHUNK_SIZE);
+        assert_eq!(chunks[2][0].1, CHUNK_SIZE * 2);
+        assert_eq!(chunks[2][0].2, CHUNK_SIZE / 2);
+        // All bytes of the file are accounted for exactly once
+        let total: u64 = chunks
+            .iter()
+            .flat_map(|chunk| chunk.iter())
+            .map(|(_, _, length)| length)
+            .sum();
+        assert_eq!(total, size);
+    }
+
+    #[test]
+    fn spanning_mode_preserves_all_bytes_across_files() {
+        let files = vec![
+            make_file("a.bin", CHUNK_SIZE - 1),
+            make_file("b.bin", CHUNK_SIZE + 5),
+            make_file("c.bin", 42),
+        ];
+        let expected_total: u64 = files.iter().map(|f| f.size).sum();
+        let chunks = organise_files(files, false);
+        let total: u64 = chunks
+            .iter()
+            .flat_map(|chunk| chunk.iter())
+            .map(|(_, _, length)| length)
+            .sum();
+        assert_eq!(total, expected_total);
+    }
+}
