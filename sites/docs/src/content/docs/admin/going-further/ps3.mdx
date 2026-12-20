@@ -62,16 +62,17 @@ Headwater includes a read-only ps3netsrv server, so a jailbroken PS3 running web
 
 2. ## Configure webMAN MOD
 
-   On the PS3, add a net server in webMAN MOD's settings (usually under "Network" / "ps3netsrv"): enter your Headwater server's IP address and the port you configured. Scan for games; titles appear under the net server's `PS3ISO` folder and can be mounted like local ISOs.
+   On the PS3, add a net server in webMAN MOD's settings (usually under "Network" / "ps3netsrv"): enter your Headwater server's IP address and the port you configured. Scan for games; titles appear under the net server's `PS3ISO` and `GAMES` folders and can be mounted like local games.
 
 </Steps>
 
 ### What is exposed
 
 - Games are published under `/PS3ISO/<game name>.iso` when a version's launch configuration is **linked to an emulator** and points at an `.iso` file. This is the same configuration used for RPCS3 launching, so one import serves both PC clients and real hardware.
-- Only filesystem-backed libraries can be served (the server reads the ISO bytes directly from disk).
-- The service is **read-only**: write, delete, mkdir and rmdir commands are always rejected.
-- Folder-based (JB) dumps are **not** converted to virtual ISOs; `/GAMES` is exposed as an empty directory. Only ISO files are served.
+- Folder-based (JB) dumps are published under `/GAMES/<game name>` when the emulator-linked launch configuration points inside a `PS3_GAME` folder (for example `PS3_GAME/USRDIR/EBOOT.BIN`). Their contents are browsable read-only, and webMAN MOD mounts them by requesting a virtual ISO, which Headwater generates on the fly: an ISO 9660 image with the Joliet extension and the PS3-specific system area sectors (including the product id read from `PARAM.SFO`). Files larger than 4 GiB are split into multi-extent records.
+- Only filesystem-backed libraries can be served (the server reads the game bytes directly from disk).
+- The service is **read-only**: write, delete, mkdir and rmdir commands are always rejected, and paths are confined to the exposed game folders (symlinks escaping a game folder are not followed).
+- Virtual ISOs are rebuilt on every mount, so changes to a dump are picked up without restarting the service. Mounting a large dump takes a moment while the folder tree is scanned.
 
 :::caution
 The ps3netsrv protocol has no authentication or encryption. Treat the bind address as a trust boundary: prefer a specific LAN IP over `0.0.0.0`, and do not expose the port to the internet.

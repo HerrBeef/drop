@@ -90,6 +90,12 @@ class LibraryManager {
     return await library.resolveFile(game, version, filename);
   }
 
+  async resolveVersionDir(libraryId: string, game: string, version: string) {
+    const library = this.libraries.get(libraryId);
+    if (!library) return undefined;
+    return await library.resolveDir(game, version);
+  }
+
   async fetchLibraries(): Promise<WorkingLibrarySource[]> {
     const libraries = await prisma.library.findMany({});
 

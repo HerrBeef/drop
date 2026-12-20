@@ -11,6 +11,7 @@ import {
   parsePathLength,
   parseReadCD2048Params,
   parseReadFileParams,
+  parseVisoMask,
   parseWriteFileLength,
   readDirEntryResult,
   readDirEntryV2Result,
@@ -207,5 +208,39 @@ describe("normalizeVirtualPath", () => {
     expect(normalizeVirtualPath("/../etc/passwd")).toBeUndefined();
     expect(normalizeVirtualPath("/PS3ISO/../../etc/passwd")).toBeUndefined();
     expect(normalizeVirtualPath("..")).toBeUndefined();
+  });
+});
+
+describe("parseVisoMask", () => {
+  it("detects the PS3 mask", () => {
+    expect(parseVisoMask("/***PS3***/GAMES/MyGame")).toEqual({
+      ps3Mode: true,
+      path: "/GAMES/MyGame",
+    });
+  });
+
+  it("detects the DVD mask", () => {
+    expect(parseVisoMask("/***DVD***/GAMES/MyGame")).toEqual({
+      ps3Mode: false,
+      path: "/GAMES/MyGame",
+    });
+  });
+
+  it("handles a bare mask", () => {
+    expect(parseVisoMask("/***PS3***")).toEqual({
+      ps3Mode: true,
+      path: "/",
+    });
+  });
+
+  it("returns undefined without a mask", () => {
+    expect(parseVisoMask("/GAMES/MyGame")).toBeUndefined();
+    expect(parseVisoMask("/PS3ISO/game.iso")).toBeUndefined();
+  });
+
+  it("does not match partial mask names", () => {
+    expect(parseVisoMask("/***PS3***/x")).not.toBeUndefined();
+    expect(parseVisoMask("/***PS3**/x")).toBeUndefined();
+    expect(parseVisoMask("/x/***PS3***/GAMES/y")).toBeUndefined();
   });
 });
