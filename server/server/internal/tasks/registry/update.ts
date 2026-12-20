@@ -3,6 +3,7 @@ import * as semver from "semver";
 import { defineDropTask } from "..";
 import { systemConfig } from "../../config/sys-conf";
 import notificationSystem from "../../notifications";
+import { checkUpdateRateLimit } from "./update-ratelimit";
 
 const latestRelease = type({
   url: "string", // api url for specific release
@@ -22,13 +23,23 @@ export default defineDropTask({
   acls: ["system:maintenance:read"],
   taskGroup: "check:update",
   async run({ progress, logger }) {
-    // TODO: maybe implement some sort of rate limit thing to prevent this from calling github api a bunch in the event of crashloop or whatever?
-    // probably will require custom task scheduler for object cleanup anyway, so something to thing about
-
     if (!systemConfig.shouldCheckForUpdates()) {
       logger.info("Update check is disabled by configuration");
       progress(100);
       return;
+    }
+
+    const rateLimit = await checkUpdateRateLimit();
+    if (!rateLimit.allowed) {
+      logger.info(rateLimit.reason ?? "Update check rate limited");
+      progress(100);
+      return;
+    }
+
+    if (rateLimit.consecutiveFailures > 0) {
+      logger.warn(
+        `Resuming update check after ${rateLimit.consecutiveFailures} consecutive failure(s)`,
+      );
     }
 
     logger.info("Checking for update");
