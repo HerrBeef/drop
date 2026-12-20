@@ -36,7 +36,12 @@
         as="div"
         v-for="(nav, navIndex) in filteredNavigation"
         :key="nav.id"
-        :class="['first:pt-0 last:pb-0', nav.tools && !filteredNavigation[navIndex - 1].tools ? 'mt-auto' : '']"
+        :class="[
+          'first:pt-0 last:pb-0',
+          nav.tools && (navIndex === 0 || !filteredNavigation[navIndex - 1]?.tools)
+            ? 'mt-auto'
+            : '',
+        ]"
         v-slot="{ open }"
         :default-open="nav.deft"
       >
@@ -88,12 +93,13 @@
                   {{ item.label }}
                 </p>
                 <p
+                  v-if="item.status"
                   class="truncate text-[10px] font-bold uppercase font-display"
                   :class="[
-                    getGameStatusStyleText(games[item.id].status.value)[0],
+                    getGameStatusStyleText(item.status.value)[0],
                   ]"
                 >
-                  {{ getGameStatusStyleText(games[item.id].status.value)[1] }}
+                  {{ getGameStatusStyleText(item.status.value)[1] }}
                 </p>
               </div>
             </div>
@@ -146,6 +152,7 @@ import {
   type Collection as Collection,
   type Game,
   type GameStatus,
+  type GameVersion,
 } from "~/types";
 import { TransitionGroup } from "vue";
 import { listen } from "@tauri-apps/api/event";
@@ -195,7 +202,11 @@ const searchQuery = ref("");
 
 const loading = ref(false);
 const games: {
-  [key: string]: { game: Game; status: Ref<GameStatus, GameStatus> };
+  [key: string]: {
+    game: Game;
+    version: Ref<GameVersion | undefined>;
+    status: Ref<GameStatus, GameStatus>;
+  };
 } = {};
 
 const collections: Ref<Collection[]> = ref([]);
@@ -295,7 +306,20 @@ await new Promise<void>((r) => {
 const navigation = computed(() =>
   collections.value.map((collection) => {
     const items = collection.entries.map(({ game }) => {
-      const status = games[game.id].status;
+      const gameEntry = games[game.id];
+      if (!gameEntry) {
+        return {
+          label: game.mName,
+          route: `/library/${game.id}`,
+          prefix: `/library/${game.id}`,
+          icon: game.mIconObjectId,
+          isInstalled: computed(() => false),
+          status: undefined,
+          id: game.id,
+          type: game.type,
+        };
+      }
+      const status = gameEntry.status;
 
       const isInstalled = computed(() => status.value.type != "Remote");
 
@@ -305,6 +329,7 @@ const navigation = computed(() =>
         prefix: `/library/${game.id}`,
         icon: game.mIconObjectId,
         isInstalled,
+        status,
         id: game.id,
         type: game.type,
       };

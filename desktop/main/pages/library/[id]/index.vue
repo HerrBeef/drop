@@ -117,7 +117,8 @@
                       class="absolute inset-0"
                       @click="
                         fullscreenImage =
-                          game.mImageCarouselObjectIds[currentImageIndex]
+                          game.mImageCarouselObjectIds[currentImageIndex] ??
+                          null
                       "
                     >
                       <TransitionGroup name="slide" tag="div" class="h-full">
@@ -681,7 +682,13 @@ import { InstalledType } from "~/types";
 
 const route = useRoute();
 const router = useRouter();
-const id = route.params.id.toString();
+const routeId = Array.isArray(route.params.id)
+  ? route.params.id[0]
+  : route.params.id;
+if (!routeId) {
+  throw new Error("Missing game ID in route params");
+}
+const id = routeId;
 
 const { game, status, version } = await useGame(id);
 
@@ -729,6 +736,7 @@ async function install() {
     installLoading.value = true;
     const versionOption =
       versionOptions.value[Math.max(installVersionIndex.value, 0)];
+    if (!versionOption) throw new Error("Invalid version selection");
     const isLatest = installVersionIndex.value == -1;
 
     const games = [
@@ -763,6 +771,7 @@ const currentVersionOption = computed(
 function formatVersionOptionText(index: number) {
   if (!versionOptions.value) return undefined;
   const versionOption = versionOptions.value[Math.max(index, 0)];
+  if (!versionOption) return undefined;
   const template = `${versionOption.displayName || versionOption.versionPath} on ${versionOption.platform}, ${formatKilobytes(versionOption.size.installSize / 1024)}B`;
   if (index == -1) {
     return `Latest (${template})`;

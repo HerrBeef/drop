@@ -65,9 +65,7 @@ jobs:
         run: pnpm install
 
       - name: Lint
-        continue-on-error: true
         run: pnpm run lint
 
       - name: Build
-        continue-on-error: true
         run: pnpm run build

@@ -38,11 +38,14 @@ jobs:
           node-version: lts/*
           cache: "pnpm"
 
-      - name: Install dependencies
+      - name: Install root dependencies (for libraries/base)
+        run: pnpm install
+        working-directory: .
+
+      - name: Install desktop dependencies
         run: pnpm install
 
       - name: Typecheck
-        continue-on-error: true
         run: pnpm run typecheck
 
   check:
@@ -77,7 +80,6 @@ jobs:
             pkg-config
 
       - name: Check formatting
-        continue-on-error: true
         run: cargo fmt --all -- --check
 
       - name: Run Clippy
