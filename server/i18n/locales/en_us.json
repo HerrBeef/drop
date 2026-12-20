@@ -555,6 +555,8 @@
       "openStore": "Open in Store",
       "shortDesc": "Short Description",
       "sources": {
+        "allowedGroups": "Allowed groups",
+        "allowedGroupsDesc": "Restrict this library to members of the selected groups. Leave empty to allow everyone. Games from restricted libraries are hidden from other users everywhere.",
         "create": "Create source",
         "createDesc": "Headwater will use this source to access your game library, and make them available.",
         "deleteButton": "Delete source",

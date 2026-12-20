@@ -157,6 +157,34 @@
             v-model="sourceConfig"
           />
 
+          <template v-if="groups.length > 0">
+            <div class="h-[1px] w-full bg-zinc-700 rounded-full" />
+            <div>
+              <label
+                class="block text-sm font-medium leading-6 text-zinc-100"
+                >{{ $t("library.admin.sources.allowedGroups") }}</label
+              >
+              <p class="text-zinc-400 block text-xs font-medium leading-6">
+                {{ $t("library.admin.sources.allowedGroupsDesc") }}
+              </p>
+              <div class="mt-2 space-y-2">
+                <label
+                  v-for="group in groups"
+                  :key="group.id"
+                  class="flex items-center gap-x-3 text-sm text-zinc-400"
+                >
+                  <input
+                    v-model="sourceAllowedGroupIds"
+                    type="checkbox"
+                    :value="group.id"
+                    class="size-4 rounded-sm border border-zinc-700 bg-zinc-900 checked:border-blue-600 checked:bg-blue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+                  />
+                  {{ group.name }}
+                </label>
+              </div>
+            </div>
+          </template>
+
           <input type="submit" class="hidden" />
         </form>
 
@@ -253,6 +281,12 @@ const sources = ref(
   }),
 );
 
+const groups = ref(
+  await $dropFetch<{ id: string; name: string }[]>("/api/v1/admin/groups", {
+    headers,
+  }),
+);
+
 const editIndex = ref<undefined | number>(undefined);
 const createMode = computed(() => editIndex.value === undefined);
 
@@ -260,6 +294,7 @@ const actionSourceOpen = ref(false);
 const currentSourceOption = ref<LibraryBackend>("Filesystem");
 const sourceName = ref("");
 const sourceConfig = ref<object>({});
+const sourceAllowedGroupIds = ref<string[]>([]);
 
 const modalError = ref<undefined | string>();
 const modalLoading = ref(false);
@@ -304,6 +339,7 @@ async function performActionSource() {
         name: sourceName.value,
         backend: createMode ? currentSourceOption.value : undefined,
         options: sourceConfig.value,
+        allowedGroupIds: sourceAllowedGroupIds.value,
       },
       method: createMode ? "POST" : "PATCH",
       headers,
@@ -324,6 +360,7 @@ function performActionSource_wrapper() {
       actionSourceOpen.value = false;
       sourceConfig.value = {};
       sourceName.value = "";
+      sourceAllowedGroupIds.value = [];
     })
     .catch((e) => {
       if (e instanceof FetchError) {
@@ -343,6 +380,7 @@ function edit(index: number) {
 
   sourceName.value = source.name;
   sourceConfig.value = source.options! as object;
+  sourceAllowedGroupIds.value = (source.allowedGroups ?? []).map((g) => g.id);
 
   editIndex.value = index;
   actionSourceOpen.value = true;

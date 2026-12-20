@@ -10,6 +10,7 @@ const UpdateLibrarySource = type({
   id: "string",
   name: "string",
   options: "object",
+  "allowedGroupIds?": "string[]",
 }).configure(throwingArktype);
 
 export default defineEventHandler<{ body: typeof UpdateLibrarySource.infer }>(
@@ -38,22 +39,24 @@ export default defineEventHandler<{ body: typeof UpdateLibrarySource.infer }>(
       throw "Library failed to fetch games.";
     }
 
-    const updatedSource = (
-      await prisma.library.updateManyAndReturn({
-        where: {
-          id: source.id,
-        },
-        data: {
-          name: body.name,
-          options: body.options,
-        },
-      })
-    ).at(0);
-    if (!updatedSource)
-      throw createError({
-        statusCode: 404,
-        message: "Library source not found",
-      });
+    // eslint-disable-next-line drop/no-prisma-delete -- need single-record update with relation include; existence verified above
+    const updatedSource = await prisma.library.update({
+      where: {
+        id: source.id,
+      },
+      data: {
+        name: body.name,
+        options: body.options,
+        ...(body.allowedGroupIds !== undefined
+          ? {
+              allowedGroups: {
+                set: body.allowedGroupIds.map((id) => ({ id })),
+              },
+            }
+          : {}),
+      },
+      include: { allowedGroups: { select: { id: true, name: true } } },
+    });
 
     libraryManager.removeLibrary(source.id);
     libraryManager.addLibrary(newLibrary);

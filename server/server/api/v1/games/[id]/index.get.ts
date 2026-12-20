@@ -1,7 +1,7 @@
 import aclManager from "~/server/internal/acls";
 import prisma from "~/server/internal/db/database";
 import gameSizeManager from "~/server/internal/gamesize";
-import { getAgeRestrictionFilter } from "~/server/internal/utils/ageRestrictions";
+import { getGameAccessFilter } from "~/server/internal/utils/ageRestrictions";
 
 export default defineEventHandler(async (h3) => {
   const user = await aclManager.getUserACL(h3, ["store:read"]);
@@ -14,11 +14,11 @@ export default defineEventHandler(async (h3) => {
       statusMessage: "Missing gameId in route params (somehow...?)",
     });
 
-  // Check age restrictions before the heavy fetch
-  const ageFilter = await getAgeRestrictionFilter(user.id, user.admin);
-  if (ageFilter) {
+  // Check access restrictions before the heavy fetch
+  const accessFilter = await getGameAccessFilter(user.id, user.admin);
+  if (accessFilter) {
     const allowed = await prisma.game.count({
-      where: { id: gameId, ...ageFilter },
+      where: { id: gameId, ...accessFilter },
     });
     if (allowed === 0)
       throw createError({ statusCode: 404, statusMessage: "Game not found" });
