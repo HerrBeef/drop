@@ -3,15 +3,10 @@ import type { GlobalACL } from "../acls";
 import aclManager from "../acls";
 import { taskGroups, type TaskGroup } from "./group";
 import prisma from "../db/database";
-import { ArkErrors, type } from "arktype";
+import { ArkErrors } from "arktype";
 import pino from "pino";
 import { logger } from "~/server/internal/logging";
 import { Writable } from "node:stream";
-import {
-  getRealtimeBus,
-  RealtimeChannel,
-  type TaskUpdateEvent,
-} from "../realtime";
 
 import cleanupInvites from "./registry/invitations";
 import cleanupSessions from "./registry/sessions";
@@ -20,30 +15,33 @@ import cleanupObjects from "./registry/objects";
 import checkIntegrity from "./registry/check-integrity";
 import rebuildLaunchboxIndex from "./registry/metadata-launchbox";
 
-type TaskActionLink = `${string}:${string}`;
+import type {
+  DropTask,
+  PeerImpl,
+  Task,
+  TaskActionLink,
+  TaskMessage,
+  TaskPoolEntry,
+  TaskRunContext,
+} from "./types";
+import { TaskLog } from "./types";
+import { publishTaskUpdate, subscribeToRealtimeUpdates } from "./realtime";
 
-// a task that has been run
-type FinishedTask = {
-  success: boolean;
-  progress: number;
-  key: string | undefined;
-  log: string[];
-  error: { title: string; description: string } | undefined;
-  name: string;
-  taskGroup: TaskGroup;
-  acls: string[];
-  actions: TaskActionLink[];
-
-  // ISO timestamp of when the task started
-  startTime: string;
-  // ISO timestamp of when the task ended
-  endTime: string | undefined;
-};
-
-// a currently running task in the pool
-type TaskPoolEntry = FinishedTask & {
-  clients: Map<string, boolean>;
-};
+// Re-export types and helpers for backward compatibility
+export type {
+  BuildTask,
+  DropTask,
+  FinishedTask,
+  PeerImpl,
+  Task,
+  TaskActionLink,
+  TaskMessage,
+  TaskPoolEntry,
+  TaskRunContext,
+} from "./types";
+export { TaskLog } from "./types";
+export { wrapTaskContext } from "./context";
+export { defineDropTask } from "./define";
 
 /**
  * The TaskHandler setups up two-way connections to web clients and manages the state for them
@@ -69,7 +67,6 @@ class TaskHandler {
   private weeklyScheduledTasks: TaskGroup[] = ["cleanup:objects"];
 
   constructor() {
-    // register the cleanup invitations task
     this.saveScheduledTask(cleanupInvites);
     this.saveScheduledTask(cleanupSessions);
     this.saveScheduledTask(checkUpdate);
@@ -78,84 +75,11 @@ class TaskHandler {
     this.saveScheduledTask(rebuildLaunchboxIndex);
 
     // Subscribe to cross-instance task updates
-    this.subscribeToRealtimeUpdates();
-  }
-
-  /**
-   * Subscribe to task updates from other instances via the RealtimeBus.
-   * When a task update arrives, dispatch it to locally-connected clients
-   * that are watching that task.
-   */
-  private subscribeToRealtimeUpdates() {
-    try {
-      const bus = getRealtimeBus();
-      bus.subscribe(RealtimeChannel.TaskUpdate, (event) => {
-        if (event.type !== RealtimeChannel.TaskUpdate) return;
-        this.dispatchRemoteTaskUpdate(event);
-      });
-    } catch {
-      // RealtimeBus not available (e.g., DATABASE_URL not set)
-      // Fall back to single-instance mode
-    }
-  }
-
-  /**
-   * Dispatch a task update received from another instance to local clients.
-   */
-  private dispatchRemoteTaskUpdate(event: TaskUpdateEvent) {
-    const clientIds = this.taskClients.get(event.taskId);
-    if (!clientIds || clientIds.size === 0) return;
-
-    const message = JSON.stringify(event.message);
-    for (const clientId of clientIds) {
-      const client = this.clientRegistry.get(clientId);
-      if (!client) {
-        clientIds.delete(clientId);
-        continue;
-      }
-      try {
-        client.send(message);
-      } catch (err) {
-        logger.warn({ err, clientId }, "Failed to send remote task update");
-        clientIds.delete(clientId);
-      }
-    }
-
-    if (clientIds.size === 0) {
-      this.taskClients.delete(event.taskId);
-    }
-  }
-
-  /**
-   * Publish a task update to all instances via the RealtimeBus.
-   */
-  private publishTaskUpdate(
-    taskId: string,
-    taskGroup: string,
-    message: TaskMessage,
-  ) {
-    try {
-      const bus = getRealtimeBus();
-      if (!bus.isConnected) return;
-
-      bus
-        .publish({
-          type: RealtimeChannel.TaskUpdate,
-          taskId,
-          taskGroup,
-          message,
-        })
-        .catch((err) => {
-          logger.warn({ err, taskId }, "Failed to publish task update");
-        });
-    } catch {
-      // RealtimeBus not available
-    }
+    subscribeToRealtimeUpdates(this.taskClients, this.clientRegistry);
   }
 
   /**
    * Saves scheduled task to the registry
-   * @param createTask
    */
   private saveScheduledTask(task: DropTask) {
     this.taskCreators.set(task.taskGroup, task.build);
@@ -175,9 +99,7 @@ class TaskHandler {
     // if taskgroup disallows concurrency
     if (!taskGroups[task.taskGroup].concurrency) {
       for (const existingTask of this.taskPool.values()) {
-        // if a task is already running, we don't want to start another
         if (existingTask.taskGroup === task.taskGroup) {
-          // TODO: handle this more gracefully, maybe with a queue? should be configurable
           logger.warn(
             `Task group ${task.taskGroup} does not allow concurrent tasks. Task ${task.id} will not be started.`,
           );
@@ -190,7 +112,6 @@ class TaskHandler {
 
     const updateAllClients = (reset = false) =>
       new Promise((r) => {
-        //if (parentTask) return; // NO-OP if we're a child task
         if (updateCollectTimeout) {
           updateCollectResolves.push(r);
           return;
@@ -218,7 +139,7 @@ class TaskHandler {
           }
 
           // Publish to other instances via RealtimeBus
-          this.publishTaskUpdate(task.id, taskEntry.taskGroup, taskMessage);
+          publishTaskUpdate(task.id, taskEntry.taskGroup, taskMessage);
 
           updateCollectTimeout = undefined;
 
@@ -237,7 +158,6 @@ class TaskHandler {
       objectMode: true,
       write(chunk, encoding, callback) {
         try {
-          // chunk is a stringified JSON log line
           const logObj = TaskLog(JSON.parse(chunk.toString()));
           if (logObj instanceof ArkErrors) {
             throw logObj;
@@ -248,7 +168,6 @@ class TaskHandler {
             updateAllClients();
           }
         } catch (e) {
-          // fallback: ignore or log error
           logger.error(`Failed to parse log chunk: ${e}, ${chunk}`);
         }
         callback();
@@ -260,9 +179,8 @@ class TaskHandler {
       parentTask?.logger ??
       pino(
         {
-          // You can configure timestamp, level, etc. here
           timestamp: pino.stdTimeFunctions.isoTime,
-          base: null, // Remove pid/hostname if not needed
+          base: null,
           formatters: {
             level(label) {
               return {
@@ -284,7 +202,6 @@ class TaskHandler {
         const taskEntry = this.taskPool.get(task.id);
         if (!taskEntry) return;
         taskEntry.progress = progress;
-        // log(`Progress: ${progress}%`);
         updateAllClients();
       });
 
@@ -381,10 +298,8 @@ class TaskHandler {
       return;
     }
 
-    // cast acls due to prisma types being less strict
     const allowed = await aclManager.hasACL(request, task.acls as GlobalACL[]);
     if (!allowed) {
-      // logger.warn("user does not have necessary ACLs");
       peer.send(
         `error/${taskId}/Unknown task/Drop couldn't find the task you're looking for.`,
       );
@@ -393,7 +308,7 @@ class TaskHandler {
 
     this.clientRegistry.set(clientId, peer);
     if ("clients" in task) {
-      task.clients.set(clientId, true); // Uniquely insert client to avoid sending duplicate traffic
+      task.clients.set(clientId, true);
     }
 
     // Register for cross-instance updates (works for both local and remote tasks)
@@ -517,14 +432,12 @@ class TaskHandler {
         const lastRun = mostRecent.ended.getTime();
         const difference = currentTime - lastRun;
         if (difference < 1000 * 60 * 60 * 24) {
-          // If it's been less than one day
-          continue; // skip
+          continue;
         }
       }
       await this.runTaskGroupByName(taskGroup);
     }
 
-    // After running daily tasks, trigger weekly tasks as well
     await this.triggerWeeklyTasks();
   }
 
@@ -543,132 +456,12 @@ class TaskHandler {
         const lastRun = mostRecent.ended.getTime();
         const difference = currentTime - lastRun;
         if (difference < 1000 * 60 * 60 * 24 * 7) {
-          // If it's been less than one week
-          continue; // skip
+          continue;
         }
       }
       await this.runTaskGroupByName(taskGroup);
     }
   }
-}
-
-export type TaskRunContext = {
-  progress: (progress: number) => void;
-  logger: typeof logger;
-  addAction: (link: TaskActionLink) => void;
-};
-
-export function wrapTaskContext(
-  context: TaskRunContext,
-  options: { min: number; max: number; prefix: string },
-): TaskRunContext {
-  const child = context.logger.child({
-    prefix: options.prefix,
-  });
-
-  return {
-    ...context,
-    progress(progress) {
-      if (progress > 100 || progress < 0) {
-        logger.warn("[wrapTaskContext] progress must be between 0 and 100");
-      }
-
-      // I was too tired to figure this out
-      // https://stackoverflow.com/a/929107
-      const oldRange = 100;
-      const newRange = options.max - options.min;
-      const adjustedProgress = (progress * newRange) / oldRange + options.min;
-      return context.progress(adjustedProgress);
-    },
-    logger: child,
-  };
-}
-
-export interface Task {
-  id: string;
-  key?: string;
-  taskGroup: TaskGroup;
-  name: string;
-  run: (context: TaskRunContext) => Promise<void>;
-  acls: GlobalACL[];
-  initialActions?: TaskActionLink[];
-}
-
-export type TaskMessage = {
-  id: string;
-  name: string;
-  success: boolean;
-  progress: number;
-  error: null | undefined | { title: string; description: string };
-  log: string[];
-  reset?: boolean;
-  actions: TaskActionLink[];
-};
-
-export type PeerImpl = {
-  send: (message: string) => void;
-  close: () => void;
-};
-
-export interface BuildTask {
-  buildId: () => string;
-  taskGroup: TaskGroup;
-  name: string;
-  run: (context: TaskRunContext) => Promise<void>;
-  acls: GlobalACL[];
-  initialActions?: TaskActionLink[];
-}
-
-interface DropTask {
-  taskGroup: TaskGroup;
-  build: () => Task;
-}
-
-export const TaskLog = type({
-  time: "string",
-  msg: "string",
-  level: "string",
-  prefix: "string?",
-});
-
-// /**
-//  * Create a log message with a timestamp in the format YYYY-MM-DD HH:mm:ss.SSS UTC
-//  * @param message
-//  * @returns
-//  */
-// function msgWithTimestamp(message: string): string {
-//   const now = new Date();
-
-//   const pad = (n: number, width = 2) => n.toString().padStart(width, "0");
-
-//   const year = now.getUTCFullYear();
-//   const month = pad(now.getUTCMonth() + 1);
-//   const day = pad(now.getUTCDate());
-
-//   const hours = pad(now.getUTCHours());
-//   const minutes = pad(now.getUTCMinutes());
-//   const seconds = pad(now.getUTCSeconds());
-//   const milliseconds = pad(now.getUTCMilliseconds(), 3);
-
-//   const log: typeof TaskLog.infer = {
-//     timestamp: `${year}-${month}-${day} ${hours}:${minutes}:${seconds}.${milliseconds} UTC`,
-//     message,
-//   };
-//   return JSON.stringify(log);
-// }
-
-export function defineDropTask(buildTask: BuildTask): DropTask {
-  return {
-    taskGroup: buildTask.taskGroup,
-    build: () => ({
-      id: buildTask.buildId(),
-      taskGroup: buildTask.taskGroup,
-      name: buildTask.name,
-      run: buildTask.run,
-      acls: buildTask.acls,
-      initialActions: buildTask.initialActions ?? [],
-    }),
-  };
 }
 
 export const taskHandler = new TaskHandler();
