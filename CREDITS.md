@@ -13,7 +13,7 @@ and license notices as required by AGPL-3.0 Section 5.
 ### What changed in this fork
 
 - **Rebrand**: Renamed from "Drop" to "Headwater" throughout the project
-- **Repository**: Moved from `Drop-OSS/drop` to `headwater-oss`
+- **Repository**: Continues at `HerrBeef/drop` (forked from `Drop-OSS/drop`)
 - All original functionality, architecture, and code remain intact
 - Previous improvements (testing, CI, security fixes) from the Drop repository
   are preserved
