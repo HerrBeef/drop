@@ -6,6 +6,7 @@ import {
   ACBRating,
 } from "~/utils/ageRatings";
 import type { MetadataProvider } from ".";
+import { HeadwaterUserAgent } from ".";
 import type {
   GameMetadataSearchResult,
   _FetchGameMetadataParams,
@@ -227,6 +228,9 @@ export class SteamProvider implements MetadataProvider {
   async search(query: string): Promise<GameMetadataSearchResult[]> {
     const response = await $fetch<SteamSearchStub[]>(
       `https://steamcommunity.com/actions/SearchApps/${query}`,
+      {
+        headers: { "User-Agent": HeadwaterUserAgent },
+      },
     );
 
     if (!response || response.length === 0) {
@@ -329,6 +333,9 @@ export class SteamProvider implements MetadataProvider {
     context?.logger.info("Processing publishers and developers...");
     const storePage = await $fetch<string>(
       `https://store.steampowered.com/app/${id}/`,
+      {
+        headers: { "User-Agent": HeadwaterUserAgent },
+      },
     );
     const $ = load(storePage);
 
@@ -498,7 +505,9 @@ export class SteamProvider implements MetadataProvider {
     });
 
     const url = `https://store.steampowered.com/developer/${encodeURIComponent(query)}/?${searchParams.toString()}`;
-    const response = await $fetch<string>(url);
+    const response = await $fetch<string>(url, {
+      headers: { "User-Agent": HeadwaterUserAgent },
+    });
 
     if (!response) {
       return undefined;
@@ -699,6 +708,9 @@ export class SteamProvider implements MetadataProvider {
 
     const request = await $fetch<SteamAppDetailsPackage>(
       `https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?${searchParams.toString()}`,
+      {
+        headers: { "User-Agent": HeadwaterUserAgent },
+      },
     );
 
     const result = [];
@@ -797,6 +809,9 @@ export class SteamProvider implements MetadataProvider {
 
     const request = await $fetch<SteamTagsPackage>(
       `https://api.steampowered.com/IStoreService/GetTagList/v1/?${searchParams.toString()}`,
+      {
+        headers: { "User-Agent": HeadwaterUserAgent },
+      },
     );
 
     if (!request.response?.tags) return [];
@@ -830,6 +845,9 @@ export class SteamProvider implements MetadataProvider {
 
     const request = await $fetch<SteamWebAppDetailsPackage>(
       `https://store.steampowered.com/api/appdetails?${searchParams.toString()}`,
+      {
+        headers: { "User-Agent": HeadwaterUserAgent },
+      },
     );
 
     const appData = request[appid]?.data;

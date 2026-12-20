@@ -62,7 +62,7 @@ pub async fn download_game(
     DOWNLOAD_MANAGER
         .queue_download(game_download_agent.clone())
         .await
-        .unwrap();
+        .map_err(|_| ApplicationDownloadError::NotInitialized)?;
 
     Ok(())
 }
@@ -101,7 +101,7 @@ pub async fn resume_download(game_id: String) -> Result<(), ApplicationDownloadE
     let install_dir = PathBuf::from(install_dir);
     let install_dir = install_dir
         .parent()
-        .expect("game somehow installed at root");
+        .ok_or(ApplicationDownloadError::InvalidCommand)?;
 
     let game_download_agent = Arc::new(Box::new(
         GameDownloadAgent::new(
@@ -117,6 +117,6 @@ pub async fn resume_download(game_id: String) -> Result<(), ApplicationDownloadE
     DOWNLOAD_MANAGER
         .queue_download(game_download_agent)
         .await
-        .unwrap();
+        .map_err(|_| ApplicationDownloadError::NotInitialized)?;
     Ok(())
 }

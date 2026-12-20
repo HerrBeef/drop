@@ -10,7 +10,7 @@ import {
   ACBRating,
 } from "~/utils/ageRatings";
 import type { MetadataProvider } from ".";
-import { MissingMetadataProviderConfig } from ".";
+import { MissingMetadataProviderConfig, HeadwaterUserAgent } from ".";
 import type {
   GameMetadataSearchResult,
   GameMetadataAgeRating,
@@ -247,6 +247,7 @@ export class IGDBProvider implements MetadataProvider {
       `https://id.twitch.tv/oauth2/token?${params.toString()}`,
       {
         method: "POST",
+        headers: { "User-Agent": HeadwaterUserAgent },
       },
     );
 
@@ -291,6 +292,7 @@ export class IGDBProvider implements MetadataProvider {
         "Client-ID": this.clientId,
         Authorization: `Bearer ${this.accessToken}`,
         "content-type": "text/plain",
+        "User-Agent": HeadwaterUserAgent,
       },
     };
     const response = await $fetch<T[] | IGDBErrorResponse[]>(

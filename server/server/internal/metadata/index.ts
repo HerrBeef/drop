@@ -36,7 +36,6 @@ export class MissingMetadataProviderConfig extends Error {
   }
 }
 
-// TODO: add useragent to all outbound api calls (best practice)
 export const HeadwaterUserAgent = `Headwater/${systemConfig.getHeadwaterVersion()}`;
 
 export abstract class MetadataProvider {

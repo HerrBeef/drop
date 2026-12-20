@@ -408,7 +408,7 @@ pub fn update_game_configuration(
         .applications
         .game_versions
         .get(&version)
-        .unwrap()
+        .ok_or(LibraryError::VersionNotFound(version.clone()))?
         .clone();
 
     existing_configuration.user_configuration = options;

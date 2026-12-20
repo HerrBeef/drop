@@ -14,9 +14,9 @@ use tempfile::tempfile;
 
 use super::{backup_manager::BackupManager, metadata::CloudSaveMetadata, normalise::normalize};
 
-pub fn resolve(meta: &mut CloudSaveMetadata) -> File {
-    let f = File::create_new("save").unwrap();
-    let compressor = zstd::Encoder::new(f, 22).unwrap();
+pub fn resolve(meta: &mut CloudSaveMetadata) -> Result<File, BackupError> {
+    let f = File::create_new("save")?;
+    let compressor = zstd::Encoder::new(f, 22)?;
     let mut tarball = tar::Builder::new(compressor);
     let manager = BackupManager::new();
     for file in meta.files.iter_mut() {
@@ -44,47 +44,52 @@ pub fn resolve(meta: &mut CloudSaveMetadata) -> File {
             None => continue,
         };
         let t_path = PathBuf::from(normalize(&file.path, os));
-        println!("{:?}", &t_path);
-        let path = parse_path(t_path, handler, &meta.game_version).unwrap();
-        let f = std::fs::metadata(&path).unwrap(); // TODO: Fix unwrap here
+        let path = parse_path(t_path, handler, &meta.game_version)?;
+        let f = match std::fs::metadata(&path) {
+            Ok(m) => m,
+            Err(e) => {
+                warn!("Could not read metadata for {:?}: {}", &path, e);
+                continue;
+            }
+        };
         if f.is_dir() {
-            tarball.append_dir_all(&id, path).unwrap();
+            tarball.append_dir_all(&id, path)?;
         } else if f.is_file() {
-            tarball
-                .append_file(&id, &mut File::open(path).unwrap())
-                .unwrap();
+            let mut file_handle = File::open(&path)?;
+            tarball.append_file(&id, &mut file_handle)?;
         }
         file.id = Some(id);
     }
-    let binding = serde_json::to_string(meta).unwrap();
+    let binding = serde_json::to_string(meta)?;
     let serialized = binding.as_bytes();
-    let mut file = tempfile().unwrap();
-    file.write_all(serialized).unwrap();
-    tarball.append_file("metadata", &mut file).unwrap();
-    tarball.into_inner().unwrap().finish().unwrap()
+    let mut file = tempfile()?;
+    file.write_all(serialized)?;
+    tarball.append_file("metadata", &mut file)?;
+    Ok(tarball.into_inner()?.finish()?)
 }
 
 pub fn extract(file: PathBuf) -> Result<(), BackupError> {
-    let tmpdir = tempfile::tempdir().unwrap();
+    let tmpdir = tempfile::tempdir()?;
 
     // Reopen the file for reading
-    let file = File::open(file).unwrap();
+    let file = File::open(file)?;
 
-    let decompressor = zstd::Decoder::new(file).unwrap();
+    let decompressor = zstd::Decoder::new(file)?;
     let mut f = tar::Archive::new(decompressor);
-    f.unpack(tmpdir.path()).unwrap();
+    f.unpack(tmpdir.path())?;
 
     let path = tmpdir.path();
 
-    let mut manifest = File::open(path.join("metadata")).unwrap();
+    let mut manifest = File::open(path.join("metadata"))?;
 
     let mut manifest_slice = Vec::new();
-    manifest.read_to_end(&mut manifest_slice).unwrap();
+    manifest.read_to_end(&mut manifest_slice)?;
 
-    let manifest: CloudSaveMetadata = serde_json::from_slice(&manifest_slice).unwrap();
+    let manifest: CloudSaveMetadata = serde_json::from_slice(&manifest_slice)?;
 
     for file in manifest.files {
-        let current_path = path.join(file.id.as_ref().unwrap());
+        let file_id = file.id.as_ref().ok_or(BackupError::ParseError)?;
+        let current_path = path.join(file_id);
 
         let manager = BackupManager::new();
         let os = match file
@@ -111,14 +116,11 @@ pub fn extract(file: PathBuf) -> Result<(), BackupError> {
         };
 
         let new_path = parse_path(file.path.into(), handler, &manifest.game_version)?;
-        create_dir_all(new_path.parent().unwrap()).unwrap();
+        if let Some(parent) = new_path.parent() {
+            create_dir_all(parent)?;
+        }
 
-        println!(
-            "Current path {:?} copying to {:?}",
-            &current_path, &new_path
-        );
-
-        copy_item(current_path, new_path).unwrap();
+        copy_item(current_path, new_path)?;
     }
 
     Ok(())
@@ -186,10 +188,10 @@ pub fn parse_path(
     backup_handler: &dyn BackupHandler,
     game: &GameVersion,
 ) -> Result<PathBuf, BackupError> {
-    println!("Parsing: {:?}", &path);
     let mut s = PathBuf::new();
     for component in path.components() {
-        match component.as_str().unwrap() {
+        let component_str = component.as_str().ok_or(BackupError::ParseError)?;
+        match component_str {
             ROOT => s.push(backup_handler.root_translate(&path, game)?),
             GAME => s.push(backup_handler.game_translate(&path, game)?),
             BASE => s.push(backup_handler.base_translate(&path, game)?),
@@ -212,6 +214,5 @@ pub fn parse_path(
         }
     }
 
-    println!("Final line: {:?}", &s);
     Ok(s)
 }

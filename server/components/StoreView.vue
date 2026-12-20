@@ -421,16 +421,6 @@ type OptionValues = {
   [key: string]: string | undefined | { [key: string]: boolean | undefined };
 };
 
-function parseSort(query: RouteQuery) {
-  return sorts.find((s) => s.param === query.sort)?.param ?? "default";
-}
-function parseOrder(query: RouteQuery) {
-  return sortOrders.find((s) => s === query.order) ?? "desc";
-}
-
-const currentSort = ref(parseSort(route.query));
-const sortOrder = ref(parseOrder(route.query));
-
 const options: Array<StoreFilterOption> = [
   ...(tags.length > 0
     ? [
@@ -450,6 +440,47 @@ const options: Array<StoreFilterOption> = [
   },
   ...(props.extraOptions ?? []),
 ];
+
+interface StorePreferences {
+  sort: string;
+  order: "asc" | "desc";
+  filters: OptionValues;
+}
+
+const storedPreferences = useLocalStorage<StorePreferences | null>(
+  "store-preferences",
+  null,
+);
+
+function parseSort(query: RouteQuery) {
+  return sorts.find((s) => s.param === query.sort)?.param ?? "default";
+}
+function parseOrder(query: RouteQuery) {
+  return sortOrders.find((s) => s === query.order) ?? "desc";
+}
+
+function hasQueryParams(query: RouteQuery): boolean {
+  return !!(
+    query.sort ||
+    query.order ||
+    options.some((o) => query[o.param] !== undefined)
+  );
+}
+
+function initialSort(): string {
+  if (hasQueryParams(route.query)) return parseSort(route.query);
+  const stored = storedPreferences.value?.sort;
+  return sorts.find((s) => s.param === stored)?.param ?? "default";
+}
+
+function initialOrder(): "asc" | "desc" {
+  if (hasQueryParams(route.query)) return parseOrder(route.query);
+  const stored = storedPreferences.value?.order;
+  return sortOrders.find((s) => s === stored) ?? "desc";
+}
+
+const currentSort = ref(initialSort());
+const sortOrder = ref(initialOrder());
 function parseOptionValues(query: RouteQuery) {
   const values: OptionValues = Object.fromEntries(
     options.map((option) => {
@@ -478,7 +509,41 @@ function parseOptionValues(query: RouteQuery) {
   return values;
 }
 
-const optionValues = ref<OptionValues>(parseOptionValues(route.query));
+function initialOptionValues(): OptionValues {
+  if (hasQueryParams(route.query)) return parseOptionValues(route.query);
+  const stored = storedPreferences.value?.filters;
+  if (stored) {
+    // Validate stored filters against current options
+    const validated: OptionValues = {};
+    for (const option of options) {
+      const storedValue = stored[option.param];
+      if (storedValue === undefined) continue;
+      const allowed = option.options.map((o) => o.param);
+      if (typeof storedValue === "string") {
+        if (allowed.includes(storedValue)) {
+          validated[option.param] = storedValue;
+        }
+      } else {
+        const filtered = Object.fromEntries(
+          Object.entries(storedValue).filter(
+            ([key, on]) => on && allowed.includes(key),
+          ),
+        ) as { [key: string]: boolean | undefined };
+        validated[option.param] = filtered;
+      }
+    }
+    // Apply prefilled props for any missing keys
+    for (const [key, value] of Object.entries(props.prefilled ?? {})) {
+      if (validated[key] === undefined) {
+        validated[key] = typeof value === "string" ? value : { ...value };
+      }
+    }
+    return validated;
+  }
+  return parseOptionValues(route.query);
+}
+
+const optionValues = ref<OptionValues>(initialOptionValues());
 
 const filterQuery = computed(() => {
   return Object.fromEntries(
@@ -556,6 +621,20 @@ const stateQuery = computed(() => ({
 watch(stateQuery, (query) => {
   router.replace({ query: { ...route.query, ...query } });
 });
+
+// Persist preferences to localStorage for cross-session persistence.
+// URL params still take priority on load (for shared links).
+watch(
+  [currentSort, sortOrder, optionValues],
+  () => {
+    storedPreferences.value = {
+      sort: currentSort.value,
+      order: sortOrder.value,
+      filters: optionValues.value,
+    };
+  },
+  { deep: true },
+);
 
 // Picks up navigation that didn't come from this component, like the header's
 // store link. The URL already matches the state after our own replace, so that

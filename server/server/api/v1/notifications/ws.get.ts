@@ -2,8 +2,6 @@ import notificationSystem from "~/server/internal/notifications";
 import aclManager from "~/server/internal/acls";
 import { logger } from "~/server/internal/logging";
 
-// TODO: broadcast notifications across instances via RealtimeBus
-// (RealtimeChannel.Notification) — see tasks/index.ts for the pattern.
 // Peer ID to user ID (local instance only)
 const socketSessions = new Map<string, string>();
 
