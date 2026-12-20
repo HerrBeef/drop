@@ -11,9 +11,7 @@ import type { MinimumRequestObject } from "~/server/h3";
 import type { DurationLike } from "luxon";
 import { DateTime } from "luxon";
 import prisma from "../db/database";
-// import createMemorySessionHandler from "./memory";
 import createDBSessionHandler from "./db";
-// import createCacheSessionProvider from "./cache";
 
 /*
 This implementation may need work.
@@ -48,10 +46,7 @@ export class SessionHandler {
   private sessionProvider: SessionProvider;
 
   constructor() {
-    // Create a new provider
-    // this.sessionProvider = createCacheSessionProvider();
     this.sessionProvider = createDBSessionHandler();
-    // this.sessionProvider = createMemorySessionHandler();
   }
 
   async signin(

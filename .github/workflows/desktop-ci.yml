@@ -1,0 +1,89 @@
+name: Desktop CI
+
+on:
+  push:
+    branches: [develop]
+    paths:
+      - "desktop/**"
+      - "libraries/base/**"
+      - ".github/workflows/desktop-ci.yml"
+  pull_request:
+    branches: [develop]
+    paths:
+      - "desktop/**"
+      - "libraries/base/**"
+      - ".github/workflows/desktop-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  typecheck:
+    name: Typecheck (Nuxt)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: desktop/main
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v7
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node.js environment
+        uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install
+
+      - name: Typecheck
+        continue-on-error: true
+        run: pnpm run typecheck
+
+  check:
+    name: Check (Tauri/Rust)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: desktop/src-tauri
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v7
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@nightly
+        with:
+          components: rustfmt, clippy
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./desktop/src-tauri -> target"
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libwebkit2gtk-4.1-dev \
+            libappindicator3-dev \
+            librsvg2-dev \
+            patchelf \
+            libssl-dev \
+            pkg-config
+
+      - name: Check formatting
+        continue-on-error: true
+        run: cargo fmt --all -- --check
+
+      - name: Run Clippy
+        continue-on-error: true
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Check compilation
+        continue-on-error: true
+        run: cargo check --all-targets
