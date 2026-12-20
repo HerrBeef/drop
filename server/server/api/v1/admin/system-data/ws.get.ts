@@ -2,8 +2,9 @@ import systemManager from "~/server/internal/system-data";
 import aclManager from "~/server/internal/acls";
 import { logger } from "~/server/internal/logging";
 
-// TODO add web socket sessions for horizontal scaling
-// Peer ID to user ID
+// TODO: broadcast system data across instances via RealtimeBus
+// (RealtimeChannel.SystemData) — see tasks/index.ts for the pattern.
+// Peer ID to user ID (local instance only)
 const socketSessions = new Map<string, string>();
 
 export default defineWebSocketHandler({
