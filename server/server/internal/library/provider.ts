@@ -67,6 +67,15 @@ export abstract class LibraryProvider<CFG> {
     { absolutePath: string; size: number; mtimeMs: number } | undefined
   >;
 
+  /**
+   * Resolves a version directory to an absolute path on local disk. Returns
+   * undefined when the backend cannot expose local directories.
+   */
+  abstract resolveDir(
+    game: string,
+    version: string,
+  ): Promise<string | undefined>;
+
   abstract fsStats(): { freeSpace: number; totalSpace: number } | undefined;
 }
 

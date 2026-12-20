@@ -116,6 +116,13 @@ export class FilesystemProvider implements LibraryProvider<
     };
   }
 
+  async resolveDir(game: string, version: string) {
+    const versionDir = path.join(this.config.baseDir, game, version);
+    if (!fs.existsSync(versionDir)) return undefined;
+    if (!fs.statSync(versionDir).isDirectory()) return undefined;
+    return versionDir;
+  }
+
   fsStats() {
     return fsStats(this.config.baseDir);
   }

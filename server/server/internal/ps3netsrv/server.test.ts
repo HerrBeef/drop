@@ -1,9 +1,24 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import net from "node:net";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { Ps3netsrvServer } from "./server";
-import { OpCode, COMMAND_LENGTH, MAX_DIR_ENTRY_NAME } from "./protocol";
+import {
+  OpCode,
+  COMMAND_LENGTH,
+  MAX_DIR_ENTRY_NAME,
+  parseVisoMask,
+} from "./protocol";
+import { SECTOR_SIZE } from "./iso9660";
 import type { Ps3netsrvFileHandle, Ps3netsrvVfs } from "./vfs";
 import type { VfsEntry } from "./protocol";
+import {
+  buildVirtualIso,
+  VirtualIsoHandle,
+  type BuiltVirtualIso,
+} from "./viso";
+import { buildSfo, createJbDump, pattern } from "./test-fixtures";
 
 const FILE_CONTENTS = Buffer.alloc(256 * 1024);
 for (let i = 0; i < FILE_CONTENTS.length; i++) {
@@ -344,5 +359,157 @@ describe("Ps3netsrvServer", () => {
     expect((await second.readExact(33))!.readBigInt64BE(0)).toBe(
       BigInt(FILE_CONTENTS.length),
     );
+  });
+});
+
+describe("Ps3netsrvServer with JB folder virtual ISOs", () => {
+  let tempDir: string;
+  let jbRoot: string;
+  let server: Ps3netsrvServer;
+  let port: number;
+  let reference: BuiltVirtualIso;
+  const eboot = pattern(5000, 3);
+
+  class JBTestVfs implements Ps3netsrvVfs {
+    async stat(p: string): Promise<VfsEntry | undefined> {
+      if (p === "/GAMES") {
+        return { name: "GAMES", isDirectory: true, size: 0n, mtime: 0n };
+      }
+      if (p === "/GAMES/TestGame") {
+        return { name: "TestGame", isDirectory: true, size: 0n, mtime: 0n };
+      }
+      return undefined;
+    }
+
+    async listDir(p: string): Promise<VfsEntry[] | undefined> {
+      if (p === "/GAMES") {
+        return [{ name: "TestGame", isDirectory: true, size: 0n, mtime: 0n }];
+      }
+      return undefined;
+    }
+
+    async openFile(p: string): Promise<Ps3netsrvFileHandle | undefined> {
+      const masked = parseVisoMask(p);
+      if (!masked || masked.path !== "/GAMES/TestGame") return undefined;
+
+      const built = buildVirtualIso({
+        root: jbRoot,
+        ps3Mode: masked.ps3Mode,
+        randomBytes: (size) => Buffer.alloc(size, 0xab),
+      });
+      return new VirtualIsoHandle(built, new Date());
+    }
+
+    async dirSize(): Promise<bigint | undefined> {
+      return undefined;
+    }
+  }
+
+  beforeAll(async () => {
+    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "ps3netsrv-jb-test-"));
+    jbRoot = createJbDump(tempDir, "TestGame", {
+      "PS3_GAME/PARAM.SFO": buildSfo({ TITLE_ID: "BCES00104" }),
+      "PS3_GAME/ICON0.PNG": pattern(300, 2),
+      "PS3_GAME/USRDIR/EBOOT.BIN": eboot,
+    });
+    reference = buildVirtualIso({
+      root: jbRoot,
+      ps3Mode: true,
+      randomBytes: (size) => Buffer.alloc(size, 0xab),
+    });
+
+    server = new Ps3netsrvServer(new JBTestVfs());
+    await server.start(0, "127.0.0.1");
+    port = server.address()!.port;
+  });
+
+  afterAll(async () => {
+    await server.stop();
+    fs.rmSync(tempDir, { recursive: true, force: true });
+  });
+
+  it("lists JB games under /GAMES", async () => {
+    const c = await TestClient.connect(port);
+    await c.pathCommand(OpCode.OpenDir, "/GAMES");
+    expect((await c.readExact(4))!.readInt32BE(0)).toBe(0);
+
+    await c.command(OpCode.ReadDirEntry);
+    const entry = (await c.readExact(11))!;
+    expect(entry.readUInt8(10)).toBe(1);
+    const nameLen = entry.readUInt16BE(8);
+    expect((await c.readExact(nameLen))!.toString()).toBe("TestGame");
+    c.close();
+  });
+
+  it("stats a JB game as a directory for the webMAN mount check", async () => {
+    const c = await TestClient.connect(port);
+    await c.pathCommand(OpCode.StatFile, "/GAMES/TestGame");
+    const stat = (await c.readExact(33))!;
+    expect(stat.readUInt8(32)).toBe(1);
+    c.close();
+  });
+
+  it("mounts a JB folder as a PS3 virtual ISO", async () => {
+    const c = await TestClient.connect(port);
+    await c.pathCommand(OpCode.OpenFile, "/***PS3***/GAMES/TestGame");
+    const opened = (await c.readExact(16))!;
+    expect(opened.readBigInt64BE(0)).toBe(BigInt(reference.totalSize));
+
+    // Primary volume descriptor.
+    await c.readFileCommand(
+      OpCode.ReadFileCritical,
+      SECTOR_SIZE,
+      BigInt(16 * SECTOR_SIZE),
+    );
+    const pvd = (await c.readExact(SECTOR_SIZE))!;
+    expect(pvd.readUInt8(0)).toBe(1);
+    expect(pvd.subarray(1, 6).toString("ascii")).toBe("CD001");
+
+    // Disc info sector carries the product id from PARAM.SFO.
+    await c.readFileCommand(
+      OpCode.ReadFileCritical,
+      SECTOR_SIZE,
+      BigInt(SECTOR_SIZE),
+    );
+    const info = (await c.readExact(SECTOR_SIZE))!;
+    expect(info.subarray(16, 48).toString("ascii")).toBe(
+      "BCES-00104".padEnd(32, " "),
+    );
+
+    // File data is served from the source dump at its extent.
+    const ebootFile = reference.files.find((f) =>
+      f.absolutePath.endsWith("EBOOT.BIN"),
+    )!;
+    await c.readFileCommand(
+      OpCode.ReadFileCritical,
+      eboot.length,
+      BigInt(ebootFile.rLBA * SECTOR_SIZE),
+    );
+    expect((await c.readExact(eboot.length))!.equals(eboot)).toBe(true);
+    c.close();
+  });
+
+  it("mounts a JB folder as a generic DVD virtual ISO", async () => {
+    const c = await TestClient.connect(port);
+    await c.pathCommand(OpCode.OpenFile, "/***DVD***/GAMES/TestGame");
+    const opened = (await c.readExact(16))!;
+    expect(opened.readBigInt64BE(0)).toBeGreaterThan(0n);
+
+    // Generic mode has an empty system area.
+    await c.readFileCommand(OpCode.ReadFileCritical, SECTOR_SIZE, 0n);
+    expect((await c.readExact(SECTOR_SIZE))!.every((b) => b === 0)).toBe(true);
+    c.close();
+  });
+
+  it("rejects masked opens of unknown games and traversal attempts", async () => {
+    const c = await TestClient.connect(port);
+
+    await c.pathCommand(OpCode.OpenFile, "/***PS3***/GAMES/Unknown");
+    expect((await c.readExact(16))!.readBigInt64BE(0)).toBe(-1n);
+
+    // Path normalization neutralizes the mask before it reaches the VFS.
+    await c.pathCommand(OpCode.OpenFile, "/***PS3***/../GAMES/TestGame");
+    expect((await c.readExact(16))!.readBigInt64BE(0)).toBe(-1n);
+    c.close();
   });
 });

@@ -213,3 +213,29 @@ export function normalizeVirtualPath(rawPath: string): string | undefined {
 
   return `/${resolved.join("/")}`;
 }
+
+export const PS3_VISO_MASK = "/***PS3***";
+export const DVD_VISO_MASK = "/***DVD***";
+
+/**
+ * Detects the virtual ISO masks webMAN MOD prefixes to paths when mounting a
+ * folder (the PS3_VISO_MASK prefix on /GAMES/MyGame). Returns the mode and
+ * the path with
+ * the mask stripped, or undefined when no mask is present.
+ */
+export function parseVisoMask(
+  virtualPath: string,
+): { ps3Mode: boolean; path: string } | undefined {
+  for (const [mask, ps3Mode] of [
+    [PS3_VISO_MASK, true],
+    [DVD_VISO_MASK, false],
+  ] as const) {
+    if (virtualPath === mask || virtualPath.startsWith(`${mask}/`)) {
+      return {
+        ps3Mode,
+        path: virtualPath.slice(mask.length) || "/",
+      };
+    }
+  }
+  return undefined;
+}
