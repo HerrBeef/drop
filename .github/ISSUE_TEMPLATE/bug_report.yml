@@ -1,0 +1,76 @@
+name: Bug Report
+description: Report something that isn't working as expected
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug! Please fill in the details below.
+        **Do not report security vulnerabilities here** — see [SECURITY.md](../../SECURITY.md) instead.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      description: Which part of Headwater does this bug affect?
+      options:
+        - Server (self-hosted backend)
+        - Desktop client
+        - Documentation
+        - Website / promo site
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Which version of Headwater are you running? (e.g. release tag or commit hash)
+      placeholder: "e.g. v1.2.3"
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      description: Your OS and version (relevant for desktop client and server bugs)
+      placeholder: "e.g. Ubuntu 24.04, Windows 11, macOS 15"
+    validations:
+      required: false
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: What happened? What did you expect to happen instead?
+      placeholder: Describe the bug and the expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: List the steps someone else can follow to see the same bug
+      placeholder: |
+        1. Go to...
+        2. Click on...
+        3. See error
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs / error messages
+      description: Paste any relevant log output or error messages. Please redact secrets and tokens.
+      render: shell
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I have searched existing issues to make sure this bug hasn't been reported already
+          required: true
+        - label: I have redacted any secrets, tokens, or personal data from logs
+          required: true

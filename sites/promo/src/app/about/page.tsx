@@ -130,7 +130,7 @@ function FrequentlyAskedQuestions() {
               Thank you for helping us out! If you&apos;re looking to contribute
               code, check out our{' '}
               <Link
-                href="https://developer.headwater-oss.org/contributing"
+                href="https://developer.droposs.org/contributing"
                 className="text-blue-500 hover:underline"
                 target="_blank"
               >

@@ -2,7 +2,7 @@
 title: Windows
 ---
 
-To install drop-app on Windows, simply download the setup executable [from our website](https://headwater-oss.dev/download) and run it.
+To install drop-app on Windows, simply download the setup executable [from our website](https://droposs.org/download) and run it.
 
 ## Uninstalling drop-app
 

@@ -1,0 +1,51 @@
+name: Feature Request
+description: Suggest a new feature or improvement for Headwater
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for suggesting an improvement! Please describe your idea below.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      description: Which part of Headwater would this affect?
+      options:
+        - Server (self-hosted backend)
+        - Desktop client
+        - Documentation
+        - Website / promo site
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What problem does this feature solve? What use case does it enable?
+      placeholder: I'm trying to... but...\nThis matters because...
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution
+      description: How would you like this to work? Describe your ideal solution.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Any alternative solutions or workarounds you've considered or tried?
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I have searched existing issues to make sure this feature hasn't been suggested already
+          required: true

@@ -25,7 +25,7 @@ export class PCGamingWikiClient {
   private loginPromise: Promise<void> | undefined;
   private username: string;
   private password: string;
-  private userAgent = `Headwater/${systemConfig.getHeadwaterVersion()} (https://github.com/headwater-oss/headwater-oss)`;
+  private userAgent = `Headwater/${systemConfig.getHeadwaterVersion()} (https://github.com/HerrBeef/drop)`;
 
   constructor(providerName: string) {
     this.username = process.env.PCGAMINGWIKI_BOT_USERNAME ?? "";

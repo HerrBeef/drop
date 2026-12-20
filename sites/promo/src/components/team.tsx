@@ -122,7 +122,7 @@ export function Team() {
           <div className="mt-6">
             <Button
               className="w-full sm:w-auto"
-              href="https://developer.headwater-oss.org/contributing"
+              href="https://developer.droposs.org/contributing"
               target="_blank"
               variant="outline"
             >

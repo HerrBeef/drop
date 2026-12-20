@@ -21,7 +21,7 @@ export default defineConfig({
         {
           icon: "github",
           label: "GitHub",
-          href: "https://github.com/headwater-oss/",
+          href: "https://github.com/HerrBeef/",
         },
         {
           icon: "discord",
