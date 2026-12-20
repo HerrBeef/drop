@@ -25,6 +25,7 @@ import {
 (globalThis as Record<string, unknown>).getRouterParam = getRouterParam;
 (globalThis as Record<string, unknown>).getRouterParams = getRouterParams;
 (globalThis as Record<string, unknown>).setHeader = setHeader;
+(globalThis as Record<string, unknown>).setResponseHeader = setHeader;
 (globalThis as Record<string, unknown>).setResponseStatus = setResponseStatus;
 (globalThis as Record<string, unknown>).sendRedirect = sendRedirect;
 (globalThis as Record<string, unknown>).getHeader = getHeader;
