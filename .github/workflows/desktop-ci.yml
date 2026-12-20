@@ -38,7 +38,11 @@ jobs:
           node-version: lts/*
           cache: "pnpm"
 
-      - name: Install dependencies
+      - name: Install root dependencies (for libraries/base)
+        run: pnpm install
+        working-directory: .
+
+      - name: Install desktop dependencies
         run: pnpm install
 
       - name: Typecheck
