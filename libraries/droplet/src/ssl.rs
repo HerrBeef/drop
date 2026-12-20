@@ -12,8 +12,8 @@ pub fn generate_root_ca() -> Result<Vec<String>, rcgen::Error> {
     let mut params = CertificateParams::default();
 
     let mut name = DistinguishedName::new();
-    name.push(rcgen::DnType::CommonName, "Drop Root Server");
-    name.push(rcgen::DnType::OrganizationName, "Drop");
+    name.push(rcgen::DnType::CommonName, "Headwater Root Server");
+    name.push(rcgen::DnType::OrganizationName, "Headwater");
 
     params.distinguished_name = name;
 
@@ -51,7 +51,7 @@ pub fn generate_client_certificate(
 
     let mut name = DistinguishedName::new();
     name.push(rcgen::DnType::CommonName, client_id);
-    name.push(rcgen::DnType::OrganizationName, "Drop");
+    name.push(rcgen::DnType::OrganizationName, "Headwater");
     params.distinguished_name = name;
 
     params.key_usages = vec![

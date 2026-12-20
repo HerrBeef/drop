@@ -44,7 +44,7 @@ export default defineDropTask({
 
     logger.info("Checking for update");
 
-    const currVerStr = systemConfig.getDropVersion();
+    const currVerStr = systemConfig.getHeadwaterVersion();
     const currVer = semver.coerce(currVerStr);
     if (currVer === null) {
       const msg = "Drop provided a invalid semver tag";
@@ -54,7 +54,7 @@ export default defineDropTask({
     progress(30);
 
     const response = await fetch(
-      "https://api.github.com/repos/Drop-OSS/drop/releases/latest",
+      "https://api.github.com/repos/headwater-oss/headwater-oss/releases/latest",
     );
     progress(50);
 

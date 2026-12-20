@@ -1,7 +1,7 @@
 [package]
-name = "drop-app"
+name = "headwater-app"
 version = "0.4.0"
-description = "The client application for the open-source, self-hosted game distribution platform Drop"
+description = "The client application for the open-source, self-hosted game distribution platform Headwater"
 authors = ["Drop OSS"]
 edition = "2024"
 

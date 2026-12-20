@@ -12,7 +12,7 @@ export default defineEventHandler(async (h3) => {
   const userStats = await userStatsManager.getUserStats();
   return {
     gameCount: await prisma.game.count(),
-    version: systemConfig.getDropVersion(),
+    version: systemConfig.getHeadwaterVersion(),
     userStats,
     sources,
   };

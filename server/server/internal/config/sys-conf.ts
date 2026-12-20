@@ -19,7 +19,7 @@ class SystemConfig {
     process.env.EXTERNAL_URL ?? "http://localhost:3000",
     { stripWWW: false },
   );
-  private dropVersion: string;
+  private headwaterVersion: string;
   private gitRef: string;
   private oidcRequireHttps;
   private oidcPkce;
@@ -29,7 +29,7 @@ class SystemConfig {
   constructor() {
     // get drop version and git ref from nuxt config
     const config = useRuntimeConfig();
-    this.dropVersion = config.dropVersion;
+    this.headwaterVersion = config.headwaterVersion;
     this.gitRef = config.gitRef;
 
     const oidcRequireHttps = process.env.OIDC_REQUIRE_HTTPS as
@@ -84,8 +84,8 @@ class SystemConfig {
     return this.launchboxIndexDir;
   }
 
-  getDropVersion() {
-    return this.dropVersion;
+  getHeadwaterVersion() {
+    return this.headwaterVersion;
   }
 
   getGitRef() {

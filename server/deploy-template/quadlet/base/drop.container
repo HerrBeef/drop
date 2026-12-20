@@ -1,5 +1,5 @@
 [Unit]
-Description=Drop Game Distribution Platform
+Description=Headwater Game Distribution Platform
 Wants=network-online.target
 After=network-online.target drop-postgres.service
 Requires=drop-postgres.service

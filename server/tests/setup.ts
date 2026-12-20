@@ -2,7 +2,7 @@ import { vi } from "vitest";
 
 // Mock Nuxt auto-imports that are unavailable in the test environment
 (globalThis as Record<string, unknown>).useRuntimeConfig = vi.fn(() => ({
-  dropVersion: "v0.0.0-test",
+  headwaterVersion: "v0.0.0-test",
   gitRef: "test",
 }));
 

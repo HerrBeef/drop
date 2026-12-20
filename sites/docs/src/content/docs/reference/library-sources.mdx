@@ -7,23 +7,23 @@ tableOfContents:
 
 import { FileTree } from "@astrojs/starlight/components";
 
-Drop supports different library structures, but they all are underpinned by the same few concepts. You can add more than one library (called a 'library source') that each use different structures, to combine your multiple game libraries into one.
+Headwater supports different library structures, but they all are underpinned by the same few concepts. You can add more than one library (called a 'library source') that each use different structures, to combine your multiple game libraries into one.
 
 :::note
 
-A **game** in Drop is associated with all the metadata. You do not need to have a version available to import a game.
+A **game** in Headwater is associated with all the metadata. You do not need to have a version available to import a game.
 
-A **version** in Drop is associated with the files and content, and needs it to be imported. Versions also include information on how to install and run the game.
+A **version** in Headwater is associated with the files and content, and needs it to be imported. Versions also include information on how to install and run the game.
 
 :::
 
-# Drop-style
+# Headwater-style
 
-The Drop style library format enables all the Drop features, but isn't compatible with many other applications.
+The Headwater style library format enables all the Headwater features, but isn't compatible with many other applications.
 
 ## Structuring your library
 
-Drop uses a very particular structure to organise your games library. Generally, to get started, you need to create two folders for a game:
+Headwater uses a very particular structure to organise your games library. Generally, to get started, you need to create two folders for a game:
 
 <FileTree>
 - MyGame *game folder, contains versions*
@@ -46,13 +46,13 @@ In the UI, you'll be prompted to "import" each folder separately:
 
 ### Importing more versions
 
-So your game has gotten an update and you've got new files. All you need to do is create a new version folder inside the game folder, and move all the files you have into that folder. Then, import it within the Drop admin UI.
+So your game has gotten an update and you've got new files. All you need to do is create a new version folder inside the game folder, and move all the files you have into that folder. Then, import it within the Headwater admin UI.
 
-If you have files that you're supposed to **paste over the previous version**, Drop supports that! Read [Update mode](/docs/reference/update-mode/) to find out more.
+If you have files that you're supposed to **paste over the previous version**, Headwater supports that! Read [Update mode](/docs/reference/update-mode/) to find out more.
 
 # Compatibility (flat-style)
 
-This is a more commonly used layout for game libraries, but doesn't support all of Drop's features. It's useful when you want to migrate to Drop from another application or have an existing library. **We recommend [Drop-style](#drop-style) libraries if you're starting from scratch**.
+This is a more commonly used layout for game libraries, but doesn't support all of Headwater's features. It's useful when you want to migrate to Headwater from another application or have an existing library. **We recommend [Headwater-style](#drop-style) libraries if you're starting from scratch**.
 
 ## Structuring your library
 
@@ -65,9 +65,9 @@ In flat-style, the game and version folders/files are combined into one:
 - MyOtherGame.zip *same as before, can optionally be an archive**
 </FileTree>
 
-In Drop, you will still need to import the game and version separately as described above, but **the version will simply be called 'default'**.
+In Headwater, you will still need to import the game and version separately as described above, but **the version will simply be called 'default'**.
 
 # Archive support
-Drop uses [7zip](https://www.7-zip.org/) under the hood to provide archive support, and therefore inherits its impressive list of supported formats.
+Headwater uses [7zip](https://www.7-zip.org/) under the hood to provide archive support, and therefore inherits its impressive list of supported formats.
 
 For quick reference, the supported list of archives is: 7z, XZ, BZIP2, GZIP, TAR, ZIP, WIM, APFS, AR, ARJ, CAB, CHM, CPIO, CramFS, DMG, EXT, FAT, GPT, HFS, IHEX, ISO, LZH, LZMA, MBR, MSI, NSIS, NTFS, QCOW2, RAR, RPM, SquashFS, UDF, UEFI, VDI, VHD, VHDX, VMDK, XAR and Z.

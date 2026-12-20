@@ -2,25 +2,25 @@
 title: Download internals
 ---
 
-Drop uses a special method to download over HTTP to ensure fast and reliable downloads, while achieving the goals of the [Depot API](https://developer.droposs.org/web/depot#notes). Here's how they work
+Headwater uses a special method to download over HTTP to ensure fast and reliable downloads, while achieving the goals of the [Depot API](https://developer.headwater-oss.dev/web/depot#notes). Here's how they work
 
 ## Game manifest
 
-On importing a version, Drop generates a "game manifest". You can read more about it on the [Depot API section](https://developer.droposs.org/web/depot#manifest-v2), but what it means for non-developer is that **downloads stay the same speed no matter how many files there are, or how big they are.**
+On importing a version, Headwater generates a "game manifest". You can read more about it on the [Depot API section](https://developer.headwater-oss.dev/web/depot#manifest-v2), but what it means for non-developer is that **downloads stay the same speed no matter how many files there are, or how big they are.**
 
-Typical file transfer protocols, like FTP or HTTP, make one request for each file. This is great if you have just one, large file, but if you have lots of little ones, you lose a lot of bandwidth to overhead. Drop minimises this by packing smaller files into larger chunks.
+Typical file transfer protocols, like FTP or HTTP, make one request for each file. This is great if you have just one, large file, but if you have lots of little ones, you lose a lot of bandwidth to overhead. Headwater minimises this by packing smaller files into larger chunks.
 
-Drop also splits larger files into several, smaller chunks. This is to ensure proper balancing of downloads, and make the chunks easier to manage (since they all are roughly the same size).
+Headwater also splits larger files into several, smaller chunks. This is to ensure proper balancing of downloads, and make the chunks easier to manage (since they all are roughly the same size).
 
 :::note
-Due to limitations with 7zip, this is **not true for archive-backed versions.** Drop cannot read parts of files with 7zip, so large files must stay in their own, equally large chunk.
+Due to limitations with 7zip, this is **not true for archive-backed versions.** Headwater cannot read parts of files with 7zip, so large files must stay in their own, equally large chunk.
 :::
 
 :::tip
 
 ### What's `torrential`?
 
-If you've built the Drop server from source, or checked out the logs in the container, you may have noticed an applcation called `torrential`. `torrential` is a download server that's embedded into Drop, and serves the chunks required for the Depot API, without actually assembling them ahead of time.
+If you've built the Headwater server from source, or checked out the logs in the container, you may have noticed an applcation called `torrential`. `torrential` is a download server that's embedded into Headwater, and serves the chunks required for the Depot API, without actually assembling them ahead of time.
 :::
 
 ## Delta versions or "Update mode"

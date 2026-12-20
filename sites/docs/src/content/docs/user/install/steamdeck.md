@@ -52,8 +52,8 @@ The drop-app application should be appear in your application menu.
 ## Run games
 
 You can start games while in Desktop Mode, but the controller will not be fully working.
-It is recommended to add Drop app as a "Non Steam Game" in Steam in Desktop Mode.
-Once added, you can go to Gaming Mode and start Drop App from the "Non Steam Games" tab in the library.
+It is recommended to add Headwater app as a "Non Steam Game" in Steam in Desktop Mode.
+Once added, you can go to Gaming Mode and start Headwater App from the "Non Steam Games" tab in the library.
 It might take a few seconds to startup.
 Once loaded, you can use the touch screen to find the game you want to play and then tap "Run".
 

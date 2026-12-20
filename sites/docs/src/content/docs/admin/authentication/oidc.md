@@ -13,9 +13,9 @@ To configure OIDC, you must set the following environment variables:
 | `OIDC_CLIENT_ID`                     | Client ID from your identity provider.                                                                                                 |
 | `OIDC_CLIENT_SECRET`                 | Client secret from your identity provider.                                                                                             |
 | `OIDC_ADMIN_GROUP`                   | Grant admin to users with this group configured in your identity provider. Tested with Authentik.                                      |
-| `OIDC_USER_GROUP` (optional)         | Optionally require a OIDC group to sign in. By default, Drop will allow any user.                                                      |
+| `OIDC_USER_GROUP` (optional)         | Optionally require a OIDC group to sign in. By default, Headwater will allow any user.                                                      |
 | `DISABLE_SIMPLE_AUTH` (optional)     | Disable simple auth                                                                                                                    |
-| `OIDC_USERNAME_CLAIM` (optional)     | Change the field that Drop pulls the username claim from. Users are merged based on their usernames. Defaults to "preferred_username". |
+| `OIDC_USERNAME_CLAIM` (optional)     | Change the field that Headwater pulls the username claim from. Users are merged based on their usernames. Defaults to "preferred_username". |
 | `OIDC_PROVIDER_NAME` (optional)      | Change the name of the OIDC provider that is displayed on the sign-in page. Default is "external provider".                            |
 | `OIDC_DONT_REQUIRE_HTTPS` (optional) | Flag to disable HTTPS requirement for OIDC providers.                                                                                  |
 | `OIDC_PKCE` (optional)               | Enable PKCE for the authorization code flow. Defaults to `true`; set to `false` for providers that do not support PKCE.                |
@@ -35,7 +35,7 @@ For example if you used authentik, your OIDC well-known endpoint would be: `http
 #### Provide options individually
 
 :::caution
-Drop recommends using the OIDC well-known option **instead** of manually specifying each endpoint. This should only be used if your OIDC provider does not support the well-known format.
+Headwater recommends using the OIDC well-known option **instead** of manually specifying each endpoint. This should only be used if your OIDC provider does not support the well-known format.
 :::
 
 | Variable             | Description                                                               |
@@ -49,10 +49,10 @@ Drop recommends using the OIDC well-known option **instead** of manually specify
 
 ## Redirect URL
 
-Drop uses the `EXTERNAL_URL` environment variable to create the callback URL: `$EXTERNAL_URL/api/v1/auth/oidc/callback`.
+Headwater uses the `EXTERNAL_URL` environment variable to create the callback URL: `$EXTERNAL_URL/api/v1/auth/oidc/callback`.
 
 For example: if `EXTERNAL_URL` was set to `http://localhost:3000/`, then the redirect URL would be `http://localhost:3000/api/v1/auth/oidc/callback`.
 
 ## Logout URL
 
-Drop supports OIDC back-channel logout, enabling the OIDC provider to logout users. Using the example above, the back-channel logout URL would be `http://localhost:3000/api/v1/auth/oidc/logout`.
+Headwater supports OIDC back-channel logout, enabling the OIDC provider to logout users. Using the example above, the back-channel logout URL would be `http://localhost:3000/api/v1/auth/oidc/logout`.

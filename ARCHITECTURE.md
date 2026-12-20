@@ -1,6 +1,6 @@
 # Architecture Overview
 
-Drop is an open-source game distribution platform. This document describes how the various components fit together.
+Headwater is an open-source game distribution platform. This document describes how the various components fit together.
 
 ## High-Level Architecture
 
@@ -16,7 +16,7 @@ Drop is an open-source game distribution platform. This document describes how t
           └──────────────────┼──────────────────┘
                              │
                     ┌────────▼────────┐
-                    │   Drop Server   │
+                    │   Headwater Server   │
                     │   (Nuxt 3/Nitro)│
                     │                 │
                     │  ┌───────────┐  │

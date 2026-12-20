@@ -38,7 +38,7 @@ FROM base AS build-system
 ENV NODE_ENV=production
 ENV NUXT_TELEMETRY_DISABLED=1
 
-## add git so drop can determine its git ref at build
+## add git so headwater can determine its git ref at build
 RUN apt-get update && apt-get install -y --no-install-recommends git \
     && rm -rf /var/lib/apt/lists/*
 
@@ -51,17 +51,17 @@ ARG BUILD_DROP_VERSION
 ARG BUILD_GIT_REF
 
 ## build
-RUN pnpm run --filter=drop postinstall && pnpm run --filter=drop build
+RUN pnpm run --filter=headwater postinstall && pnpm run --filter=headwater build
 
 
-# create run environment for Drop
+# create run environment for Headwater
 FROM base AS run-system
 
 ENV NODE_ENV=production
 ENV NUXT_TELEMETRY_DISABLED=1
 
 # The base stage's `COPY . .` puts the whole repo into the runtime WORKDIR (/app),
-# but at runtime only the artifacts copied explicitly below are needed. Drop the
+# but at runtime only the artifacts copied explicitly below are needed. Remove the
 # inherited `torrential` source dir: the service resolves the binary by scanning
 # the cwd for `torrential`, and a directory there is spawned as ./torrential and
 # fails with EACCES. With it gone, resolution falls through to the `torrential`
