@@ -1,0 +1,92 @@
+import { describe, it, expect, beforeEach, vi } from "vitest";
+import { makeEvent } from "~/tests/helpers";
+import getHandler from "./index.get";
+import postHandler from "./index.post";
+
+const mocks = vi.hoisted(() => ({
+  getUserIdACL: vi.fn(),
+  getUserAllByGame: vi.fn(),
+  upload: vi.fn(),
+  gameFindUnique: vi.fn(),
+}));
+
+vi.mock("~/server/internal/acls", () => ({
+  default: { getUserIdACL: mocks.getUserIdACL },
+}));
+
+vi.mock("~/server/internal/screenshots", () => ({
+  default: {
+    getUserAllByGame: mocks.getUserAllByGame,
+    upload: mocks.upload,
+  },
+}));
+
+vi.mock("~/server/internal/db/database", () => ({
+  default: {
+    game: { findUnique: mocks.gameFindUnique },
+  },
+}));
+
+describe("screenshots for a game", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.getUserIdACL.mockResolvedValue("user-1");
+  });
+
+  describe("GET /api/v1/screenshots/game/[id]", () => {
+    it("rejects unauthenticated requests with 403", async () => {
+      mocks.getUserIdACL.mockResolvedValue(undefined);
+      await expect(
+        getHandler(makeEvent({ params: { id: "g1" } })),
+      ).rejects.toMatchObject({ statusCode: 403 });
+    });
+
+    it("rejects with 400 when the game ID is missing", async () => {
+      await expect(getHandler(makeEvent({}))).rejects.toMatchObject({
+        statusCode: 400,
+      });
+    });
+
+    it("returns the user's screenshots for the game", async () => {
+      const screenshots = [{ id: "s1", gameId: "g1" }];
+      mocks.getUserAllByGame.mockResolvedValue(screenshots);
+
+      const result = await getHandler(makeEvent({ params: { id: "g1" } }));
+
+      expect(result).toEqual(screenshots);
+      expect(mocks.getUserAllByGame).toHaveBeenCalledWith("user-1", "g1");
+    });
+  });
+
+  describe("POST /api/v1/screenshots/game/[id]", () => {
+    it("rejects unauthenticated requests with 403", async () => {
+      mocks.getUserIdACL.mockResolvedValue(undefined);
+      await expect(
+        postHandler(makeEvent({ params: { id: "g1" } })),
+      ).rejects.toMatchObject({ statusCode: 403 });
+    });
+
+    it("rejects with 400 when the game ID is missing", async () => {
+      await expect(postHandler(makeEvent({}))).rejects.toMatchObject({
+        statusCode: 400,
+      });
+    });
+
+    it("rejects with 400 for an invalid game ID", async () => {
+      mocks.gameFindUnique.mockResolvedValue(null);
+      await expect(
+        postHandler(makeEvent({ params: { id: "nope" } })),
+      ).rejects.toMatchObject({ statusCode: 400 });
+    });
+
+    it("uploads the screenshot via the manager", async () => {
+      mocks.gameFindUnique.mockResolvedValue({ id: "g1" });
+      mocks.upload.mockResolvedValue(undefined);
+
+      const event = makeEvent({ params: { id: "g1" } });
+      await postHandler(event);
+
+      expect(mocks.upload).toHaveBeenCalledWith("user-1", "g1", event.node.req);
+    });
+  });
+});
