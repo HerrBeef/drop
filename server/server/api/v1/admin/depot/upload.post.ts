@@ -12,7 +12,7 @@ const UploadManifest = type({
     size: "number",
     key: "16 <= number[] <= 16",
     chunks: type({
-      ["string"]: {
+      "[string]": {
         checksum: "string",
         iv: "16 <= number[] <= 16",
         files: type({
