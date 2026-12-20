@@ -35,6 +35,10 @@ model Library {
     options Json
 
     games Game[]
+
+    // Empty = accessible to everyone. When set, only users in these groups
+    // can see games from this library.
+    allowedGroups UserGroup[]
 }
 
 model Depot {

@@ -12,6 +12,7 @@ const CreateLibrarySource = type({
   name: "string",
   backend: "string",
   options: "object",
+  "allowedGroupIds?": "string[]",
 }).configure(throwingArktype);
 
 export default defineEventHandler<{ body: typeof CreateLibrarySource.infer }>(
@@ -49,7 +50,15 @@ export default defineEventHandler<{ body: typeof CreateLibrarySource.infer }>(
           name: body.name,
           backend,
           options: body.options,
+          ...(body.allowedGroupIds !== undefined
+            ? {
+                allowedGroups: {
+                  connect: body.allowedGroupIds.map((id) => ({ id })),
+                },
+              }
+            : {}),
         },
+        include: { allowedGroups: { select: { id: true, name: true } } },
       });
 
       libraryManager.addLibrary(library);
