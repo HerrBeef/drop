@@ -43,4 +43,12 @@ export default withNuxt([
       drop: { rules: { "no-prisma-delete": noPrismaDelete } },
     },
   },
+  // @ts-expect-error
+  {
+    files: ["server/**/*.ts"],
+    ignores: ["server/**/*.d.ts"],
+    rules: {
+      "no-console": "error",
+    },
+  },
 ]);

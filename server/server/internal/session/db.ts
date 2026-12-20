@@ -129,8 +129,6 @@ export default function createDBSessionHandler(): SessionProvider {
         return [];
       }
 
-      // console.log("Searching sessions with:", JSON.stringify(search, null, 2));
-
       const sessions = await prisma.session.findMany({
         where: {
           AND: search,

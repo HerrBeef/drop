@@ -1,0 +1,71 @@
+name: Sites CI
+
+on:
+  push:
+    branches: [develop]
+    paths:
+      - "sites/**"
+      - ".github/workflows/sites-ci.yml"
+  pull_request:
+    branches: [develop]
+    paths:
+      - "sites/**"
+      - ".github/workflows/sites-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  docs:
+    name: Docs (Astro)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: sites/docs
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v7
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node.js environment
+        uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install
+
+      - name: Build
+        run: pnpm run build
+
+  promo:
+    name: Promo (Next.js)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: sites/promo
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v7
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node.js environment
+        uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install
+
+      - name: Lint
+        run: pnpm run lint
+
+      - name: Build
+        run: pnpm run build
