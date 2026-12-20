@@ -42,3 +42,26 @@ export function getResHeader(event: H3Event, name: string): string | undefined {
   return (event as unknown as { __resHeaders: Record<string, string> })
     .__resHeaders[name.toLowerCase()];
 }
+
+/**
+ * Creates a mock event pre-authorized for `defineClientEventHandler`:
+ * the JWT auth header is set. Tests must still mock the certificate
+ * authority (`~/server/plugins/ca`) and `jsonwebtoken`.
+ */
+export function makeClientEvent(options: {
+  path?: string;
+  params?: Record<string, string>;
+  body?: unknown;
+  headers?: Record<string, string>;
+  clientId?: string;
+  token?: string;
+}): H3Event {
+  const { clientId = "client-1", token = "token-1", ...rest } = options;
+  return makeEvent({
+    ...rest,
+    headers: {
+      authorization: `JWT ${clientId} ${token}`,
+      ...(options.headers ?? {}),
+    },
+  });
+}
