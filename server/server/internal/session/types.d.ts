@@ -13,6 +13,10 @@ export interface OIDCData {
   sid?: string;
   sub?: string;
   iss: string;
+  /** Encrypted refresh token (AES-256-GCM with session secret) */
+  refreshToken?: string;
+  /** Unix timestamp (ms) when the access token expires */
+  accessTokenExpiry?: number;
 }
 
 export interface AuthenticatedSession {

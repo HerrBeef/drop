@@ -13,6 +13,7 @@ import * as jose from "jose";
 import sessionHandler from "../../session";
 import type { SessionSearchTerms } from "../../session/types";
 import { queryParamBuilder } from "../../utils/query";
+import { encryptToken, decryptToken } from "./token-crypto";
 
 // TODO: monitor https://github.com/goauthentik/authentik/issues/8751 for easier?? OIDC setup by end users
 
@@ -37,6 +38,10 @@ interface OIDCAuthSessionClaims {
   iss: string;
   sub?: string;
   sid?: string;
+  /** Encrypted refresh token for token renewal */
+  refreshToken?: string;
+  /** Unix timestamp (ms) when the access token expires */
+  accessTokenExpiry?: number;
 }
 
 interface OIDCAuthSession {
@@ -365,8 +370,6 @@ export class OIDCManager {
         return "Invalid token response from identity provider.";
       }
 
-      // TODO: handle refresh tokens?
-
       const idTokenRaw = await jose.jwtVerify(
         tokenResponse.id_token,
         this.JWKS,
@@ -397,6 +400,14 @@ export class OIDCManager {
       if (idToken.sub) claims.sub = idToken.sub;
       if (idToken.sid) claims.sid = idToken.sid;
 
+      // Store refresh token (encrypted) and access token expiry for future renewal
+      if (tokenResponse.refresh_token) {
+        claims.refreshToken = encryptToken(tokenResponse.refresh_token);
+      }
+      if (tokenResponse.expires_in) {
+        claims.accessTokenExpiry = Date.now() + tokenResponse.expires_in * 1000;
+      }
+
       return {
         user: userOrError,
         options: session.options,
@@ -406,6 +417,66 @@ export class OIDCManager {
       logger.error(e);
       return `Request to identity provider failed: ${e}`;
     }
+  }
+
+  /**
+   * Refreshes an OIDC access token using a refresh token.
+   * Returns the new token response or undefined if refresh fails.
+   *
+   * @param encryptedRefreshToken - AES-256-GCM encrypted refresh token
+   * @returns New token response with access_token, refresh_token, expires_in
+   */
+  async refreshTokens(
+    encryptedRefreshToken: string,
+  ): Promise<typeof OIDCTokenResponseV1.infer | undefined> {
+    const refreshToken = decryptToken(encryptedRefreshToken);
+    if (!refreshToken) {
+      logger.warn("Failed to decrypt refresh token");
+      return undefined;
+    }
+
+    const tokenEndpoint = this.oidcConfiguration.token_endpoint.toString();
+
+    const requestBody = new URLSearchParams(
+      queryParamBuilder({
+        client_id: this.clientId,
+        client_secret: this.clientSecret,
+        grant_type: "refresh_token",
+        refresh_token: refreshToken,
+        scope: this.oidcConfiguration.scopes_supported.join(","),
+      }),
+    );
+
+    try {
+      const rawTokenResponse = await $fetch<unknown>(tokenEndpoint, {
+        body: requestBody,
+        method: "POST",
+      });
+      const tokenResponse = OIDCTokenResponseV1(rawTokenResponse);
+      if (tokenResponse instanceof type.errors) {
+        logger.error(
+          `Invalid OIDC refresh token response: ${tokenResponse.summary}`,
+        );
+        return undefined;
+      }
+
+      return tokenResponse;
+    } catch (e) {
+      logger.error({ err: e }, "OIDC token refresh failed");
+      return undefined;
+    }
+  }
+
+  /**
+   * Checks if an OIDC session's access token is expired or expiring soon.
+   * @param accessTokenExpiry - Unix timestamp (ms) of token expiry
+   * @param bufferMs - Refresh this many ms before expiry (default: 5 minutes)
+   */
+  isTokenExpiring(
+    accessTokenExpiry: number,
+    bufferMs = 5 * 60 * 1000,
+  ): boolean {
+    return Date.now() >= accessTokenExpiry - bufferMs;
   }
 
   async fetchOrCreateUser(userinfo: OIDCUserInfo) {
