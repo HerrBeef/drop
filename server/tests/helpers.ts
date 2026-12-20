@@ -1,4 +1,5 @@
 import type { H3Event } from "h3";
+import { vi } from "vitest";
 
 /**
  * Creates a minimal mock H3Event for endpoint tests.
@@ -29,6 +30,10 @@ export function makeEvent(options: {
         },
         getHeader: (name: string) => resHeaders[name.toLowerCase()],
         getHeaders: () => ({ ...resHeaders }),
+        end: (data?: unknown) => {
+          (event as unknown as { __resBody?: unknown }).__resBody = data;
+          return undefined;
+        },
       },
     },
     __mockBody: options.body,
@@ -64,4 +69,22 @@ export function makeClientEvent(options: {
       ...(options.headers ?? {}),
     },
   });
+}
+
+/**
+ * Creates a mock crossws peer for testing `defineWebSocketHandler`
+ * endpoints. `send` and `close` are vitest mocks.
+ */
+export function makePeer(options: {
+  id?: string;
+  headers?: Record<string, string>;
+  withRequest?: boolean;
+}) {
+  const { id = "peer-1", headers = {}, withRequest = true } = options;
+  return {
+    id,
+    request: withRequest ? { headers: new Headers(headers) } : undefined,
+    send: vi.fn(),
+    close: vi.fn(),
+  };
 }

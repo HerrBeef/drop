@@ -52,6 +52,12 @@ import {
 // Nitro macro — no-op in tests
 (globalThis as Record<string, unknown>).defineRouteMeta = vi.fn();
 
+// crossws WebSocket handlers — return the hooks object so tests can
+// invoke open/message/close directly with a mock peer.
+(globalThis as Record<string, unknown>).defineWebSocketHandler = (
+  hooks: unknown,
+) => hooks;
+
 // readRawBody/readFormData read from the request stream, which mock events
 // don't have. Tests set the body via makeEvent({ body }).
 (globalThis as Record<string, unknown>).readRawBody = vi.fn(
