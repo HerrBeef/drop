@@ -68,7 +68,7 @@ function Sitemap() {
           <SitemapLink href="/docs">
             Self-hosters
           </SitemapLink>
-          <SitemapLink href="https://developer.droposs.org/">
+          <SitemapLink href="https://github.com/HerrBeef/drop">
             Developers
           </SitemapLink>
         </SitemapLinks>

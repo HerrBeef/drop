@@ -130,7 +130,7 @@ function FrequentlyAskedQuestions() {
               Thank you for helping us out! If you&apos;re looking to contribute
               code, check out our{' '}
               <Link
-                href="https://developer.droposs.org/contributing"
+                href="https://github.com/HerrBeef/drop/blob/develop/CONTRIBUTING.md"
                 className="text-blue-500 hover:underline"
                 target="_blank"
               >

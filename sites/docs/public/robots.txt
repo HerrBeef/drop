@@ -1,4 +1,2 @@
 User-agent: *
 Allow: /
-
-Sitemap: https://droposs.org/docs/sitemap-index.xml

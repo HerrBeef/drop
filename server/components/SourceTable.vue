@@ -174,14 +174,14 @@ const optionsMetadata: {
   Filesystem: {
     title: t("library.admin.sources.fsTitle"),
     description: t("library.admin.sources.fsDesc"),
-    docsLink: "https://droposs.org/docs/reference/library-sources#drop-style",
+    docsLink: "https://github.com/HerrBeef/drop/blob/develop/sites/docs/src/content/docs/reference/library-sources.mdx",
     icon: DropLogo,
   },
   FlatFilesystem: {
     title: t("library.admin.sources.fsFlatTitle"),
     description: t("library.admin.sources.fsFlatDesc"),
     docsLink:
-      "https://droposs.org/docs/reference/library-sources#compatibility-flat-style",
+      "https://github.com/HerrBeef/drop/blob/develop/sites/docs/src/content/docs/reference/library-sources.mdx",
     icon: BackwardIcon,
   },
 };

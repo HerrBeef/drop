@@ -131,19 +131,19 @@ const navigation = computed(() => ({
   ],
   documentation: [
     // TODO: public API docs
-    // { name: t("footer.api"), href: "https://api.droposs.org/" },
+    // { name: t("footer.api"), href: "https://github.com/HerrBeef/drop" },
     {
       name: t("footer.docs.server"),
-      href: "https://droposs.org/docs/admin/quickstart",
+      href: "https://github.com/HerrBeef/drop/blob/develop/sites/docs/src/content/docs/admin/quickstart.md",
     },
     {
       name: t("footer.docs.client"),
-      href: "https://droposs.org/docs/user",
+      href: "https://github.com/HerrBeef/drop/blob/develop/sites/docs/src/content/docs/user/index.md",
     },
   ],
   about: [
-    { name: t("footer.aboutDrop"), href: "https://droposs.org/" },
-    { name: t("footer.comparison"), href: "https://droposs.org/comparison" },
+    { name: t("footer.aboutDrop"), href: "https://github.com/HerrBeef/drop" },
+    { name: t("footer.comparison"), href: "https://github.com/HerrBeef/drop" },
   ],
   social: [
     {
