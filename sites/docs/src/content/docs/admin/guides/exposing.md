@@ -16,7 +16,7 @@ Headwater automatically parses and formats the URL, so there are no requirements
 
 ## LAN
 
-The `compose.yaml` provided in the [Quickstart guide](/docs/admin/quickstart/) already exposes the Headwater instance on port 3000. If you're on the same LAN as your Headwater instance, you can find it's IP and then use:
+The `compose.yaml` provided in the [Quickstart guide](/drop/docs/admin/quickstart/) already exposes the Headwater instance on port 3000. If you're on the same LAN as your Headwater instance, you can find it's IP and then use:
 
 ```
 http://[instance IP]:3000

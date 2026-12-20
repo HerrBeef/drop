@@ -85,6 +85,6 @@ export default defineConfig({
       customCss: ["./src/styles/drop.css"],
     }),
   ],
-  site: "https://github.com/HerrBeef/drop",
-  base: "/docs",
+  site: "https://herrbeef.github.io/drop",
+  base: "/drop/docs",
 });
