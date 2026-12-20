@@ -279,7 +279,8 @@ const optionsMetadata: {
   Filesystem: {
     title: t("library.admin.sources.fsTitle"),
     description: t("library.admin.sources.fsDesc"),
-    docsLink: "https://github.com/HerrBeef/drop/blob/develop/sites/docs/src/content/docs/reference/library-sources.mdx",
+    docsLink:
+      "https://github.com/HerrBeef/drop/blob/develop/sites/docs/src/content/docs/reference/library-sources.mdx",
     icon: DropLogo,
   },
   FlatFilesystem: {
