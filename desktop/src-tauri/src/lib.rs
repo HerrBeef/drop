@@ -138,7 +138,6 @@ async fn setup(handle: AppHandle) -> AppState {
 
     debug!("database is set up");
 
-    // TODO: Account for possible failure
     let (app_status, user) = auth::setup().await;
 
     let db_handle = borrow_db_checked();
@@ -582,7 +581,13 @@ async fn recieve_handshake_logic(app: &AppHandle, path: String) -> Result<(), Re
         token.text().await?
     };
     let mut handle = borrow_db_mut_checked();
-    handle.auth.as_mut().unwrap().web_token = Some(web_token);
+    if let Some(auth) = handle.auth.as_mut() {
+        auth.web_token = Some(web_token);
+    } else {
+        return Err(RemoteAccessError::HandshakeFailed(
+            "auth state missing after handshake".to_string(),
+        ));
+    }
 
     Ok(())
 }

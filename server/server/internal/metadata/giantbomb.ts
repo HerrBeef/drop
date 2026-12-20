@@ -1,7 +1,7 @@
 import type { CompanyModel } from "~/prisma/client/models";
 import { AgeRatingOrganization, MetadataSource } from "~/prisma/client/enums";
 import type { MetadataProvider } from ".";
-import { MissingMetadataProviderConfig } from ".";
+import { MissingMetadataProviderConfig, HeadwaterUserAgent } from ".";
 import type {
   GameMetadataSearchResult,
   _FetchGameMetadataParams,
@@ -200,7 +200,17 @@ export class GiantBombProvider implements MetadataProvider {
 
     const finalURL = `https://www.giantbomb.com/api/${resource}/${url}?${queryString}`;
 
-    const response = await $fetch<GiantBombResponseType<T>>(finalURL, options);
+    const mergedOptions = {
+      ...options,
+      headers: {
+        ...options?.headers,
+        "User-Agent": HeadwaterUserAgent,
+      },
+    };
+    const response = await $fetch<GiantBombResponseType<T>>(
+      finalURL,
+      mergedOptions,
+    );
     return response;
   }
 

@@ -92,12 +92,17 @@ pub fn fetch_settings() -> Settings {
     borrow_db_checked().settings.clone()
 }
 #[tauri::command]
-pub fn fetch_system_data() -> SystemData {
+pub fn fetch_system_data() -> Result<SystemData, String> {
     let db_handle = borrow_db_checked();
-    SystemData::new(
-        db_handle.auth.as_ref().unwrap().client_id.clone(),
+    let client_id = db_handle
+        .auth
+        .as_ref()
+        .map(|a| a.client_id.clone())
+        .ok_or_else(|| "Not authenticated".to_string())?;
+    Ok(SystemData::new(
+        client_id,
         db_handle.base_url.clone(),
         DATA_ROOT_DIR.to_string_lossy().to_string(),
         std::env::var("RUST_LOG").unwrap_or_else(|_| "info".to_string()),
-    )
+    ))
 }

@@ -53,9 +53,9 @@ pub fn read_proton_path(proton_path: PathBuf) -> Result<Option<ProtonPath>, io::
     // Function was made with a lot of trial and error
     // Not intended to be readable
     let get_display_name = || -> Option<String> {
-        let compat_tools = compat_vdf.value.unwrap_obj();
+        let compat_tools = compat_vdf.value.get_obj()?;
         let compat_tools = compat_tools.values().next()?.iter().next()?;
-        let compat_tools = compat_tools.get_obj().unwrap();
+        let compat_tools = compat_tools.get_obj()?;
         let compat_tools = compat_tools.values().next()?.iter().next()?.get_obj()?;
         let display_name = compat_tools.get("display_name")?.iter().next()?.get_str()?;
         Some(display_name.to_string())

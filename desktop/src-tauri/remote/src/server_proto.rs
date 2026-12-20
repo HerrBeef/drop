@@ -61,17 +61,16 @@ async fn handle_server_proto(request: Request<Vec<u8>>) -> Result<Response<Vec<u
             .base_url
             .parse::<Uri>()
             .inspect_err(|v| warn!("{:?}", v))
-            .expect("Failed to parse base url");
+            .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
         (remote_uri, web_token)
     };
 
     let mut new_uri = request.uri().clone().into_parts();
     new_uri.authority = remote_uri.authority().cloned();
     new_uri.scheme = remote_uri.scheme().cloned();
-    let err_msg = &format!("Failed to build new uri from parts {new_uri:?}");
     let new_uri = Uri::from_parts(new_uri)
         .inspect_err(|v| warn!("{:?}", v))
-        .expect(err_msg);
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
     let mut headers = HeaderMap::new();
     request.headers().clone_into(&mut headers);
@@ -80,10 +79,9 @@ async fn handle_server_proto(request: Request<Vec<u8>>) -> Result<Response<Vec<u
         USER_AGENT,
         HeaderValue::from_static("Headwater Desktop Client"),
     );
-    headers.append(
-        "Authorization",
-        HeaderValue::from_str(&format!("Bearer {web_token}")).unwrap(),
-    );
+    let auth_header = HeaderValue::from_str(&format!("Bearer {web_token}"))
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    headers.append("Authorization", auth_header);
 
     let response = match DROP_CLIENT_ASYNC
         .request(request.method().clone(), new_uri.to_string())
@@ -105,15 +103,16 @@ async fn handle_server_proto(request: Request<Vec<u8>>) -> Result<Response<Vec<u
         .header("Access-Control-Allow-Origin", "*");
 
     {
-        let client_response_headers = client_http_response.headers_mut().unwrap();
-        for (header, header_value) in response.headers() {
-            if header == CONTENT_SECURITY_POLICY {
-                continue;
+        if let Some(client_response_headers) = client_http_response.headers_mut() {
+            for (header, header_value) in response.headers() {
+                if header == CONTENT_SECURITY_POLICY {
+                    continue;
+                }
+                if header == X_FRAME_OPTIONS {
+                    continue;
+                }
+                client_response_headers.insert(header, header_value.clone());
             }
-            if header == X_FRAME_OPTIONS {
-                continue;
-            }
-            client_response_headers.insert(header, header_value.clone());
         }
     };
 

@@ -1,4 +1,5 @@
 import os from "os";
+import { subscribeToRealtimeSystemData, publishSystemData } from "./realtime";
 
 export type SystemData = {
   totalRam: number;
@@ -44,6 +45,9 @@ class SystemManager {
   private lastCPUUpdate: { idle: number; total: number } | undefined;
 
   constructor() {
+    // Subscribe to cross-instance system data events
+    subscribeToRealtimeSystemData(this.listeners);
+
     setInterval(() => {
       const systemData = this.getSystemData();
       if (!systemData) return;
@@ -52,6 +56,8 @@ class SystemManager {
           callback(systemData);
         }
       }
+      // Publish to other instances via RealtimeBus
+      publishSystemData(systemData);
     }, 3000);
   }
 

@@ -81,7 +81,14 @@ impl DatabaseInterface {
 
         if exists {
             match DatabaseInterface::open_at_path(&db_path) {
-                Ok(db) => db.unwrap(),
+                Ok(Some(db)) => db,
+                Ok(None) => {
+                    // File was deleted between exists check and open; recreate
+                    let default = Database::new(games_base_dir, None, cache_dir);
+                    debug!("Creating database at path {}", db_path.display());
+                    DatabaseInterface::create_at_path(&db_path, default)
+                        .expect("Database could not be created")
+                }
                 Err(e) => handle_invalid_database(e, db_path, games_base_dir, cache_dir)
                     .expect("failed to recover from failed database"),
             }

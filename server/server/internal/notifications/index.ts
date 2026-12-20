@@ -9,6 +9,10 @@ Design goals:
 import type { NotificationModel } from "~/prisma/client/models";
 import prisma from "../db/database";
 import type { GlobalACL } from "../acls";
+import {
+  subscribeToRealtimeNotifications,
+  publishNotification,
+} from "./realtime";
 
 // type Optional<T, K extends keyof T> = Pick<Partial<T>, K> & Omit<T, K>;
 
@@ -27,6 +31,11 @@ class NotificationSystem {
       { callback: (notification: NotificationModel) => void; acls: GlobalACL[] }
     >
   >();
+
+  constructor() {
+    // Subscribe to cross-instance notification events
+    subscribeToRealtimeNotifications(this.listeners);
+  }
 
   listen(
     userId: string,
@@ -71,6 +80,9 @@ class NotificationSystem {
         ) != -1;
       if (hasSome) listener.callback(notification);
     }
+
+    // Publish to other instances via RealtimeBus
+    publishNotification(userId, notification);
   }
 
   async push(userId: string, notificationCreateArgs: NotificationCreateArgs) {
