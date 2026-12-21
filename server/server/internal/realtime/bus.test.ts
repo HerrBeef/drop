@@ -1,33 +1,29 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import pg from "pg";
 import { RealtimeBus, RealtimeChannel, type TaskUpdateEvent } from "./bus";
 
-vi.mock("pg", () => {
-  const mockClient = {
+const mocks = vi.hoisted(() => ({
+  mockClient: {
     connect: vi.fn().mockResolvedValue(undefined),
     end: vi.fn().mockResolvedValue(undefined),
     query: vi.fn().mockResolvedValue({ rows: [] }),
     on: vi.fn(),
-  };
-  return {
-    default: {
-      Client: vi.fn(() => mockClient),
-    },
-  };
-});
+  },
+}));
+
+vi.mock("pg", () => ({
+  default: {
+    Client: vi.fn(function () {
+      return mocks.mockClient;
+    }),
+  },
+}));
 
 describe("RealtimeBus", () => {
   let bus: RealtimeBus;
-  let mockClient: {
-    connect: ReturnType<typeof vi.fn>;
-    end: ReturnType<typeof vi.fn>;
-    query: ReturnType<typeof vi.fn>;
-    on: ReturnType<typeof vi.fn>;
-  };
+  const mockClient = mocks.mockClient;
 
   beforeEach(() => {
     vi.clearAllMocks();
-    mockClient = (pg.Client as unknown as ReturnType<typeof vi.fn>)();
     bus = new RealtimeBus("postgres://test:test@localhost:5432/test");
   });
 

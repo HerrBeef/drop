@@ -39,9 +39,8 @@ overrides:
   tar@<7.5.24: ">=7.5.24"
   shell-quote@<1.11.0: ">=1.11.0"
   # cross-spawn@>=7.0.0 <7.1.1: ">=7.1.1"  # BREAKS: ESM default export removed in 7.1.0
-  # simple-git@<4.0.1: ">=4.0.1"  # REQUIRES TESTING: major v3->v4
-  # "@simple-git/argv-parser@<2.0.1": ">=2.0.1"  # REQUIRES TESTING: major v1->v2
-  # tinypool@<2.1.2: ">=2.1.2"  # REQUIRES TESTING: major v1->v2 (via vitest)
+  # simple-git@<4.0.1: ">=4.0.1"  # BREAKS: ESM default export removed in v4
+  # "@simple-git/argv-parser@<2.0.1": ">=2.0.1"  # BREAKS: same ESM issue
 
   # High severity
   hono@<4.13.16: ">=4.13.16"
@@ -67,9 +66,9 @@ overrides:
   tmp@<0.2.6: ">=0.2.6"
   # mysql2@<3.23.1: ">=3.23.1"  # BREAKS: Nuxt config loading
   # effect@<3.22.1: ">=3.22.1"  # BREAKS: Prisma config loading
-  # deepmerge-ts@<8.0.0: ">=8.0.0"  # REQUIRES TESTING: major v7->v8
-  # toml@<5.0.1: ">=5.0.1"  # REQUIRES TESTING: major v3->v5
-  # svgo@<2.8.4: ">=2.8.4"  # REQUIRES TESTING: major v1->v2
+  deepmerge-ts@<8.0.0: ">=8.0.0"
+  toml@<5.0.1: ">=5.0.1"
+  svgo@<2.8.4: ">=2.8.4"
 
   # Moderate severity
   qs@<6.16.1: ">=6.16.1"
@@ -82,14 +81,15 @@ overrides:
   valibot@<1.4.2: ">=1.4.2"
   terser@<5.51.3: ">=5.51.3"
   postcss-selector-parser@<6.1.5: ">=6.1.5"
-  postcss-selector-parser@>=7.0.0 <7.1.6: ">=7.1.6"
+  postcss-selector-parser@>=7.0.0 <7.2.1: ">=7.2.1"
   "@hono/node-server@<1.19.18": ">=1.19.18"
-  # css-what@<8.1.0: ">=8.1.0"  # REQUIRES TESTING: major v6/v7->v8
-  # glob@>=10.0.0 <13.0.7: ">=13.0.7"  # REQUIRES TESTING: major v10->v13
-  # glob@>=13.0.7 <14.0.6: ">=14.0.6"  # REQUIRES TESTING: major v13->v14
-  # minimatch@>=10.0.0 <11.0.8: ">=11.0.8"  # REQUIRES TESTING: major v10->v11
-  # uuid@<11.1.1: ">=11.1.1"  # REQUIRES TESTING: major v3/v9->v11
-  # file-type@<21.3.1: ">=21.3.1"  # REQUIRES TESTING: major v18->v21
+  css-what@<8.1.0: ">=8.1.0"
+  glob@>=10.0.0 <13.0.7: ">=13.0.7"
+  glob@>=13.0.7 <14.0.6: ">=14.0.6"
+  minimatch@>=10.0.0 <11.0.8: ">=11.0.8"
+  uuid@<11.1.1: ">=11.1.1"
+  file-type@<21.3.1: ">=21.3.1"
+  zod@<4.6.6: ">=4.6.6"
 
   # Low severity
   esbuild@<0.28.1: ">=0.28.1"
@@ -102,5 +102,9 @@ overrides:
   minimatch@<3.1.4: ">=3.1.4"
   minimatch@>=5.0.0 <5.1.8: ">=5.1.8"
   minimatch@>=9.0.0 <9.0.7: ">=9.0.7"
+
+  # jsdom is an optional peer of vitest, unused (environment: "node").
+  # Override to v26+ which dropped the deprecated "request" dependency.
+  jsdom@<26.0.0: ">=26.0.0"
 
 shamefullyHoist: true
