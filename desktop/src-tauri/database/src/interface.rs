@@ -8,7 +8,7 @@ use std::{
 
 use aes::cipher::{KeyIvInit as _, StreamCipher as _};
 use anyhow::Error;
-use chrono::Utc;
+use time::OffsetDateTime;
 use log::{debug, error, info, warn};
 use url::Url;
 
@@ -177,7 +177,7 @@ fn handle_invalid_database(
 ) -> Result<DatabaseInterface, Error> {
     warn!("{error:?}");
     let new_path = {
-        let time = Utc::now().timestamp();
+        let time = OffsetDateTime::now_utc().unix_timestamp();
         let mut base = db_path.clone();
         base.set_file_name(format!("drop.db.backup-{time}"));
         base
