@@ -3,6 +3,18 @@ use log::LevelFilter;
 use std::env;
 use std::fs;
 use std::io;
+use time::OffsetDateTime;
+use time::format_description::FormatItem;
+use time::macros::format_description;
+
+const TIME_FORMAT: &[FormatItem<'_>] =
+    format_description!("[hour]:[minute]:[second].[subsecond digits:3]");
+const DATETIME_FORMAT: &[FormatItem<'_>] =
+    format_description!("[year]-[month]-[day] [hour]:[minute]:[second].[subsecond digits:3]");
+
+fn now_local() -> OffsetDateTime {
+    OffsetDateTime::now_local().unwrap_or_else(|_| OffsetDateTime::now_utc())
+}
 
 pub fn configure_logging() -> anyhow::Result<()> {
     let log_level = env::var("RUST_LOG")
@@ -26,7 +38,7 @@ pub fn configure_logging() -> anyhow::Result<()> {
                 .format(move |out, message, record| {
                     out.finish(format_args!(
                         "[{}] {}: {}",
-                        chrono::Local::now().format("%H:%M:%S%.3f"),
+                        now_local().format(TIME_FORMAT).unwrap_or_default(),
                         colors.color(record.level()),
                         message
                     ))
@@ -38,7 +50,7 @@ pub fn configure_logging() -> anyhow::Result<()> {
                 .format(|out, message, record| {
                     out.finish(format_args!(
                         "[{}] {} {} - {}",
-                        chrono::Local::now().format("%Y-%m-%d %H:%M:%S%.3f"),
+                        now_local().format(DATETIME_FORMAT).unwrap_or_default(),
                         record.level(),
                         record.target(),
                         message

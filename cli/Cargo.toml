@@ -6,7 +6,7 @@ edition = "2024"
 [dependencies]
 anyhow = "1.0.103"
 async-trait = "0.1.89"
-chrono = "0.4.43"
+time = { version = "0.3", features = ["formatting", "local-offset", "macros"] }
 clap = { version = "4.5.54", features = ["derive"] }
 console = "0.16.2"
 dialoguer = "0.12.0"
