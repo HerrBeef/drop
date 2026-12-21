@@ -159,6 +159,7 @@ export default defineNuxtConfig({
         verbatimModuleSyntax: false,
         strictNullChecks: true,
         exactOptionalPropertyTypes: true,
+        noUncheckedIndexedAccess: false,
       },
     },
   },
@@ -168,15 +169,10 @@ export default defineNuxtConfig({
   },
 
   i18n: {
-    bundle: {
-      optimizeTranslationDirective: false,
-    },
     defaultLocale: "en-us",
-    lazy: true,
     strategy: "no_prefix",
     experimental: {
       localeDetector: "localeDetector.ts",
-      autoImportTranslationFunctions: true,
     },
     detectBrowserLanguage: {
       useCookie: true,
