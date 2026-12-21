@@ -42,12 +42,6 @@ use database::{
     DB, GameDownloadStatus, borrow_db_checked, borrow_db_mut_checked, db::DATA_ROOT_DIR,
 };
 use log::{LevelFilter, debug, info, warn};
-use log4rs::{
-    Config,
-    append::{console::ConsoleAppender, file::FileAppender},
-    config::{Appender, Root},
-    encode::pattern::PatternEncoder,
-};
 use tauri::{
     AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, RunEvent, WebviewBuilder,
     WebviewUrl, WindowBuilder, WindowEvent,
@@ -81,35 +75,50 @@ use settings::*;
 use crate::scheduler::scheduler_task;
 
 async fn setup(handle: AppHandle) -> AppState {
-    let logfile = FileAppender::builder()
-        .encoder(Box::new(PatternEncoder::new(
-            "{d} | {l} | {f}:{L} - {m}{n}",
-        )))
-        .append(false)
-        .build(DATA_ROOT_DIR.join("./drop.log"))
-        .expect("Failed to setup logfile");
+    let log_level =
+        LevelFilter::from_str(&env::var("RUST_LOG").unwrap_or(String::from("Info")))
+            .expect("Invalid log level");
 
-    let console = ConsoleAppender::builder()
-        .encoder(Box::new(PatternEncoder::new(
-            "{d} | {h({l})} | {f}:{L} - {m}{n}",
-        )))
-        .build();
+    let colors = fern::colors::ColoredLevelConfig::new();
+    let time_format = time::macros::format_description!(
+        "[year]-[month]-[day] [hour]:[minute]:[second]"
+    );
 
-    let log_level = env::var("RUST_LOG").unwrap_or(String::from("Info"));
-
-    let config = Config::builder()
-        .appenders(vec![
-            Appender::builder().build("logfile", Box::new(logfile)),
-            Appender::builder().build("console", Box::new(console)),
-        ])
-        .build(
-            Root::builder()
-                .appenders(vec!["logfile", "console"])
-                .build(LevelFilter::from_str(&log_level).expect("Invalid log level")),
+    fern::Dispatch::new()
+        .format(move |out, message, record| {
+            out.finish(format_args!(
+                "{} | {} | {}:{} - {}",
+                time::OffsetDateTime::now_local()
+                    .unwrap_or_else(|_| time::OffsetDateTime::now_utc())
+                    .format(time_format)
+                    .expect("formatting failed"),
+                record.level(),
+                record.file().unwrap_or("unknown"),
+                record.line().unwrap_or(0),
+                message
+            ))
+        })
+        .level(log_level)
+        .chain(fern::log_file(DATA_ROOT_DIR.join("./drop.log")).expect("Failed to setup logfile"))
+        .chain(
+            fern::Dispatch::new()
+                .format(move |out, message, record| {
+                    out.finish(format_args!(
+                        "{} | {} | {}:{} - {}",
+                        time::OffsetDateTime::now_local()
+                            .unwrap_or_else(|_| time::OffsetDateTime::now_utc())
+                            .format(time_format)
+                            .expect("formatting failed"),
+                        colors.color(record.level()),
+                        record.file().unwrap_or("unknown"),
+                        record.line().unwrap_or(0),
+                        message
+                    ))
+                })
+                .chain(std::io::stdout()),
         )
-        .expect("Failed to build config");
-
-    log4rs::init_config(config).expect("Failed to initialise log4rs");
+        .apply()
+        .expect("Failed to initialise logging");
 
     ProcessManagerWrapper::init(handle.clone());
     DownloadManagerWrapper::init(handle.clone());

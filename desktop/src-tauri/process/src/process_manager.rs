@@ -372,7 +372,10 @@ impl ProcessManager<'_> {
         let game_log_folder = &self.get_log_dir(game_id);
         create_dir_all(game_log_folder)?;
 
-        let current_time = chrono::offset::Local::now();
+        let current_time = SystemTime::now()
+            .duration_since(SystemTime::UNIX_EPOCH)
+            .map(|d| d.as_secs() as i64)
+            .unwrap_or(0);
         let log_file = OpenOptions::new()
             .write(true)
             .truncate(true)
@@ -381,7 +384,7 @@ impl ProcessManager<'_> {
             .open(game_log_folder.join(format!(
                 "{}-{}.log",
                 &meta.version,
-                current_time.timestamp()
+                current_time
             )))?;
 
         let error_file = OpenOptions::new()
@@ -392,7 +395,7 @@ impl ProcessManager<'_> {
             .open(game_log_folder.join(format!(
                 "{}-{}-error.log",
                 &meta.version,
-                current_time.timestamp()
+                current_time
             )))?;
 
         let target_platform = meta.target_platform;
