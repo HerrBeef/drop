@@ -19,25 +19,24 @@ export default defineEventHandler(async (h3) => {
       message: query.summary,
     });
 
+  let preload;
   try {
-    const preload = await libraryManager.fetchUnimportedVersionInformation(
-      query.id,
-      {
-        type: query.type,
-        identifier: query.version,
-      },
-    );
-    if (!preload)
-      throw createError({
-        statusCode: 400,
-        message: "Invalid game or version id/name",
-      });
-
-    return preload;
+    preload = await libraryManager.fetchUnimportedVersionInformation(query.id, {
+      type: query.type,
+      identifier: query.version,
+    });
   } catch (e) {
     throw createError({
       statusCode: 500,
       message: `Failed to fetch preload information for ${query.id}: ${e}`,
     });
   }
+
+  if (!preload)
+    throw createError({
+      statusCode: 400,
+      message: "Invalid game or version id/name",
+    });
+
+  return preload;
 });

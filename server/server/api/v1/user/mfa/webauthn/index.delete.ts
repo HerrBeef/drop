@@ -29,6 +29,8 @@ export default defineEventHandler(async (h3) => {
   const credentials =
     webauthnMec.credentials as unknown as WebAuthNv1Credentials;
   const index = credentials.passkeys.findIndex((v) => v.id === body.id);
+  if (index === -1)
+    throw createError({ statusCode: 404, message: "Passkey not found." });
   credentials.passkeys.splice(index, 1);
 
   // SAFETY: we request the object further up
