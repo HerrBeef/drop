@@ -17,8 +17,9 @@ on:
 
 # Publishing uses the gh-pages branch (Pages source: "Deploy from a branch"),
 # since this repository is a fork and GitHub only offers branch-based Pages.
-permissions:
-  contents: write
+# Permissions are scoped per-job: the build job only needs contents:read,
+# while only the deploy job gets contents:write to push to gh-pages.
+# This limits the blast radius if a build dependency is compromised.
 
 # Allow only one concurrent deployment per the "pages" group, skipping runs queued
 # between the in-progress run and the latest queued one. cancel-in-progress defaults
@@ -28,6 +29,8 @@ concurrency: "pages"
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -78,9 +81,30 @@ jobs:
           mkdir -p sites/promo/out/docs
           cp -r sites/docs/dist/. sites/promo/out/docs/
 
+      - name: Upload site artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: site-out
+          path: sites/promo/out
+          retention-days: 1
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Download site artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: site-out
+          path: /tmp/site-out
+
       - name: Deploy to gh-pages branch
         run: |
-          cp -r sites/promo/out /tmp/site-out
           touch /tmp/site-out/.nojekyll
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

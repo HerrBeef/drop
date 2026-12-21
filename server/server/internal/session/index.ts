@@ -11,6 +11,7 @@ import type { MinimumRequestObject } from "~/server/h3";
 import type { DurationLike } from "luxon";
 import { DateTime } from "luxon";
 import prisma from "../db/database";
+import { systemConfig } from "../config/sys-conf";
 import createDBSessionHandler from "./db";
 import {
   signSessionToken,
@@ -286,10 +287,17 @@ export class SessionHandler {
   ): Promise<string> {
     const sessionId = randomUUID();
     const token = await signSessionToken(sessionId, expiresAt);
+    const externalUrl = systemConfig.getExternalUrl();
+    const secureCookie =
+      process.env.COOKIE_SECURE !== undefined
+        ? process.env.COOKIE_SECURE.toLowerCase() === "true"
+        : externalUrl.startsWith("https://");
     setCookie(h3, dropTokenCookieName, token, {
       expires: expiresAt,
       httpOnly: true,
       sameSite: "lax",
+      secure: secureCookie,
+      path: "/",
     });
     return sessionId;
   }

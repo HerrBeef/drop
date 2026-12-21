@@ -93,10 +93,20 @@ COPY --from=build-system /app/server/build ./startup
 COPY --from=build-system /app/server/build/nginx.conf /nginx.conf
 COPY --from=torrential-build /build/torrential/target/release/torrential /usr/bin/
 
+# Create a non-root user and hand over runtime directories.
+# nginx listens on 3000 (unprivileged) with all paths relative to its prefix
+# under DATA, so no root privileges are needed at runtime.
+RUN groupadd --gid 1000 headwater \
+    && useradd --uid 1000 --gid headwater --create-home headwater \
+    && mkdir -p /library /data \
+    && chown -R headwater:headwater /app /library /data /pnpm /nginx.conf
+
 ENV LIBRARY="/library"
 ENV DATA="/data"
 ENV NGINX_CONFIG="/nginx.conf"
 # Nuxt's port
 ENV PORT=4000
+
+USER headwater
 
 CMD ["sh", "/app/startup/launch.sh"]

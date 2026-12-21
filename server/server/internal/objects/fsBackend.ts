@@ -30,8 +30,26 @@ export class FsObjectBackend extends ObjectBackend {
     fs.mkdirSync(this.baseMetadataPath, { recursive: true });
   }
 
+  private resolveObjectPath(id: ObjectReference): string | undefined {
+    if (id.includes("/") || id.includes("\\") || id.includes(".."))
+      return undefined;
+    const resolved = path.join(this.baseObjectPath, id);
+    if (!resolved.startsWith(this.baseObjectPath + path.sep)) return undefined;
+    return resolved;
+  }
+
+  private resolveMetadataPath(id: ObjectReference): string | undefined {
+    if (id.includes("/") || id.includes("\\") || id.includes(".."))
+      return undefined;
+    const resolved = path.join(this.baseMetadataPath, `${id}.json`);
+    if (!resolved.startsWith(this.baseMetadataPath + path.sep))
+      return undefined;
+    return resolved;
+  }
+
   async fetch(id: ObjectReference) {
-    const objectPath = path.join(this.baseObjectPath, id);
+    const objectPath = this.resolveObjectPath(id);
+    if (!objectPath) return undefined;
     let handle: fs.promises.FileHandle;
     try {
       handle = await fs.promises.open(objectPath, "r");
@@ -53,7 +71,8 @@ export class FsObjectBackend extends ObjectBackend {
   }
 
   async write(id: ObjectReference, source: Source): Promise<boolean> {
-    const objectPath = path.join(this.baseObjectPath, id);
+    const objectPath = this.resolveObjectPath(id);
+    if (!objectPath) return false;
     let handle: fs.promises.FileHandle;
     try {
       handle = await fs.promises.open(objectPath, "r+");
@@ -86,7 +105,8 @@ export class FsObjectBackend extends ObjectBackend {
   }
 
   async startWriteStream(id: ObjectReference) {
-    const objectPath = path.join(this.baseObjectPath, id);
+    const objectPath = this.resolveObjectPath(id);
+    if (!objectPath) return undefined;
     try {
       const handle = await fs.promises.open(objectPath, "r+");
       // remove item from cache
@@ -102,8 +122,9 @@ export class FsObjectBackend extends ObjectBackend {
     source: Source,
     metadata: ObjectMetadata,
   ): Promise<ObjectReference | undefined> {
-    const objectPath = path.join(this.baseObjectPath, id);
-    const metadataPath = path.join(this.baseMetadataPath, `${id}.json`);
+    const objectPath = this.resolveObjectPath(id);
+    const metadataPath = this.resolveMetadataPath(id);
+    if (!objectPath || !metadataPath) return undefined;
     if (fs.existsSync(objectPath) || fs.existsSync(metadataPath))
       return undefined;
 
@@ -120,8 +141,9 @@ export class FsObjectBackend extends ObjectBackend {
   }
 
   async createWithWriteStream(id: string, metadata: ObjectMetadata) {
-    const objectPath = path.join(this.baseObjectPath, id);
-    const metadataPath = path.join(this.baseMetadataPath, `${id}.json`);
+    const objectPath = this.resolveObjectPath(id);
+    const metadataPath = this.resolveMetadataPath(id);
+    if (!objectPath || !metadataPath) return undefined;
     if (fs.existsSync(objectPath) || fs.existsSync(metadataPath))
       return undefined;
 
@@ -137,10 +159,11 @@ export class FsObjectBackend extends ObjectBackend {
   }
 
   async delete(id: ObjectReference): Promise<boolean> {
-    const objectPath = path.join(this.baseObjectPath, id);
+    const objectPath = this.resolveObjectPath(id);
+    const metadataPath = this.resolveMetadataPath(id);
+    if (!objectPath || !metadataPath) return false;
     if (!fs.existsSync(objectPath)) return true;
     fs.rmSync(objectPath);
-    const metadataPath = path.join(this.baseMetadataPath, `${id}.json`);
     if (!fs.existsSync(metadataPath)) return true;
     fs.rmSync(metadataPath);
     // remove item from caches
@@ -155,7 +178,8 @@ export class FsObjectBackend extends ObjectBackend {
     const cacheResult = await this.metadataCache.get(id);
     if (cacheResult !== null) return cacheResult;
 
-    const metadataPath = path.join(this.baseMetadataPath, `${id}.json`);
+    const metadataPath = this.resolveMetadataPath(id);
+    if (!metadataPath) return undefined;
     if (!fs.existsSync(metadataPath)) return undefined;
     const metadataRaw = JSON.parse(fs.readFileSync(metadataPath, "utf-8"));
     const metadata = objectMetadata(metadataRaw);
@@ -174,7 +198,8 @@ export class FsObjectBackend extends ObjectBackend {
     id: ObjectReference,
     metadata: ObjectMetadata,
   ): Promise<boolean> {
-    const metadataPath = path.join(this.baseMetadataPath, `${id}.json`);
+    const metadataPath = this.resolveMetadataPath(id);
+    if (!metadataPath) return false;
     if (!fs.existsSync(metadataPath)) return false;
     fs.writeFileSync(metadataPath, JSON.stringify(metadata));
     await this.metadataCache.set(id, metadata);
@@ -182,7 +207,8 @@ export class FsObjectBackend extends ObjectBackend {
   }
 
   async hasContent(id: ObjectReference): Promise<boolean> {
-    const objectPath = path.join(this.baseObjectPath, id);
+    const objectPath = this.resolveObjectPath(id);
+    if (!objectPath) return false;
     try {
       const stat = await fs.promises.stat(objectPath);
       return stat.isFile() && stat.size > 0;

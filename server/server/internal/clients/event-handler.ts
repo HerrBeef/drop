@@ -42,15 +42,17 @@ export function defineClientEventHandler<T>(handler: EventHandlerFunction<T>) {
             message: "Invalid client ID",
           });
 
-        const valid = jwt.verify(jwtToken, certBundle.cert, {
-          clockTolerance: JWT_TIME_WIGGLE,
-          // algorithms: ["ES384"],
-        });
-        if (!valid)
+        try {
+          jwt.verify(jwtToken, certBundle.cert, {
+            clockTolerance: JWT_TIME_WIGGLE,
+            algorithms: ["ES384"],
+          });
+        } catch {
           throw createError({
             statusCode: 403,
             message: "Invalid nonce signature.",
           });
+        }
         break;
       }
       default: {
