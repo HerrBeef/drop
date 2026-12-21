@@ -22,51 +22,85 @@ onlyBuiltDependencies:
 overrides:
   "@isaacs/brace-expansion@<=5.0.0": ">=5.0.1"
   ajv@<6.14.0: ">=6.14.0"
-  devalue@<=5.6.2: ">=5.6.3"
-  devalue@>=5.1.0 <5.6.2: ">=5.6.2"
-  devalue@>=5.3.0 <=5.6.1: ">=5.6.2"
   diff@>=6.0.0 <8.0.3: ">=8.0.3"
-  hono@<4.11.10: ">=4.11.10"
-  hono@<4.11.7: ">=4.11.7"
   lodash-es@>=4.0.0 <=4.17.22: ">=4.17.23"
-  lodash@>=4.0.0 <=4.17.22: ">=4.17.23"
-  minimatch@<3.1.3: ">=3.1.3"
-  minimatch@<3.1.4: ">=3.1.4"
-  minimatch@>=10.0.0 <10.2.1: ">=10.2.1"
-  minimatch@>=10.0.0 <10.2.3: ">=10.2.3"
-  minimatch@>=5.0.0 <5.1.7: ">=5.1.7"
-  minimatch@>=5.0.0 <5.1.8: ">=5.1.8"
-  minimatch@>=9.0.0 <9.0.6: ">=9.0.6"
-  minimatch@>=9.0.0 <9.0.7: ">=9.0.7"
-  node-forge@<1.3.2: ">=1.3.2"
-  qs@<6.14.1: ">=6.14.1"
-  qs@>=6.7.0 <=6.14.1: ">=6.14.2"
+  lodash@<4.17.23: ">=4.17.23"
   rollup@>=4.0.0 <4.59.0: ">=4.59.0"
-  serialize-javascript@<=7.0.2: ">=7.0.3"
-  seroval@<1.4.1: ">=1.4.1"
-  seroval@<=1.4.0: ">=1.4.1"
-  tar@<7.5.7: ">=7.5.7"
-  tar@<7.5.8: ">=7.5.8"
-  tar@<=7.5.2: ">=7.5.3"
-  tar@<=7.5.3: ">=7.5.4"
-  undici@>=7.0.0 <7.18.2: ">=7.18.2"
-
-  cross-spawn@<6.0.6: ">=6.0.6"
-  cross-spawn@>=7.0.0 <7.0.5: ">=7.0.5"
-  form-data@<2.5.4: ">=2.5.4"
   got@<11.8.5: ">=11.8.5"
   http-cache-semantics@<4.1.1: ">=4.1.1"
-  lodash@<4.17.21: ">=4.17.21"
-  lodash@>=4.0.0 <4.17.21: ">=4.17.21"
   minimist@>=1.0.0 <1.2.6: ">=1.2.6"
   nth-check@<2.0.1: ">=2.0.1"
-  semver-regex@<3.1.3: ">=3.1.3"
   semver-regex@<3.1.4: ">=3.1.4"
-  semver@>=7.0.0 <7.5.2: ">=7.5.2"
-  sharp@<0.30.5: ">=0.30.5"
-  sharp@<0.32.6: ">=0.32.6"
-  tmp@<=0.2.3: ">=0.2.4"
   tough-cookie@<4.1.3: ">=4.1.3"
   trim-newlines@<3.0.1: ">=3.0.1"
+
+  # --- Security overrides ---
+  # Critical severity
+  tar@<7.5.24: ">=7.5.24"
+  shell-quote@<1.11.0: ">=1.11.0"
+  # cross-spawn@>=7.0.0 <7.1.1: ">=7.1.1"  # BREAKS: ESM default export removed in 7.1.0
+  # simple-git@<4.0.1: ">=4.0.1"  # REQUIRES TESTING: major v3->v4
+  # "@simple-git/argv-parser@<2.0.1": ">=2.0.1"  # REQUIRES TESTING: major v1->v2
+  # tinypool@<2.1.2: ">=2.1.2"  # REQUIRES TESTING: major v1->v2 (via vitest)
+
+  # High severity
+  hono@<4.13.16: ">=4.13.16"
+  undici@<7.30.1: ">=7.30.1"
+  node-forge@<1.4.4: ">=1.4.4"
+  brace-expansion@<1.1.21: ">=1.1.21"
+  brace-expansion@>=3.0.0 <5.0.12: ">=5.0.12"
+  fast-uri@<3.1.9: ">=3.1.9"
+  js-yaml@<3.15.2: ">=3.15.2"
+  js-yaml@>=4.0.0 <4.3.2: ">=4.3.2"
+  devalue@<5.9.3: ">=5.9.3"
+  seroval@<1.6.11: ">=1.6.11"
+  sharp@<0.35.5: ">=0.35.5"
+  ws@<7.5.14: ">=7.5.14"
+  ws@>=8.0.0 <8.23.0: ">=8.23.0"
+  postcss@<8.5.23: ">=8.5.23"
+  follow-redirects@<1.16.2: ">=1.16.2"
+  launch-editor@<2.14.2: ">=2.14.2"
+  browserslist@<4.28.7: ">=4.28.7"
+  immutable@<5.1.8: ">=5.1.8"
+  form-data@<4.0.6: ">=4.0.6"
+  source-map-js@<1.2.2: ">=1.2.2"
+  tmp@<0.2.6: ">=0.2.6"
+  # mysql2@<3.23.1: ">=3.23.1"  # BREAKS: Nuxt config loading
+  # effect@<3.22.1: ">=3.22.1"  # BREAKS: Prisma config loading
+  # deepmerge-ts@<8.0.0: ">=8.0.0"  # REQUIRES TESTING: major v7->v8
+  # toml@<5.0.1: ">=5.0.1"  # REQUIRES TESTING: major v3->v5
+  # svgo@<2.8.4: ">=2.8.4"  # REQUIRES TESTING: major v1->v2
+
+  # Moderate severity
+  qs@<6.16.1: ">=6.16.1"
+  semver@<5.7.3: ">=5.7.3"
+  semver@>=6.0.0 <6.3.2: ">=6.3.2"
+  semver@>=7.0.0 <7.8.6: ">=7.8.6"
+  "@humanfs/node@<0.16.8": ">=0.16.8"
+  baseline-browser-mapping@<2.11.0: ">=2.11.0"
+  fast-copy@<4.1.0: ">=4.1.0"
+  valibot@<1.4.2: ">=1.4.2"
+  terser@<5.51.3: ">=5.51.3"
+  postcss-selector-parser@<6.1.5: ">=6.1.5"
+  postcss-selector-parser@>=7.0.0 <7.1.6: ">=7.1.6"
+  "@hono/node-server@<1.19.18": ">=1.19.18"
+  # css-what@<8.1.0: ">=8.1.0"  # REQUIRES TESTING: major v6/v7->v8
+  # glob@>=10.0.0 <13.0.7: ">=13.0.7"  # REQUIRES TESTING: major v10->v13
+  # glob@>=13.0.7 <14.0.6: ">=14.0.6"  # REQUIRES TESTING: major v13->v14
+  # minimatch@>=10.0.0 <11.0.8: ">=11.0.8"  # REQUIRES TESTING: major v10->v11
+  # uuid@<11.1.1: ">=11.1.1"  # REQUIRES TESTING: major v3/v9->v11
+  # file-type@<21.3.1: ">=21.3.1"  # REQUIRES TESTING: major v18->v21
+
+  # Low severity
+  esbuild@<0.28.1: ">=0.28.1"
+  "@babel/core@<7.29.6": ">=7.29.6"
+  serialize-javascript@<7.1.3: ">=7.1.3"
+
+  # Legacy overrides (keeping for compatibility)
+  cross-spawn@<6.0.6: ">=6.0.6"
+  cross-spawn@>=7.0.0 <7.0.5: ">=7.0.5"
+  minimatch@<3.1.4: ">=3.1.4"
+  minimatch@>=5.0.0 <5.1.8: ">=5.1.8"
+  minimatch@>=9.0.0 <9.0.7: ">=9.0.7"
 
 shamefullyHoist: true
