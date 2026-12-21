@@ -65,20 +65,25 @@ describe("client auth pipeline (defineClientEventHandler)", () => {
   });
 
   it("rejects invalid token signatures with 403", async () => {
-    mocks.jwtVerify.mockReturnValue(false);
+    mocks.jwtVerify.mockImplementation(() => {
+      throw new Error("invalid signature");
+    });
     await expect(handler(makeClientEvent({}))).rejects.toMatchObject({
       statusCode: 403,
     });
   });
 
-  it("verifies the token against the client certificate", async () => {
+  it("verifies the token against the client certificate with restricted algorithms", async () => {
     mocks.clientFindUnique.mockResolvedValue({ user: { id: "user-1" } });
     await handler(makeClientEvent({ clientId: "client-9", token: "tok" }));
     expect(mocks.fetchClientCertificate).toHaveBeenCalledWith("client-9");
     expect(mocks.jwtVerify).toHaveBeenCalledWith(
       "tok",
       "cert-pem",
-      expect.objectContaining({ clockTolerance: 30_000 }),
+      expect.objectContaining({
+        clockTolerance: 30_000,
+        algorithms: ["ES384"],
+      }),
     );
   });
 
