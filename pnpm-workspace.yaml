@@ -38,9 +38,9 @@ overrides:
   # Critical severity
   tar@<7.5.24: ">=7.5.24"
   shell-quote@<1.11.0: ">=1.11.0"
-  # cross-spawn@>=7.0.0 <7.1.1: ">=7.1.1"  # BREAKS: ESM default export removed in 7.1.0
-  # simple-git@<4.0.1: ">=4.0.1"  # BREAKS: ESM default export removed in v4
-  # "@simple-git/argv-parser@<2.0.1": ">=2.0.1"  # BREAKS: same ESM issue
+  cross-spawn@>=7.0.0 <7.1.1: "7.1.2"
+  # simple-git@<4.0.1: "4.0.1"  # BREAKS: v4 is ESM-only, @nuxt/devtools@3 imports default export
+  # "@simple-git/argv-parser@<2.0.1": "2.0.1"  # BREAKS: same ESM issue
 
   # High severity
   hono@<4.13.16: ">=4.13.16"
@@ -64,8 +64,8 @@ overrides:
   form-data@<4.0.6: ">=4.0.6"
   source-map-js@<1.2.2: ">=1.2.2"
   tmp@<0.2.6: ">=0.2.6"
-  # mysql2@<3.23.1: ">=3.23.1"  # BREAKS: Prisma/Nuxt config loading (c12)
-  # effect@<3.22.1: ">=3.22.1"  # BREAKS: Prisma config loading (c12)
+  mysql2@<3.23.1: "3.23.1"
+  effect@<3.22.1: "3.22.1"
   deepmerge-ts@<8.0.0: ">=8.0.0"
   toml@<5.0.1: ">=5.0.1"
   svgo@<2.8.4: ">=2.8.4"
@@ -80,13 +80,13 @@ overrides:
   fast-copy@<4.1.0: ">=4.1.0"
   valibot@<1.4.2: ">=1.4.2"
   terser@<5.51.3: ">=5.51.3"
-  postcss-selector-parser@<6.1.5: ">=6.1.5"
-  postcss-selector-parser@>=7.0.0 <7.2.1: ">=7.2.1"
+  postcss-selector-parser@<6.1.5: "6.1.5"
+  postcss-selector-parser@>=7.0.0 <7.2.1: "7.2.1"
   "@hono/node-server@<1.19.18": ">=1.19.18"
   css-what@<8.1.0: ">=8.1.0"
   glob@>=10.0.0 <13.0.7: ">=13.0.7"
   glob@>=13.0.7 <14.0.6: ">=14.0.6"
-  # minimatch@>=10.0.0 <11.0.8: ">=11.0.8"  # NOT APPLIED: pnpm matches specifiers, not resolved versions
+  minimatch@>=10.0.0 <11.0.8: "11.0.20"
   uuid@<11.1.1: ">=11.1.1"
   file-type@<21.3.1: ">=21.3.1"
   zod@<4.6.6: ">=4.6.6"
@@ -99,9 +99,9 @@ overrides:
   # Legacy overrides (keeping for compatibility)
   cross-spawn@<6.0.6: ">=6.0.6"
   cross-spawn@>=7.0.0 <7.0.5: ">=7.0.5"
-  minimatch@<3.1.4: ">=3.1.4"
-  minimatch@>=5.0.0 <5.1.8: ">=5.1.8"
-  minimatch@>=9.0.0 <9.0.7: ">=9.0.7"
+  minimatch@<3.1.4: "3.1.4"
+  minimatch@>=5.0.0 <5.1.8: "5.1.8"
+  minimatch@>=9.0.0 <9.0.7: "9.0.7"
 
   # jsdom is an optional peer of vitest, unused (environment: "node").
   # Override to v26+ which dropped the deprecated "request" dependency.
@@ -110,5 +110,9 @@ overrides:
   # vue3-carousel-nuxt only declares @nuxt/kit@^3 but its module code is
   # compatible with Nuxt 4 (compatibility: nuxt >=3.0.0). Force @nuxt/kit v4.
   "vue3-carousel-nuxt>@nuxt/kit": ">=4.7.1"
+
+  # @nuxt/devtools@3 uses simple-git@3 (critical vulnerabilities).
+  # v4 uses simple-git@4 which is ESM-only but @nuxt/devtools@4 handles it correctly.
+  "@nuxt/devtools@<4.0.0": "4.3.0"
 
 shamefullyHoist: true
