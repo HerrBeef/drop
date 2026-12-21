@@ -9,7 +9,11 @@ export default defineConfig({
     },
   },
   test: {
-    include: ["server/**/*.test.ts", "tests/**/*.test.ts"],
+    include: [
+      "server/**/*.test.ts",
+      "tests/**/*.test.ts",
+      "utils/**/*.test.ts",
+    ],
     environment: "node",
     setupFiles: ["./tests/setup.ts"],
     coverage: {
