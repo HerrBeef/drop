@@ -64,8 +64,8 @@ overrides:
   form-data@<4.0.6: ">=4.0.6"
   source-map-js@<1.2.2: ">=1.2.2"
   tmp@<0.2.6: ">=0.2.6"
-  # mysql2@<3.23.1: ">=3.23.1"  # BREAKS: Nuxt config loading
-  # effect@<3.22.1: ">=3.22.1"  # BREAKS: Prisma config loading
+  # mysql2@<3.23.1: ">=3.23.1"  # BREAKS: Prisma/Nuxt config loading (c12)
+  # effect@<3.22.1: ">=3.22.1"  # BREAKS: Prisma config loading (c12)
   deepmerge-ts@<8.0.0: ">=8.0.0"
   toml@<5.0.1: ">=5.0.1"
   svgo@<2.8.4: ">=2.8.4"
@@ -86,7 +86,7 @@ overrides:
   css-what@<8.1.0: ">=8.1.0"
   glob@>=10.0.0 <13.0.7: ">=13.0.7"
   glob@>=13.0.7 <14.0.6: ">=14.0.6"
-  minimatch@>=10.0.0 <11.0.8: ">=11.0.8"
+  # minimatch@>=10.0.0 <11.0.8: ">=11.0.8"  # NOT APPLIED: pnpm matches specifiers, not resolved versions
   uuid@<11.1.1: ">=11.1.1"
   file-type@<21.3.1: ">=21.3.1"
   zod@<4.6.6: ">=4.6.6"
@@ -106,5 +106,9 @@ overrides:
   # jsdom is an optional peer of vitest, unused (environment: "node").
   # Override to v26+ which dropped the deprecated "request" dependency.
   jsdom@<26.0.0: ">=26.0.0"
+
+  # vue3-carousel-nuxt only declares @nuxt/kit@^3 but its module code is
+  # compatible with Nuxt 4 (compatibility: nuxt >=3.0.0). Force @nuxt/kit v4.
+  "vue3-carousel-nuxt>@nuxt/kit": ">=4.7.1"
 
 shamefullyHoist: true
