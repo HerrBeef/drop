@@ -555,16 +555,11 @@ impl ProcessManager<'_> {
             {
                 let mut command = Command::new(launch_parameters.0.command);
                 command.args(launch_parameters.0.args);
-                for parts in launch_parameters
-                    .0
-                    .env
-                    .into_iter()
-                    .map(|e| {
-                        e.splitn(2, '=')
-                            .map(|v| v.to_string())
-                            .collect::<Vec<String>>()
-                    })
-                {
+                for parts in launch_parameters.0.env.into_iter().map(|e| {
+                    e.splitn(2, '=')
+                        .map(|v| v.to_string())
+                        .collect::<Vec<String>>()
+                }) {
                     if let Some(key) = parts.first()
                         && let Some(value) = parts.get(1)
                     {
