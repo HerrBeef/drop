@@ -162,7 +162,7 @@ import type { FetchError } from "ofetch";
 const route = useRoute();
 const clientId = route.params.id;
 
-const clientData = await $dropFetch(`/api/v1/client/auth?id=${clientId}`);
+const clientData = await $headwaterFetch(`/api/v1/client/auth?id=${clientId}`);
 
 const completed = ref(false);
 const error = ref();
@@ -171,7 +171,7 @@ const authToken = ref<string | undefined>();
 async function authorize() {
   switch (clientData.mode) {
     case "callback": {
-      const { redirect, token } = await $dropFetch(
+      const { redirect, token } = await $headwaterFetch(
         `/api/v1/client/auth/callback`,
         {
           method: "POST",
@@ -183,7 +183,7 @@ async function authorize() {
       return;
     }
     case "code": {
-      await $dropFetch("/api/v1/client/auth/code", {
+      await $headwaterFetch("/api/v1/client/auth/code", {
         method: "POST",
         body: { id: clientId },
       });

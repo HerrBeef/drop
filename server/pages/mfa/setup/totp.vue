@@ -62,7 +62,7 @@ useHead({
   title: "Set up TOTP",
 });
 
-const totpSecrets = await $dropFetch("/api/v1/user/mfa/totp/start", {
+const totpSecrets = await $headwaterFetch("/api/v1/user/mfa/totp/start", {
   method: "POST",
 });
 
@@ -77,7 +77,7 @@ onMounted(async () => {
 
 async function complete(code: string) {
   try {
-    await $dropFetch("/api/v1/user/mfa/totp/finish", {
+    await $headwaterFetch("/api/v1/user/mfa/totp/finish", {
       method: "POST",
       body: { code },
     });

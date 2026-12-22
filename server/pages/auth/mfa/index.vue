@@ -56,7 +56,7 @@ import {
 } from "@heroicons/vue/24/outline";
 import { MFAMec } from "~/prisma/client/enums";
 
-const mfa = await $dropFetch("/api/v1/auth/mfa");
+const mfa = await $headwaterFetch("/api/v1/auth/mfa");
 const route = useRoute();
 const router = useRouter();
 

@@ -13,7 +13,7 @@ export const useCollections = async () => {
   // @ts-expect-error undefined is used to tell if value has been fetched or not
   const state = useState<FullCollection[]>("collections", () => undefined);
   if (state.value === undefined) {
-    state.value = await $dropFetch<FullCollection[]>("/api/v1/collection");
+    state.value = await $headwaterFetch<FullCollection[]>("/api/v1/collection");
   }
 
   return state;
@@ -21,7 +21,7 @@ export const useCollections = async () => {
 
 export async function refreshCollection(id: string) {
   const state = useState<FullCollection[]>("collections");
-  const collection = await $dropFetch<FullCollection>(
+  const collection = await $headwaterFetch<FullCollection>(
     `/api/v1/collection/${id}`,
   );
   const index = state.value.findIndex((e) => e.id == id);
@@ -44,5 +44,5 @@ export const useLibrary = async () => {
 
 export async function refreshLibrary() {
   const state = useState<FullCollection>("library");
-  state.value = await $dropFetch<FullCollection>("/api/v1/collection/default");
+  state.value = await $headwaterFetch<FullCollection>("/api/v1/collection/default");
 }

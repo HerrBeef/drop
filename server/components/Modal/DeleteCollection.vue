@@ -49,7 +49,7 @@ async function deleteCollection() {
     if (!collection.value) return;
 
     deleteLoading.value = true;
-    await $dropFetch(`/api/v1/collection/:id`, {
+    await $headwaterFetch(`/api/v1/collection/:id`, {
       method: "DELETE",
       params: {
         id: collection.value.id,

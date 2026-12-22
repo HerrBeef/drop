@@ -117,7 +117,7 @@ const inCollections = computed(() =>
 async function toggleLibrary() {
   isLibraryLoading.value = true;
   try {
-    await $dropFetch("/api/v1/collection/default/entry", {
+    await $headwaterFetch("/api/v1/collection/default/entry", {
       method: inLibrary.value ? "DELETE" : "POST",
       body: {
         id: props.gameId,
@@ -136,7 +136,7 @@ async function toggleCollection(id: string) {
     if (!collection) return;
     const index = collection.entries.findIndex((e) => e.gameId == props.gameId);
 
-    await $dropFetch(`/api/v1/collection/:id/entry`, {
+    await $headwaterFetch(`/api/v1/collection/:id/entry`, {
       method: index == -1 ? "POST" : "DELETE",
       params: { id },
       body: {

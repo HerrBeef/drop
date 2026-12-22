@@ -129,7 +129,7 @@ const companyValid = computed(
 async function createCompany() {
   loading.value = true;
   try {
-    const newCompany = await $dropFetch("/api/v1/admin/company", {
+    const newCompany = await $headwaterFetch("/api/v1/admin/company", {
       method: "POST",
       body: {
         name: companyName.value,

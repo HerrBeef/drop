@@ -130,7 +130,7 @@ import type { Component } from "vue";
 
 const route = useRoute();
 const gameId = route.params.id.toString();
-const { game: rawGame, unimportedVersions } = await $dropFetch(
+const { game: rawGame, unimportedVersions } = await $headwaterFetch(
   `/api/v1/admin/game/:id`,
   { params: { id: gameId } },
 );

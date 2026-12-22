@@ -178,7 +178,7 @@ const emit = defineEmits<{
 }>();
 
 async function search(query: string) {
-  return await $dropFetch("/api/v1/admin/search/game", {
+  return await $headwaterFetch("/api/v1/admin/search/game", {
     query: { q: query, type: "Emulator" },
   });
 }
@@ -196,7 +196,7 @@ function updateGame(value: GameMetadataSearchResult | undefined) {
 }
 
 async function fetchVersions() {
-  const newVersions = await $dropFetch("/api/v1/admin/game/:id/versions", {
+  const newVersions = await $headwaterFetch("/api/v1/admin/game/:id/versions", {
     params: { id: game.value!.id },
     failTitle: "Failed to fetch versions for launch picker",
   });

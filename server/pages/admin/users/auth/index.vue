@@ -129,7 +129,7 @@ definePageMeta({
 
 const { t } = useI18n();
 
-const enabledMechanisms = await $dropFetch("/api/v1/admin/auth");
+const enabledMechanisms = await $headwaterFetch("/api/v1/admin/auth");
 
 const authenticationMechanisms: Array<{
   name: string;

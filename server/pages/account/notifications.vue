@@ -124,7 +124,7 @@ const notifications = useNotifications();
 
 // Mark a notification as read
 async function markAsRead(id: string) {
-  await $dropFetch(`/api/v1/notifications/${id}/read`, { method: "POST" });
+  await $headwaterFetch(`/api/v1/notifications/${id}/read`, { method: "POST" });
   const notification = notifications.value.find((n) => n.id === id);
   if (notification) {
     notification.read = true;
@@ -133,7 +133,7 @@ async function markAsRead(id: string) {
 
 // Mark all notifications as read
 async function markAllAsRead() {
-  await $dropFetch("/api/v1/notifications/readall", {
+  await $headwaterFetch("/api/v1/notifications/readall", {
     method: "POST",
     failTitle: "Failed to read all notifications",
   });
@@ -143,7 +143,7 @@ async function markAllAsRead() {
 }
 
 async function clearNotifications() {
-  await $dropFetch("/api/v1/notifications/clear", {
+  await $headwaterFetch("/api/v1/notifications/clear", {
     method: "POST",
     failTitle: "Failed to clear notifications",
   });
@@ -152,7 +152,7 @@ async function clearNotifications() {
 
 // Delete a notification
 async function deleteNotification(id: string) {
-  await $dropFetch(`/api/v1/notifications/${id}`, { method: "DELETE" });
+  await $headwaterFetch(`/api/v1/notifications/${id}`, { method: "DELETE" });
   const index = notifications.value.findIndex(
     (n: SerializeObject<NotificationModel>) => n.id === id,
   );

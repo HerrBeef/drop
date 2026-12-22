@@ -100,7 +100,7 @@ const loading = ref(false);
 async function passkeyAutofill() {
   let silentWebauthnOptions;
   try {
-    silentWebauthnOptions = await $dropFetch("/api/v1/auth/passkey/start", {
+    silentWebauthnOptions = await $headwaterFetch("/api/v1/auth/passkey/start", {
       method: "POST",
     });
   } catch {
@@ -114,7 +114,7 @@ async function passkeyAutofill() {
 
   loading.value = true;
 
-  await $dropFetch("/api/v1/auth/passkey/finish", {
+  await $headwaterFetch("/api/v1/auth/passkey/finish", {
     method: "POST",
     body: result,
   });
@@ -157,7 +157,7 @@ async function signin_wrapper() {
 }
 
 async function signin() {
-  const { result } = await $dropFetch("/api/v1/auth/signin/simple", {
+  const { result } = await $headwaterFetch("/api/v1/auth/signin/simple", {
     method: "POST",
     body: {
       username: username.value,

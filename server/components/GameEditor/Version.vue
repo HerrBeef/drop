@@ -205,7 +205,7 @@ type VersionType = (typeof game.value.versions)[number];
 
 async function updateVersionOrder() {
   try {
-    const newVersionOrder = await $dropFetch(
+    const newVersionOrder = await $headwaterFetch(
       "/api/v1/admin/game/:id/versions",
       {
         method: "PATCH",
@@ -238,7 +238,7 @@ async function updateVersionOrder() {
 
 async function deleteVersion(versionId: string) {
   try {
-    await $dropFetch("/api/v1/admin/game/:id/versions", {
+    await $headwaterFetch("/api/v1/admin/game/:id/versions", {
       method: "DELETE",
       body: {
         version: versionId,

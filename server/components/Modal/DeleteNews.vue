@@ -56,7 +56,7 @@ async function deleteArticle() {
     if (!article.value || !news.value) return;
 
     deleteLoading.value = true;
-    await $dropFetch(`/api/v1/admin/news/${article.value.id}`, {
+    await $headwaterFetch(`/api/v1/admin/news/${article.value.id}`, {
       method: "DELETE",
     });
 

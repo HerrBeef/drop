@@ -288,7 +288,7 @@ definePageMeta({
 
 const open = ref(true);
 
-const raw = await $dropFetch("/api/v1/admin/import/massversion");
+const raw = await $headwaterFetch("/api/v1/admin/import/massversion");
 
 const massImport = ref(
   raw.map((game) => ({
@@ -338,7 +338,7 @@ const globalState = computed({
 
 const router = useRouter();
 async function triggerImport() {
-  const { taskId } = await $dropFetch("/api/v1/admin/import/massversion", {
+  const { taskId } = await $headwaterFetch("/api/v1/admin/import/massversion", {
     method: "POST",
     body: {
       versions: massImport.value

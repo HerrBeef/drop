@@ -46,7 +46,7 @@ const props = defineProps<{
 
 const {
   store: { showGamePanelTextDecoration },
-} = await $dropFetch(`/api/v1/settings`);
+} = await $headwaterFetch(`/api/v1/settings`);
 
 const currentComponent = ref<HTMLDivElement>();
 

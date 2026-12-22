@@ -376,7 +376,7 @@ const router = useRouter();
 const { t } = useI18n();
 const route = useRoute();
 const gameId = route.params.id.toString();
-const { versions, type } = await $dropFetch(
+const { versions, type } = await $headwaterFetch(
   `/api/v1/admin/import/version?id=${encodeURIComponent(gameId)}`,
 );
 const currentlySelectedVersion = ref(-1);
@@ -400,7 +400,7 @@ async function updateCurrentlySelectedVersion(value: number) {
   currentlySelectedVersion.value = value;
   const version = versions[currentlySelectedVersion.value];
   try {
-    const results = await $dropFetch(`/api/v1/admin/import/version/preload`, {
+    const results = await $headwaterFetch(`/api/v1/admin/import/version/preload`, {
       failTitle: "Failed to fetch version information",
       query: {
         id: gameId,
@@ -419,7 +419,7 @@ async function startImport() {
 
   if (!versionSettings.value) return;
   try {
-    const taskId = await $dropFetch("/api/v1/admin/import/version", {
+    const taskId = await $headwaterFetch("/api/v1/admin/import/version", {
       method: "POST",
       body: {
         ...versionSettings.value,

@@ -354,7 +354,7 @@ definePageMeta({
 
 const { t } = useI18n();
 
-const rawGames = await $dropFetch("/api/v1/admin/import/game");
+const rawGames = await $headwaterFetch("/api/v1/admin/import/game");
 const games = ref(rawGames);
 const currentlySelectedGame = ref(-1);
 const gameSearchResultsLoading = ref(false);
@@ -400,7 +400,7 @@ async function searchGame() {
   gameSearchResultsError.value = undefined;
   gameSearchLoading.value = true;
   try {
-    const results = await $dropFetch(
+    const results = await $headwaterFetch(
       `/api/v1/admin/import/game/search?q=${encodeURIComponent(gameSearchTerm.value)}`,
     );
     metadataResults.value = results;
@@ -445,7 +445,7 @@ async function importGame(useMetadata: boolean) {
       : undefined;
   const option = games.value.unimportedGames[currentlySelectedGame.value];
 
-  const { taskId } = await $dropFetch("/api/v1/admin/import/game", {
+  const { taskId } = await $headwaterFetch("/api/v1/admin/import/game", {
     method: "POST",
     body: {
       path: option.game,

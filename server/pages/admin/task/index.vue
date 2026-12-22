@@ -224,7 +224,7 @@ definePageMeta({
 const { t } = useI18n();
 
 const { runningTasks, historicalTasks, dailyTasks, weeklyTasks, other } =
-  await $dropFetch("/api/v1/admin/task");
+  await $headwaterFetch("/api/v1/admin/task");
 
 const liveRunningTasks = ref(
   await Promise.all(runningTasks.map((e) => useTask(e))),
@@ -269,7 +269,7 @@ const scheduledTasks: {
 };
 
 async function startTask(taskGroup: string) {
-  const task = await $dropFetch("/api/v1/admin/task", {
+  const task = await $headwaterFetch("/api/v1/admin/task", {
     method: "POST",
     body: { taskGroup },
     failTitle: "Failed to start task",

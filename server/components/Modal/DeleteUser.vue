@@ -48,7 +48,7 @@ async function deleteUser() {
     if (!user.value) return;
 
     deleteLoading.value = true;
-    await $dropFetch(`/api/v1/admin/users/${user.value.id}`, {
+    await $headwaterFetch(`/api/v1/admin/users/${user.value.id}`, {
       method: "DELETE",
     });
 

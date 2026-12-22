@@ -2,25 +2,25 @@
 # Maintainer: DecDuck <declanahofmeyr@gmail.com>
 
 pkgname=drop-oss-app
-pkgver=DROP_PKG_VER
-pkgrel=DROP_PKG_REL
-pkgdesc="Desktop client for the Drop OSS project."
+pkgver=HEADWATER_PKG_VER
+pkgrel=HEADWATER_PKG_REL
+pkgdesc="Desktop client for the Headwater project."
 arch=(any)
 url="https://github.com/HerrBeef/drop"
 license=('AGPL-3.0-only')
 depends=('glib2' 'glibc' 'gcc-libs' 'webkit2gtk-4.1' 'umu-launcher' 'libappindicator' 'libayatana-appindicator')
 makedepends=('pnpm' 'cargo-nightly' 'gcc' 'pkgconf')
-source=("git+https://github.com/Drop-OSS/drop.git#tag=DROP_RELEASE_TAG")
+source=("git+https://github.com/HerrBeef/drop.git#tag=HEADWATER_RELEASE_TAG")
 sha256sums=('SKIP')
 
 _desktop="
 [Desktop Entry]\n
 Type=Application\n
-Version=DROP_PKG_VER\n
-Name=Drop Desktop App\n
-Comment=Drop client for Linux\n
+Version=HEADWATER_PKG_VER\n
+Name=Headwater Desktop App\n
+Comment=Headwater client for Linux\n
 Path=/usr/bin/\n
-Exec=drop-app\n
+Exec=headwater-app\n
 Icon=drop-oss-app\n
 Terminal=false\n
 "
@@ -44,5 +44,5 @@ package() {
 	cd drop/desktop
 	cp src-tauri/icons/icon.png ./drop-oss-app.png
 	install -Dm0755 -t "$pkgdir/usr/share/pixmaps" "./drop-oss-app.png"
-	install -Dm0755 -t "$pkgdir/usr/bin" "src-tauri/target/release/drop-app"
+	install -Dm0755 -t "$pkgdir/usr/bin" "src-tauri/target/release/headwater-app"
 }

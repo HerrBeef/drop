@@ -33,7 +33,7 @@ export const fetchNews = async (options?: {
 
   // eslint-disable-next-line @typescript-eslint/ban-ts-comment
   // @ts-ignore forget why this ignor exists
-  const newValue = await $dropFetch(`/api/v1/news?${query.toString()}`);
+  const newValue = await $headwaterFetch(`/api/v1/news?${query.toString()}`);
 
   news.value = newValue;
 

@@ -179,7 +179,7 @@ useHead({
   title: t("settings.admin.title"),
 });
 
-const settings = ref<Settings>(await $dropFetch("/api/v1/settings"));
+const settings = ref<Settings>(await $headwaterFetch("/api/v1/settings"));
 
 const allowSave = ref<boolean>(false);
 const uploadLogoOpen = ref<boolean>(false);
@@ -203,7 +203,7 @@ const saving = ref<boolean>(false);
 async function saveSettings() {
   saving.value = true;
   try {
-    settings.value = await $dropFetch("/api/v1/admin/settings", {
+    settings.value = await $headwaterFetch("/api/v1/admin/settings", {
       method: "PATCH",
       body: {
         generalSettings: {

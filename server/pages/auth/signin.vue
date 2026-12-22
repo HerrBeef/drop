@@ -60,7 +60,7 @@ import type { AuthMec } from "~/prisma/client/enums";
 
 const { t } = useI18n();
 const { enabledAuthProviders, oidcProviderName } =
-  await $dropFetch("/api/v1/auth");
+  await $headwaterFetch("/api/v1/auth");
 
 const route = useRoute();
 const superlevel = route.query.superlevel;

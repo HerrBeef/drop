@@ -137,7 +137,7 @@ const { token } = defineProps<{ token: string }>();
 
 const invitationLoading = ref(false);
 
-const enabledAuth = await $dropFetch("/api/v1/admin/auth", {
+const enabledAuth = await $headwaterFetch("/api/v1/admin/auth", {
   headers: { Authorization: token },
 });
 
@@ -145,7 +145,7 @@ async function registerAsAdmin() {
   invitationLoading.value = true;
   const expiryDate = DateTime.now().plus({ year: 5000 }).toJSON();
 
-  const invitation = await $dropFetch("/api/v1/admin/auth/invitation", {
+  const invitation = await $headwaterFetch("/api/v1/admin/auth/invitation", {
     method: "POST",
     body: { isAdmin: true, expires: expiryDate },
     headers: { Authorization: token },

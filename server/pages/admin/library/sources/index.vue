@@ -276,13 +276,13 @@ const { token = undefined } = defineProps<{ token?: string }>();
 const headers = token ? { Authorization: token } : undefined;
 
 const sources = ref(
-  await $dropFetch<WorkingLibrarySource[]>("/api/v1/admin/library/sources", {
+  await $headwaterFetch<WorkingLibrarySource[]>("/api/v1/admin/library/sources", {
     headers,
   }),
 );
 
 const groups = ref(
-  await $dropFetch<{ id: string; name: string }[]>("/api/v1/admin/groups", {
+  await $headwaterFetch<{ id: string; name: string }[]>("/api/v1/admin/groups", {
     headers,
   }),
 );
@@ -331,7 +331,7 @@ const optionsMetadataIter = Object.entries(optionsMetadata);
 async function performActionSource() {
   const createMode = editIndex.value === undefined;
 
-  const source = await $dropFetch<WorkingLibrarySource>(
+  const source = await $headwaterFetch<WorkingLibrarySource>(
     "/api/v1/admin/library/sources",
     {
       body: {
@@ -401,7 +401,7 @@ function deleteSource(index: number) {
       if (event !== "confirm") return close();
 
       try {
-        await $dropFetch("/api/v1/admin/library/sources", {
+        await $headwaterFetch("/api/v1/admin/library/sources", {
           method: "DELETE",
           body: { id: source.id },
           headers,

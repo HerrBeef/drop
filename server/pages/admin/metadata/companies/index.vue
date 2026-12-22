@@ -122,7 +122,7 @@ const createCompanyOpen = ref(false);
 
 const searchQuery = ref("");
 
-const rawCompanies = await $dropFetch("/api/v1/admin/company");
+const rawCompanies = await $headwaterFetch("/api/v1/admin/company");
 const companies = ref(rawCompanies);
 
 const filteredCompanies = computed(() =>
@@ -137,7 +137,7 @@ const filteredCompanies = computed(() =>
 );
 
 async function deleteCompany(id: string) {
-  await $dropFetch(`/api/v1/admin/company/:id`, {
+  await $headwaterFetch(`/api/v1/admin/company/:id`, {
     method: "DELETE",
     params: { id },
     failTitle: "Failed to delete company",
