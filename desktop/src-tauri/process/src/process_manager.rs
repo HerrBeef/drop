@@ -381,22 +381,14 @@ impl ProcessManager<'_> {
             .truncate(true)
             .read(true)
             .create(true)
-            .open(game_log_folder.join(format!(
-                "{}-{}.log",
-                &meta.version,
-                current_time
-            )))?;
+            .open(game_log_folder.join(format!("{}-{}.log", &meta.version, current_time)))?;
 
         let error_file = OpenOptions::new()
             .write(true)
             .truncate(true)
             .read(true)
             .create(true)
-            .open(game_log_folder.join(format!(
-                "{}-{}-error.log",
-                &meta.version,
-                current_time
-            )))?;
+            .open(game_log_folder.join(format!("{}-{}-error.log", &meta.version, current_time)))?;
 
         let target_platform = meta.target_platform;
 

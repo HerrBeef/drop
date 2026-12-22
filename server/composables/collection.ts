@@ -44,5 +44,7 @@ export const useLibrary = async () => {
 
 export async function refreshLibrary() {
   const state = useState<FullCollection>("library");
-  state.value = await $headwaterFetch<FullCollection>("/api/v1/collection/default");
+  state.value = await $headwaterFetch<FullCollection>(
+    "/api/v1/collection/default",
+  );
 }

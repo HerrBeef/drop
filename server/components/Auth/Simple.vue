@@ -100,9 +100,12 @@ const loading = ref(false);
 async function passkeyAutofill() {
   let silentWebauthnOptions;
   try {
-    silentWebauthnOptions = await $headwaterFetch("/api/v1/auth/passkey/start", {
-      method: "POST",
-    });
+    silentWebauthnOptions = await $headwaterFetch(
+      "/api/v1/auth/passkey/start",
+      {
+        method: "POST",
+      },
+    );
   } catch {
     return;
   }

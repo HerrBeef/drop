@@ -121,8 +121,7 @@
               target="_blank"
               class="hover:text-zinc-400"
               >CC-BY 4.0</NuxtLink
-            >)
-            · Fonts: Inter &amp; Fira Sans (SIL OFL 1.1)
+            >) · Fonts: Inter &amp; Fira Sans (SIL OFL 1.1)
           </p>
         </div>
       </div>

@@ -392,7 +392,9 @@ const props = defineProps<{
 }>();
 
 const tags =
-  await $headwaterFetch<Array<SerializeObject<GameTagModel>>>("/api/v1/store/tags");
+  await $headwaterFetch<Array<SerializeObject<GameTagModel>>>(
+    "/api/v1/store/tags",
+  );
 
 const sorts: Array<StoreSortOption> = [
   {
