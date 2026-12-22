@@ -19,21 +19,13 @@ async function loadTeam() {
   } catch {}
 
   try {
-    const [dropTeam, dropAppTeam] = await Promise.all([
-      fetch('https://api.github.com/repos/Headwater-OSS/drop/contributors').then((r) => r.json()),
-      fetch('https://api.github.com/repos/Headwater-OSS/drop-app/contributors').then((r) => r.json()),
-    ]);
+    const contributors = await fetch(
+      'https://api.github.com/repos/HerrBeef/drop/contributors',
+    ).then((r) => r.json());
 
-    const teamObj = {};
-    for (const user of [...dropTeam, ...dropAppTeam]) {
-      if (user.login === 'weblate' || user.type !== 'User') continue;
-      if (teamObj[user.login]) {
-        teamObj[user.login].contributions += user.contributions;
-      } else {
-        teamObj[user.login] = user;
-      }
-    }
-    const team = Object.values(teamObj).sort((a, b) => b.contributions - a.contributions);
+    const team = contributors
+      .filter((user) => user.login !== 'weblate' && user.type === 'User')
+      .sort((a, b) => b.contributions - a.contributions);
 
     try {
       localStorage.setItem('team', JSON.stringify({ team, created: Date.now() }));
