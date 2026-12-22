@@ -35,6 +35,12 @@
         >
           {{ game.mName }}
         </h1>
+        <p
+          v-if="game.mEdition"
+          class="mt-1 text-lg sm:text-xl text-zinc-400 font-display"
+        >
+          {{ game.mEdition }}
+        </p>
         <p v-if="game.playtime?.[0]" class="mt-2 text-sm text-zinc-300">
           {{
             $t("library.playtime", {

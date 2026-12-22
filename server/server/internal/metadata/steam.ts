@@ -486,6 +486,7 @@ export class SteamProvider implements MetadataProvider {
     return {
       id: currentGame.appid.toString(),
       name: currentGame.name,
+      edition: undefined,
       shortDescription: currentGame.basic_info.short_description || "",
       description,
       released,

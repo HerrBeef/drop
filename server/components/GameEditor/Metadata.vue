@@ -513,6 +513,23 @@
             </div>
             <div>
               <label
+                for="edition"
+                class="block text-sm/6 font-medium text-zinc-100"
+                >{{ $t("library.admin.game.editGameEdition") }}</label
+              >
+              <div class="mt-2">
+                <input
+                  id="edition"
+                  v-model="coreMetadataEdition"
+                  type="text"
+                  name="edition"
+                  :placeholder="$t('library.admin.game.editionPlaceholder')"
+                  class="block w-full rounded-md bg-zinc-800 px-3 py-1.5 text-base text-zinc-100 outline outline-1 -outline-offset-1 outline-zinc-700 placeholder:text-zinc-400 focus:outline focus:outline-2 focus:-outline-offset-2 focus:outline-blue-600 sm:text-sm/6"
+                />
+              </div>
+            </div>
+            <div>
+              <label
                 for="description"
                 class="block text-sm/6 font-medium text-zinc-100"
                 >{{ $t("library.admin.game.editGameDescription") }}</label
@@ -692,6 +709,7 @@ const { t } = useI18n();
 
 // I don't know why I split these fields off.
 const coreMetadataName = ref(game.value.mName);
+const coreMetadataEdition = ref(game.value.mEdition ?? "");
 const coreMetadataDescription = ref(game.value.mShortDescription);
 
 const coreMetadataIconUrl = ref(useObject(game.value.mIconObjectId));
@@ -730,6 +748,7 @@ async function coreMetadataUpdate() {
   }
 
   formData.append("name", coreMetadataName.value);
+  formData.append("edition", coreMetadataEdition.value);
   formData.append("description", coreMetadataDescription.value);
 
   const result = await $headwaterFetch(

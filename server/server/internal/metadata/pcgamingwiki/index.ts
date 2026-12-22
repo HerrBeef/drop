@@ -146,6 +146,7 @@ export class PCGamingWikiProvider implements MetadataProvider {
     const metadata: GameMetadata = {
       id: game.PageID,
       name: game.PageName,
+      edition: undefined,
       shortDescription: pageContent.shortIntro,
       description: pageContent.introduction,
       released,

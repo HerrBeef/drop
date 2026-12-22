@@ -366,6 +366,7 @@ export class GiantBombProvider implements MetadataProvider {
     const metadata: GameMetadata = {
       id: gameData.guid,
       name: gameData.name,
+      edition: undefined,
       shortDescription: gameData.deck,
       description: longDescription,
       released: releaseDate,

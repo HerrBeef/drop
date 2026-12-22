@@ -37,6 +37,12 @@
           game ? game.mName : $t("settings.admin.store.dropGameNamePlaceholder")
         }}
       </h1>
+      <span
+        v-if="game?.mEdition"
+        class="inline-flex items-center rounded-full bg-blue-900 px-2 py-0.5 text-xs font-medium text-blue-100 mt-1"
+      >
+        {{ game.mEdition }}
+      </span>
       <p
         :class="{
           'group-hover:text-zinc-300 transition-colors': animate,
@@ -73,6 +79,7 @@ const {
         id: string;
         mCoverObjectId: string;
         mName: string;
+        mEdition?: string | null;
         mShortDescription: string;
       }>
     | undefined

@@ -491,6 +491,7 @@ export class LaunchBoxProvider implements MetadataProvider {
     return {
       id,
       name,
+      edition: undefined,
       shortDescription: overview.slice(0, 200),
       description: overview,
       released,

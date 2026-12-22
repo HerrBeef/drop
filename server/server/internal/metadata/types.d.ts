@@ -37,6 +37,7 @@ export interface GameMetadataAgeRating {
 export interface GameMetadata {
   id: string;
   name: string;
+  edition?: string;
   shortDescription: string;
   description: string;
   released: Date;

@@ -568,6 +568,7 @@ export class IGDBProvider implements MetadataProvider {
     const metadata = {
       id: currentGame.id.toString(),
       name: currentGame.name,
+      edition: currentGame.version_title,
       shortDescription,
       description,
       released,

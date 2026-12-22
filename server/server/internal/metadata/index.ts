@@ -293,6 +293,7 @@ export class MetadataHandler {
             metadataId: metadata.id,
 
             mName: metadata.name,
+            mEdition: metadata.edition,
             mShortDescription: metadata.shortDescription,
             mDescription: metadata.description,
             mReleased: metadata.released,
