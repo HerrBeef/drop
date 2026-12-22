@@ -24,6 +24,9 @@ const INTERNAL_DEPOT_URL = new URL(
   process.env.INTERNAL_DEPOT_URL ?? "http://localhost:5000",
 );
 
+const TORRENTIAL_RPC_HOST = process.env.TORRENTIAL_RPC_HOST ?? "127.0.0.1";
+const TORRENTIAL_RPC_PORT = Number(process.env.TORRENTIAL_RPC_PORT ?? 33148);
+
 export interface QueryProcessor<
   T extends DropBoundType,
   K extends TorrentialBoundType,
@@ -81,7 +84,10 @@ export class TorrentialService extends Service<unknown> {
         return spawn("torrential", [], {});
       },
       async () => {
-        const socket = net.createConnection({ port: 33148, host: "127.0.0.1" });
+        const socket = net.createConnection({
+          port: TORRENTIAL_RPC_PORT,
+          host: TORRENTIAL_RPC_HOST,
+        });
         await new Promise<void>((r, j) => {
           socket.on("connect", () => {
             this.logger.info("connected to torrential socket");

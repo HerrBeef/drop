@@ -7,6 +7,10 @@ class ApplicationConfiguration {
   private currentApplicationSettings: ApplicationSettingsModel | undefined =
     undefined;
 
+  // Shared in-flight initialisation, so concurrent callers cannot race to
+  // insert the initial row and collide on the timestamp primary key (P2002).
+  private initPromise: Promise<void> | undefined = undefined;
+
   private async save() {
     await this.init();
 
@@ -21,16 +25,24 @@ class ApplicationConfiguration {
     });
   }
 
-  private async init() {
-    if (this.currentApplicationSettings === undefined) {
-      const applicationSettingsCount = await prisma.applicationSettings.count(
-        {},
-      );
-      if (applicationSettingsCount > 0) {
-        await applicationSettings.pullConfiguration();
-      } else {
-        await applicationSettings.initialiseConfiguration();
-      }
+  private init(): Promise<void> {
+    if (this.currentApplicationSettings !== undefined) {
+      return Promise.resolve();
+    }
+    this.initPromise ??= this.doInit().catch((e) => {
+      // Allow a later call to retry after a failed initialisation.
+      this.initPromise = undefined;
+      throw e;
+    });
+    return this.initPromise;
+  }
+
+  private async doInit(): Promise<void> {
+    const applicationSettingsCount = await prisma.applicationSettings.count({});
+    if (applicationSettingsCount > 0) {
+      await this.pullConfiguration();
+    } else {
+      await this.initialiseConfiguration();
     }
   }
 
