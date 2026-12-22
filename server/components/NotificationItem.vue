@@ -51,7 +51,7 @@ const props = defineProps<{
 }>();
 
 async function deleteMe() {
-  await $dropFetch(`/api/v1/notifications/:id`, {
+  await $headwaterFetch(`/api/v1/notifications/:id`, {
     method: "DELETE",
     params: {
       id: props.notification.id,

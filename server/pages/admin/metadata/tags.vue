@@ -48,7 +48,7 @@ definePageMeta({
 const createModalOpen = ref(false);
 
 const tags = ref(
-  await $dropFetch<Array<SerializeObject<GameTagModel>>>("/api/v1/admin/tags"),
+  await $headwaterFetch<Array<SerializeObject<GameTagModel>>>("/api/v1/admin/tags"),
 );
 
 function sort() {
@@ -66,7 +66,7 @@ async function onTagCreate(tag: GameTagModel) {
 
 async function deleteTag(tagIdx: number) {
   const tag = tags.value[tagIdx];
-  await $dropFetch(`/api/v1/admin/tags/${tag.id}`, {
+  await $headwaterFetch(`/api/v1/admin/tags/${tag.id}`, {
     method: "DELETE",
     failTitle: "Failed to delete tag",
   });

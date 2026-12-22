@@ -573,7 +573,7 @@ useHead({
   title: t("library.admin.title"),
 });
 
-const { unimportedGames, hasLibraries } = await $dropFetch(
+const { unimportedGames, hasLibraries } = await $headwaterFetch(
   "/api/v1/admin/library/libraries",
 );
 
@@ -667,7 +667,7 @@ const libraryGames = computed(() =>
 );
 
 async function deleteGame(id: string) {
-  await $dropFetch(`/api/v1/admin/game/${id}`, {
+  await $headwaterFetch(`/api/v1/admin/game/${id}`, {
     method: "DELETE",
     failTitle: "Failed to delete game",
   });
@@ -682,7 +682,7 @@ async function featureGame(id: string) {
   const game = libraryGames.value[gameIndex];
   gameFeatureLoading.value[game.id] = true;
 
-  await $dropFetch(`/api/v1/admin/game/:id`, {
+  await $headwaterFetch(`/api/v1/admin/game/:id`, {
     method: "PATCH",
     params: {
       id: game.id,
@@ -792,7 +792,7 @@ function handleSortClick(option: StoreSortOption, event: MouseEvent) {
 
 async function fetchPage() {
   gamesLoading.value = true;
-  const { results, count } = await $dropFetch("/api/v1/admin/library", {
+  const { results, count } = await $headwaterFetch("/api/v1/admin/library", {
     query: {
       skip: currentIndex.value * pageSize,
       limit: pageSize,

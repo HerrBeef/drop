@@ -294,7 +294,7 @@ const gameId = route.params.id.toString();
 
 const user = useUser();
 
-const { game, rating, sizes, platforms } = await $dropFetch(
+const { game, rating, sizes, platforms } = await $headwaterFetch(
   `/api/v1/games/${gameId}`,
 );
 

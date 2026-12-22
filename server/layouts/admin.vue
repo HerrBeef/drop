@@ -271,7 +271,7 @@ router.afterEach(() => {
 
 const {
   generalSettings: { serverName },
-} = await $dropFetch<Settings>("/api/v1/settings");
+} = await $headwaterFetch<Settings>("/api/v1/settings");
 
 const applicationName = serverName || $t("drop.drop");
 

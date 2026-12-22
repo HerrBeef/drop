@@ -379,7 +379,7 @@ import type { GameModel, GameTagModel } from "~/prisma/client/models";
 import { Platform } from "~/prisma/client/enums";
 const {
   store: { showGamePanelTextDecoration },
-} = await $dropFetch(`/api/v1/settings`);
+} = await $headwaterFetch(`/api/v1/settings`);
 
 const mobileFiltersOpen = ref(false);
 
@@ -392,7 +392,7 @@ const props = defineProps<{
 }>();
 
 const tags =
-  await $dropFetch<Array<SerializeObject<GameTagModel>>>("/api/v1/store/tags");
+  await $headwaterFetch<Array<SerializeObject<GameTagModel>>>("/api/v1/store/tags");
 
 const sorts: Array<StoreSortOption> = [
   {
@@ -586,7 +586,7 @@ const canLoadMore = ref(true);
 async function updateGames(query: string, resetGames: boolean) {
   loading.value = true;
   games.value ??= [];
-  const newValues = await $dropFetch<{
+  const newValues = await $headwaterFetch<{
     results: Array<SerializeObject<GameModel>>;
     count: number;
   }>(

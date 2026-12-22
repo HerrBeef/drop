@@ -56,7 +56,7 @@
 const route = useRoute();
 const companyId = route.params.id;
 
-const { company } = await $dropFetch(`/api/v1/companies/${companyId}`);
+const { company } = await $headwaterFetch(`/api/v1/companies/${companyId}`);
 
 useHead({
   title: company.mName,

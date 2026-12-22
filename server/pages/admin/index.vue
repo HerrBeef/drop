@@ -191,7 +191,7 @@ const formatBytes = useFormatBytes();
 const systemData = useSystemData();
 
 const { version, gameCount, sources, userStats } =
-  await $dropFetch("/api/v1/admin/home");
+  await $headwaterFetch("/api/v1/admin/home");
 
 const pieChartData = [
   {

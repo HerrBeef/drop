@@ -62,7 +62,7 @@ async function createTag() {
   createTagLoading.value = true;
 
   // Create the collection
-  const tag = await $dropFetch("/api/v1/admin/tags", {
+  const tag = await $headwaterFetch("/api/v1/admin/tags", {
     method: "POST",
     body: { name: tagName.value },
     failTitle: "Failed to create tag",

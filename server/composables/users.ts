@@ -19,7 +19,7 @@ export const fetchUsers = async () => {
 
   // eslint-disable-next-line @typescript-eslint/ban-ts-comment
   // @ts-ignore forget why this ignor exists
-  const newValue: User[] = await $dropFetch("/api/v1/admin/users");
+  const newValue: User[] = await $headwaterFetch("/api/v1/admin/users");
   users.value = newValue;
   return newValue;
 };

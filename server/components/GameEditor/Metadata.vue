@@ -585,7 +585,7 @@ if (!game.value)
 const currentTags = ref<{ [key: string]: boolean }>(
   Object.fromEntries(game.value.tags.map((e) => [e.id, true])),
 );
-const rawTags = await $dropFetch("/api/v1/admin/tags");
+const rawTags = await $headwaterFetch("/api/v1/admin/tags");
 const tags = ref(
   rawTags.map((e) => ({ name: e.name, param: e.id }) satisfies StoreSortOption),
 );
@@ -593,7 +593,7 @@ const tags = ref(
 watch(
   currentTags,
   async (v) => {
-    await $dropFetch(`/api/v1/admin/game/:id/tags`, {
+    await $headwaterFetch(`/api/v1/admin/game/:id/tags`, {
       method: "PATCH",
       params: {
         id: game.value.id,
@@ -637,7 +637,7 @@ watch(newAgeRatingOrg, () => {
 });
 
 async function saveAgeRatings() {
-  await $dropFetch(`/api/v1/admin/game/:id/age-ratings`, {
+  await $headwaterFetch(`/api/v1/admin/game/:id/age-ratings`, {
     method: "PATCH",
     params: { id: game.value.id },
     body: { ageRatings: ageRatings.value },
@@ -678,7 +678,7 @@ watch(releaseDate, async (newDate) => {
     }
   }
 
-  await $dropFetch(`/api/v1/admin/game/:id`, {
+  await $headwaterFetch(`/api/v1/admin/game/:id`, {
     method: "PATCH",
     params: {
       id: game.value.id,
@@ -732,7 +732,7 @@ async function coreMetadataUpdate() {
   formData.append("name", coreMetadataName.value);
   formData.append("description", coreMetadataDescription.value);
 
-  const result = await $dropFetch(
+  const result = await $headwaterFetch(
     `/api/v1/admin/game/${game.value.id}/metadata`,
     {
       method: "POST",
@@ -795,7 +795,7 @@ watch(descriptionHTML, (_v) => {
   savingTimeout = setTimeout(async () => {
     try {
       descriptionSaving.value = DescriptionSavingState.Loading;
-      await $dropFetch(`/api/v1/admin/game/:id`, {
+      await $headwaterFetch(`/api/v1/admin/game/:id`, {
         method: "PATCH",
         params: {
           id: game.value.id,
@@ -841,7 +841,7 @@ function insertImageAtCursor(id: string) {
 async function updateBannerImage(id: string) {
   try {
     if (game.value.mBannerObjectId == id) return;
-    const { mBannerObjectId } = await $dropFetch(`/api/v1/admin/game/:id`, {
+    const { mBannerObjectId } = await $headwaterFetch(`/api/v1/admin/game/:id`, {
       method: "PATCH",
       params: {
         id: game.value.id,
@@ -869,7 +869,7 @@ async function updateBannerImage(id: string) {
 async function updateCoverImage(id: string) {
   try {
     if (game.value.mCoverObjectId == id) return;
-    const { mCoverObjectId } = await $dropFetch(`/api/v1/admin/game/:id`, {
+    const { mCoverObjectId } = await $headwaterFetch(`/api/v1/admin/game/:id`, {
       method: "PATCH",
       params: {
         id: game.value.id,
@@ -896,7 +896,7 @@ async function updateCoverImage(id: string) {
 
 async function deleteImage(id: string) {
   try {
-    const { mBannerObjectId, mImageLibraryObjectIds } = await $dropFetch(
+    const { mBannerObjectId, mImageLibraryObjectIds } = await $headwaterFetch(
       "/api/v1/admin/game/image",
       {
         method: "DELETE",
@@ -943,7 +943,7 @@ function removeImageFromCarousel(id: string) {
 
 async function updateImageCarousel() {
   try {
-    await $dropFetch(`/api/v1/admin/game/:id`, {
+    await $headwaterFetch(`/api/v1/admin/game/:id`, {
       method: "PATCH",
       params: {
         id: game.value.id,
@@ -968,7 +968,7 @@ async function updateImageCarousel() {
 }
 
 async function createTag(value: string): Promise<string> {
-  const tag = await $dropFetch(`/api/v1/admin/tags`, {
+  const tag = await $headwaterFetch(`/api/v1/admin/tags`, {
     method: "POST",
     body: {
       name: value,

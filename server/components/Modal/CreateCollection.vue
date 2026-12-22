@@ -70,7 +70,7 @@ async function createCollection() {
     createCollectionLoading.value = true;
 
     // Create the collection
-    const response = await $dropFetch("/api/v1/collection", {
+    const response = await $headwaterFetch("/api/v1/collection", {
       method: "POST",
       body: { name: collectionName.value },
       failTitle: "Failed to create collection",
@@ -78,7 +78,7 @@ async function createCollection() {
 
     // Add the game if provided
     if (props.gameId) {
-      const entry = await $dropFetch<
+      const entry = await $headwaterFetch<
         CollectionEntryModel & { game: SerializeObject<GameModel> }
       >(`/api/v1/collection/${response.id}/entry`, {
         method: "POST",

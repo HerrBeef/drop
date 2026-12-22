@@ -409,7 +409,7 @@ useHead({
   title: "Simple authentication",
 });
 
-const data = await $dropFetch<
+const data = await $headwaterFetch<
   Array<SerializeObject<InvitationModel & { inviteUrl: string }>>
 >("/api/v1/admin/auth/invitation");
 const invitations = ref(data ?? []);
@@ -476,7 +476,7 @@ const error = ref<undefined | string>();
 async function invite() {
   const expiryDate = DateTime.now().plus(expiry[expiryKey.value]).toJSON();
 
-  const newInvitation = await $dropFetch("/api/v1/admin/auth/invitation", {
+  const newInvitation = await $headwaterFetch("/api/v1/admin/auth/invitation", {
     method: "POST",
     body: {
       username: username.value,
@@ -511,7 +511,7 @@ function invite_wrapper() {
 }
 
 async function deleteInvitation(id: string) {
-  await $dropFetch("/api/v1/admin/auth/invitation", {
+  await $headwaterFetch("/api/v1/admin/auth/invitation", {
     method: "DELETE",
     body: {
       id: id,

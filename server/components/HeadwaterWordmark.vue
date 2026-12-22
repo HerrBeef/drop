@@ -13,5 +13,5 @@
 </template>
 
 <script setup lang="ts">
-const { serverName } = await $dropFetch("/api/v1");
+const { serverName } = await $headwaterFetch("/api/v1");
 </script>

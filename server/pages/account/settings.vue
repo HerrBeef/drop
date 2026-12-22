@@ -61,8 +61,8 @@ useHead({
   title: t("account.settings"),
 });
 
-const tags = await $dropFetch("/api/v1/store/tags");
-const hidden = ref(new Set(await $dropFetch("/api/v1/user/hiddentags")));
+const tags = await $headwaterFetch("/api/v1/store/tags");
+const hidden = ref(new Set(await $headwaterFetch("/api/v1/user/hiddentags")));
 const saving = ref(false);
 
 async function setHidden(id: string, hide: boolean) {
@@ -72,7 +72,7 @@ async function setHidden(id: string, hide: boolean) {
   saving.value = true;
   try {
     hidden.value = new Set(
-      await $dropFetch("/api/v1/user/hiddentags", {
+      await $headwaterFetch("/api/v1/user/hiddentags", {
         method: "PUT",
         body: { tags: [...next] },
         failTitle: t("account.hiddenTags.saveFailed"),

@@ -349,7 +349,7 @@ watch(newRatingOrg, () => {
 
 // Fetch group
 const fetchGroup = async () => {
-  group.value = await $dropFetch<GroupDetail>(
+  group.value = await $headwaterFetch<GroupDetail>(
     `/api/v1/admin/groups/${groupId}`,
   );
   editName.value = group.value.name;
@@ -368,14 +368,14 @@ interface UserListItem {
 }
 const allUsers = ref<UserListItem[]>([]);
 const fetchAllUsers = async () => {
-  allUsers.value = await $dropFetch<UserListItem[]>("/api/v1/admin/users");
+  allUsers.value = await $headwaterFetch<UserListItem[]>("/api/v1/admin/users");
 };
 
 // Check OIDC
 const checkOidc = async () => {
   try {
     const auth =
-      await $dropFetch<Record<string, unknown>>("/api/v1/admin/auth");
+      await $headwaterFetch<Record<string, unknown>>("/api/v1/admin/auth");
     oidcEnabled.value = !!auth["OpenID" as AuthMec];
   } catch {
     oidcEnabled.value = false;
@@ -393,7 +393,7 @@ const availableUsers = computed(() => {
 });
 
 const saveDetails = async () => {
-  await $dropFetch(`/api/v1/admin/groups/${groupId}`, {
+  await $headwaterFetch(`/api/v1/admin/groups/${groupId}`, {
     method: "PATCH",
     body: { name: editName.value, description: editDescription.value },
   });
@@ -406,7 +406,7 @@ const addMember = async () => {
     ...group.value.users.map((u) => u.id),
     selectedUserId.value,
   ];
-  await $dropFetch(`/api/v1/admin/groups/${groupId}/members`, {
+  await $headwaterFetch(`/api/v1/admin/groups/${groupId}/members`, {
     method: "PATCH",
     body: { userIds: newUserIds },
   });
@@ -419,7 +419,7 @@ const removeMember = async (userId: string) => {
   const newUserIds = group.value.users
     .filter((u) => u.id !== userId)
     .map((u) => u.id);
-  await $dropFetch(`/api/v1/admin/groups/${groupId}/members`, {
+  await $headwaterFetch(`/api/v1/admin/groups/${groupId}/members`, {
     method: "PATCH",
     body: { userIds: newUserIds },
   });
@@ -429,7 +429,7 @@ const removeMember = async (userId: string) => {
 const applySlider = async () => {
   if (!group.value) return;
   const bannedRatings = getBannedRatingsForMaxAge(sliderAge.value);
-  await $dropFetch(`/api/v1/admin/groups/${groupId}/ratings`, {
+  await $headwaterFetch(`/api/v1/admin/groups/${groupId}/ratings`, {
     method: "PATCH",
     body: { bannedRatings },
   });
@@ -445,7 +445,7 @@ const addRating = async () => {
     })),
     { organization: newRatingOrg.value, rating: newRatingValue.value },
   ];
-  await $dropFetch(`/api/v1/admin/groups/${groupId}/ratings`, {
+  await $headwaterFetch(`/api/v1/admin/groups/${groupId}/ratings`, {
     method: "PATCH",
     body: { bannedRatings: newRatings },
   });
@@ -460,7 +460,7 @@ const removeRating = async (idx: number) => {
   const newRatings = group.value.bannedAgeRatings
     .filter((_, i) => i !== idx)
     .map((br) => ({ organization: br.organization, rating: br.rating }));
-  await $dropFetch(`/api/v1/admin/groups/${groupId}/ratings`, {
+  await $headwaterFetch(`/api/v1/admin/groups/${groupId}/ratings`, {
     method: "PATCH",
     body: { bannedRatings: newRatings },
   });

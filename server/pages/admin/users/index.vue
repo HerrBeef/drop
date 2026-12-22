@@ -371,13 +371,13 @@ const newGroupDescription = ref("");
 const groupToDelete = ref<GroupListItem | undefined>();
 
 const fetchGroups = async () => {
-  groups.value = await $dropFetch<GroupListItem[]>("/api/v1/admin/groups");
+  groups.value = await $headwaterFetch<GroupListItem[]>("/api/v1/admin/groups");
 };
 
 await fetchGroups();
 
 const createGroup = async () => {
-  await $dropFetch("/api/v1/admin/groups", {
+  await $headwaterFetch("/api/v1/admin/groups", {
     method: "POST",
     body: { name: newGroupName.value, description: newGroupDescription.value },
   });
@@ -389,7 +389,7 @@ const createGroup = async () => {
 
 const deleteGroup = async () => {
   if (!groupToDelete.value) return;
-  await $dropFetch(`/api/v1/admin/groups/${groupToDelete.value.id}`, {
+  await $headwaterFetch(`/api/v1/admin/groups/${groupToDelete.value.id}`, {
     method: "DELETE",
   });
   groupToDelete.value = undefined;

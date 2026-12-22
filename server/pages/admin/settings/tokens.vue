@@ -156,8 +156,8 @@ definePageMeta({
   layout: "admin",
 });
 
-const tokens = ref(await $dropFetch("/api/v1/admin/token"));
-const acls = await $dropFetch("/api/v1/admin/token/acls");
+const tokens = ref(await $headwaterFetch("/api/v1/admin/token"));
+const acls = await $headwaterFetch("/api/v1/admin/token/acls");
 
 const createOpen = ref(false);
 const createLoading = ref(false);
@@ -197,7 +197,7 @@ async function createToken(
 ) {
   createLoading.value = true;
   try {
-    const result = await $dropFetch("/api/v1/admin/token", {
+    const result = await $headwaterFetch("/api/v1/admin/token", {
       method: "POST",
       body: {
         name,
@@ -219,7 +219,7 @@ async function revokeToken(index: number) {
   const token = tokens.value[index];
   if (!token) return;
 
-  await $dropFetch("/api/v1/admin/token/:id", {
+  await $headwaterFetch("/api/v1/admin/token/:id", {
     method: "DELETE",
     params: {
       id: token.id,

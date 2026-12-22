@@ -63,7 +63,7 @@ async function signin(code: string) {
   loading.value = true;
   error.value = undefined;
   try {
-    await $dropFetch("/api/v1/auth/mfa/totp", {
+    await $headwaterFetch("/api/v1/auth/mfa/totp", {
       method: "POST",
       body: { code },
     });

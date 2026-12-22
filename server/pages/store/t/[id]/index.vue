@@ -40,7 +40,7 @@
 const route = useRoute();
 const tagId = route.params.id;
 
-const { tag } = await $dropFetch(`/api/v1/tags/${tagId}`);
+const { tag } = await $headwaterFetch(`/api/v1/tags/${tagId}`);
 
 useHead({
   title: tag.name,

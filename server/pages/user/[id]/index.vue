@@ -57,7 +57,7 @@ const loading = ref(true);
 let profile: UserModel | null = null;
 
 try {
-  profile = await $dropFetch(`/api/v1/user/${id}`);
+  profile = await $headwaterFetch(`/api/v1/user/${id}`);
 } catch {
   profile = null;
 } finally {

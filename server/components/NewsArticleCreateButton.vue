@@ -397,7 +397,7 @@ async function createArticle() {
     formData.append("content", newArticle.value.content);
     formData.append("tags", JSON.stringify(newArticle.value.tags));
 
-    const createdArticle = await $dropFetch("/api/v1/admin/news", {
+    const createdArticle = await $headwaterFetch("/api/v1/admin/news", {
       method: "POST",
       body: formData,
     });

@@ -152,8 +152,8 @@ import { ArkErrors, type } from "arktype";
 import { DateTime, type DurationLike } from "luxon";
 import { CheckCircleIcon, XMarkIcon } from "@heroicons/vue/20/solid";
 
-const tokens = ref(await $dropFetch("/api/v1/user/token"));
-const acls = await $dropFetch("/api/v1/user/token/acls");
+const tokens = ref(await $headwaterFetch("/api/v1/user/token"));
+const acls = await $headwaterFetch("/api/v1/user/token/acls");
 
 const createOpen = ref(false);
 const createLoading = ref(false);
@@ -193,7 +193,7 @@ async function createToken(
 ) {
   createLoading.value = true;
   try {
-    const result = await $dropFetch("/api/v1/user/token", {
+    const result = await $headwaterFetch("/api/v1/user/token", {
       method: "POST",
       body: {
         name,
@@ -215,7 +215,7 @@ async function revokeToken(index: number) {
   const token = tokens.value[index];
   if (!token) return;
 
-  await $dropFetch("/api/v1/user/token/:id", {
+  await $headwaterFetch("/api/v1/user/token/:id", {
     method: "DELETE",
     params: {
       id: token.id,

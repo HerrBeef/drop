@@ -164,7 +164,7 @@ async function uploadFile() {
     }
   }
 
-  const result = await $dropFetch(props.endpoint, {
+  const result = await $headwaterFetch(props.endpoint, {
     method: "POST",
     body: form,
   });

@@ -138,7 +138,7 @@ async function addGame() {
   addGameLoading.value = true;
 
   try {
-    const game = await $dropFetch("/api/v1/admin/company/:id/game", {
+    const game = await $headwaterFetch("/api/v1/admin/company/:id/game", {
       method: "POST",
       params: { id: props.companyId },
       body: {
@@ -164,7 +164,7 @@ async function addGame() {
 }
 
 async function search(query: string) {
-  return await $dropFetch("/api/v1/admin/search/game?type=Game", {
+  return await $headwaterFetch("/api/v1/admin/search/game?type=Game", {
     query: { q: query },
   });
 }

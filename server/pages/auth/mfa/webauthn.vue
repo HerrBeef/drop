@@ -52,7 +52,7 @@ const success = ref(false);
 const error = ref<undefined | string>(undefined);
 
 async function tryAuth() {
-  const optionsJSON = await $dropFetch("/api/v1/auth/mfa/webauthn/start", {
+  const optionsJSON = await $headwaterFetch("/api/v1/auth/mfa/webauthn/start", {
     method: "POST",
   });
 
@@ -71,7 +71,7 @@ async function tryAuth() {
       message: "Passkey sign-in cancelled.",
     });
 
-  await $dropFetch("/api/v1/auth/mfa/webauthn/finish", {
+  await $headwaterFetch("/api/v1/auth/mfa/webauthn/finish", {
     method: "POST",
     body: asseResp,
   });

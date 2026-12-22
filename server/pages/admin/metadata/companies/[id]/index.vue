@@ -240,7 +240,7 @@ definePageMeta({
 
 const route = useRoute();
 const companyId = route.params.id!.toString();
-const result = await $dropFetch("/api/v1/admin/company/:id", {
+const result = await $headwaterFetch("/api/v1/admin/company/:id", {
   params: { id: companyId },
 });
 const company = ref(result.company);
@@ -274,7 +274,7 @@ function buildToggleProxy(param: "developed" | "published") {
     )
       return await removeGame(id);
 
-    await $dropFetch("/api/v1/admin/company/:id/game", {
+    await $headwaterFetch("/api/v1/admin/company/:id/game", {
       method: "PATCH",
       params: {
         id: company.value.id,
@@ -311,7 +311,7 @@ const published = buildToggleProxy("published");
 const developed = buildToggleProxy("developed");
 
 async function removeGame(gameId: string) {
-  await $dropFetch("/api/v1/admin/company/:id/game", {
+  await $headwaterFetch("/api/v1/admin/company/:id/game", {
     params: {
       id: company.value.id,
     },
@@ -370,7 +370,7 @@ function buildFieldEditModal(
             break;
           }
           case "submit": {
-            const result = await $dropFetch("/api/v1/admin/company/:id", {
+            const result = await $headwaterFetch("/api/v1/admin/company/:id", {
               method: "PATCH",
               params: { id: company.value.id },
               body: { [field]: s! },

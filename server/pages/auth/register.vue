@@ -206,7 +206,7 @@ if (!invitationId)
     statusMessage: t("errors.inviteRequired"),
   });
 
-const invitation = await $dropFetch(
+const invitation = await $headwaterFetch(
   `/api/v1/auth/signup/simple?id=${encodeURIComponent(invitationId)}`,
 );
 
@@ -240,7 +240,7 @@ const loading = ref(false);
 const error = ref<string | undefined>(undefined);
 
 async function register() {
-  await $dropFetch("/api/v1/auth/signup/simple", {
+  await $headwaterFetch("/api/v1/auth/signup/simple", {
     method: "POST",
     body: {
       invitation: invitationId,

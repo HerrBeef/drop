@@ -6,7 +6,7 @@ import type {
 } from "nitropack/types";
 import type { FetchError } from "ofetch";
 
-interface DropFetch<
+interface HeadwaterFetch<
   DefaultT = unknown,
   DefaultR extends NitroFetchRequest = NitroFetchRequest,
 > {
@@ -29,7 +29,7 @@ interface DropFetch<
   >;
 }
 
-export const $dropFetch: DropFetch = async (rawRequest, opts) => {
+export const $headwaterFetch: HeadwaterFetch = async (rawRequest, opts) => {
   const requestParts = rawRequest.toString().split("/");
   requestParts.forEach((part, index) => {
     if (!part.startsWith(":")) {
