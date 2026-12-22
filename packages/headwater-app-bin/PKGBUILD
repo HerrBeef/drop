@@ -1,12 +1,12 @@
 # Maintainer: DecDuck <declanahofmeyr@gmail.com>
 # Maintainer: quexeky <git@quexeky.dev>
 
-pkgname=drop-oss-app-bin
+pkgname=headwater-app-bin
 pkgver=HEADWATER_PKG_VER
 pkgrel=HEADWATER_PKG_REL
 pkgdesc="The client application for the open-source, self-hosted game distribution platform Headwater"
 arch=('x86_64')
-conflicts=('drop-oss-app')
+conflicts=('headwater-app')
 url="https://github.com/HerrBeef/drop"
 license=('LicenseRef-GPL-3.0')
 depends=('glib2' 'glibc' 'gcc-libs' 'webkit2gtk-4.1' 'umu-launcher' 'libappindicator' 'libayatana-appindicator')

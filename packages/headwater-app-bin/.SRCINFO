@@ -1,4 +1,4 @@
-pkgbase = drop-oss-app-bin
+pkgbase = headwater-app-bin
 	pkgdesc = The client application for the open-source, self-hosted game distribution platform Headwater
 	pkgver = HEADWATER_PKG_VER
 	pkgrel = HEADWATER_PKG_REL
@@ -13,8 +13,10 @@ pkgbase = drop-oss-app-bin
 	depends = umu-launcher
 	depends = libappindicator
 	depends = libayatana-appindicator
-	conflicts = drop-oss-app
+	conflicts = headwater-app
 	options = !strip
 	options = !debug
 	source = https://github.com/HerrBeef/drop/releases/download/HEADWATER_RELEASE_TAG/Headwater.Desktop.Client_HEADWATER_PKG_VER_amd64.deb
 	sha256sums = HEADWATER_DEB_SHA256
+
+pkgname = headwater-app-bin

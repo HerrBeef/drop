@@ -7,7 +7,7 @@ To install the client application on your system, you will need to be able to in
 ## Installing drop-app
 
 ```bash
-yay -S drop-oss-app-bin
+yay -S headwater-app-bin
 ```
 
 ## Updating drop-app
@@ -17,5 +17,5 @@ To update drop-app, run `yay`. If an update is available, `yay` will prompt you 
 ## Uninstalling drop-app
 
 ```bash
-yay -R drop-oss-app-bin
+yay -R headwater-app-bin
 ```
