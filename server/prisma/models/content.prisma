@@ -63,6 +63,12 @@ model Game {
 
   @@unique([metadataSource, metadataId], name: "metadataKey")
   @@unique([libraryId, libraryPath], name: "libraryKey")
+  // KNOWN PRISMA LIMITATION: indexes with ops: raw(...) operator classes cannot be
+  // round-tripped by prisma migrate (prisma/orm#17518, #29175). Every `migrate dev`
+  // emits a DROP + CREATE pair for this index with byte-identical SQL - a semantic
+  // no-op that needlessly rebuilds the index. When generating migrations, strip
+  // these pairs (keep only real changes). Verified identical via `migrate diff
+  // --from-migrations --to-schema` on 2026-12-22; still present in prisma 7.10.1.
   @@index([mName(ops: raw("gist_trgm_ops(siglen=32)"))], type: Gist)
 }
 
@@ -73,6 +79,8 @@ model GameTag {
   games Game[]
   hiddenBy User[] @relation("UserHiddenTags")
 
+  // See the note above the Game.mName index: same prisma ops: raw() limitation
+  // applies here - strip the no-op DROP + CREATE pair from generated migrations.
   @@index([name(ops: raw("gist_trgm_ops(siglen=32)"))], type: Gist)
 }
 

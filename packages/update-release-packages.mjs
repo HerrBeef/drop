@@ -30,17 +30,17 @@ if (!/^[0-9]+(?:\.[0-9]+)*$/.test(version)) {
 const packagesDir = dirname(fileURLToPath(import.meta.url));
 const checksum = createHash("sha256").update(await readFile(debPath)).digest("hex");
 const tokens = [
-  ["DROP_PKG_VER", version],
-  ["DROP_PKG_REL", "1"],
-  ["DROP_RELEASE_TAG", tag],
-  ["DROP_DEB_SHA256", checksum],
+  ["HEADWATER_PKG_VER", version],
+  ["HEADWATER_PKG_REL", "1"],
+  ["HEADWATER_RELEASE_TAG", tag],
+  ["HEADWATER_DEB_SHA256", checksum],
 ];
 const files = [
   { packageName: "drop-oss-app", fileName: "PKGBUILD", tokenCounts: [2, 1, 1, 0] },
   { packageName: "drop-oss-app", fileName: ".SRCINFO", tokenCounts: [1, 1, 1, 0] },
   { packageName: "drop-oss-app-bin", fileName: "PKGBUILD", tokenCounts: [2, 1, 1, 1] },
   { packageName: "drop-oss-app-bin", fileName: ".SRCINFO", tokenCounts: [2, 1, 1, 1] },
-  { packageName: "flatpak", fileName: "org.droposs.client.json", tokenCounts: [1, 0, 1, 1] },
+  { packageName: "flatpak", fileName: "org.headwateross.client.json", tokenCounts: [1, 0, 1, 1] },
 ];
 
 for (const { packageName, fileName, tokenCounts } of files) {

@@ -1,7 +1,7 @@
 pkgbase = drop-oss-app
-	pkgdesc = Desktop client for the Drop OSS project.
-	pkgver = DROP_PKG_VER
-	pkgrel = DROP_PKG_REL
+	pkgdesc = Desktop client for the Headwater project.
+	pkgver = HEADWATER_PKG_VER
+	pkgrel = HEADWATER_PKG_REL
 	url = https://github.com/HerrBeef/drop
 	arch = any
 	license = AGPL-3.0-only
@@ -16,7 +16,7 @@ pkgbase = drop-oss-app
 	depends = umu-launcher
 	depends = libappindicator
 	depends = libayatana-appindicator
-	source = git+https://github.com/Drop-OSS/drop.git#tag=DROP_RELEASE_TAG
+	source = git+https://github.com/HerrBeef/drop.git#tag=HEADWATER_RELEASE_TAG
 	sha256sums = SKIP
 
 pkgname = drop-oss-app

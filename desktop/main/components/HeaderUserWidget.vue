@@ -105,7 +105,7 @@ const navigation: NavigationItem[] = [
     prefix: "",
   },
   {
-    label: "Quit Drop",
+    label: "Quit Headwater",
     route: "/quit",
     prefix: "",
   },
