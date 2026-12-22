@@ -14,7 +14,7 @@ To get started, simply update the tag in your `compose.yaml` to the tag you're u
 ```diff compose.yaml
 services:
   postgres:
-    image: postgres:14-alpine
+    image: postgres:19-alpine
     healthcheck:
       test: pg_isready -d drop -U drop
       interval: 30s
@@ -22,7 +22,7 @@ services:
       retries: 5
       start_period: 10s
     volumes:
-      - ./db:/var/lib/postgresql/data
+      - ./db:/var/lib/postgresql
     environment:
       - POSTGRES_PASSWORD=drop
       - POSTGRES_USER=drop
@@ -42,6 +42,10 @@ services:
       - DATABASE_URL=postgres://drop:drop@postgres:5432/drop
       - EXTERNAL_URL=http://localhost:3000 # default, customise if accessing from another computer or behind a reverse proxy
 ```
+
+:::caution[Upgrading PostgreSQL]
+If your existing instance runs PostgreSQL 14–17 with `./db:/var/lib/postgresql/data`, do not simply change the image tag to 19: data directories are incompatible between PostgreSQL major versions, and 18+ images also require the volume mounted at `/var/lib/postgresql` instead of `/var/lib/postgresql/data`. Migrate your database first using `pg_upgrade` or a dump and restore, then update the compose file.
+:::
 
 ## Re-importing all your versions
 

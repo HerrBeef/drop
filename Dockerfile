@@ -93,11 +93,13 @@ COPY --from=build-system /app/server/build ./startup
 COPY --from=build-system /app/server/build/nginx.conf /nginx.conf
 COPY --from=torrential-build /build/torrential/target/release/torrential /usr/bin/
 
-# Create a non-root user and hand over runtime directories.
+# Run as a non-root user. The base image already ships the `node` user at
+# UID/GID 1000, so rename it to `headwater` rather than creating a new user
+# (groupadd/useradd with uid 1000 fails with "GID '1000' already exists").
 # nginx listens on 3000 (unprivileged) with all paths relative to its prefix
 # under DATA, so no root privileges are needed at runtime.
-RUN groupadd --gid 1000 headwater \
-    && useradd --uid 1000 --gid headwater --create-home headwater \
+RUN groupmod --new-name headwater node \
+    && usermod --login headwater --home /home/headwater --move-home node \
     && mkdir -p /library /data \
     && chown -R headwater:headwater /app /library /data /pnpm /nginx.conf
 
