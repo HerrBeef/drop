@@ -523,11 +523,6 @@ impl ProcessManager<'_> {
             .map_err(|e| ProcessError::FormatError(e.to_string()))?
             .to_string();
 
-        let target_launch_string = SimpleCurlyFormat
-            .format(&target_launch_string, format_args)
-            .map_err(|e| ProcessError::FormatError(e.to_string()))?
-            .to_string();
-
         let launch_parameters = LaunchParameters(
             ParsedCommand::parse(target_launch_string)?,
             install_dir.into(),
@@ -546,29 +541,45 @@ impl ProcessManager<'_> {
             launch_parameters.0
         );
 
+        let launch_working_dir = launch_parameters.1.clone();
+
         let mut command = {
-            let mut command = Command::new(launch_parameters.0.command);
-            command.args(launch_parameters.0.args);
-            for parts in launch_parameters
-                .0
-                .env
-                .into_iter()
-                .map(|e| e.split("=").map(|v| v.to_string()).collect::<Vec<String>>())
+            #[cfg(unix)]
             {
-                if let Some(key) = parts.first()
-                    && let Some(value) = parts.get(1)
-                {
-                    command.env(key, value);
-                }
+                let full_command = launch_parameters.0.reconstruct();
+                let mut command = Command::new("sh");
+                command.arg("-c").arg(&full_command);
+                command
             }
-            command
+            #[cfg(windows)]
+            {
+                let mut command = Command::new(launch_parameters.0.command);
+                command.args(launch_parameters.0.args);
+                for parts in launch_parameters
+                    .0
+                    .env
+                    .into_iter()
+                    .map(|e| {
+                        e.splitn(2, '=')
+                            .map(|v| v.to_string())
+                            .collect::<Vec<String>>()
+                    })
+                {
+                    if let Some(key) = parts.first()
+                        && let Some(value) = parts.get(1)
+                    {
+                        command.env(key, value);
+                    }
+                }
+                command
+            }
         };
 
         command
             .stderr(error_file)
             .stdout(log_file)
             .env_remove("RUST_LOG")
-            .current_dir(launch_parameters.1);
+            .current_dir(launch_working_dir);
 
         process_handler.modify_command(&mut command);
 
