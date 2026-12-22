@@ -43,7 +43,7 @@ jobs:
         run: pnpm run build
 
   promo:
-    name: Promo (Next.js)
+    name: Promo (Vite)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -63,9 +63,6 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install
-
-      - name: Lint
-        run: pnpm run lint
 
       - name: Build
         run: pnpm run build
