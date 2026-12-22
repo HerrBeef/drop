@@ -34,9 +34,12 @@ export default defineEventHandler(async (h3) => {
 
   const updateModel: Prisma.GameUpdateInput = {
     mName: name,
-    mEdition: edition || null,
     mShortDescription: description,
   };
+
+  if (edition !== undefined) {
+    updateModel.mEdition = edition || null;
+  }
 
   // handle if user uploaded new icon
   if (id) {
