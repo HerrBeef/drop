@@ -1,0 +1,45 @@
+# Local test setup: server + torrential + nginx in ONE container, connected to
+# the external pg19 postgres container (headwater-postgres, postgres:19-alpine).
+#
+# This mirrors the production architecture from the root Dockerfile: the image
+# compiles torrential from source and the server spawns it as a child process
+# inside the same container, talking over the localhost RPC socket.
+#
+# One-time prerequisites:
+#   docker network create headwater-test
+#   docker network connect headwater-test headwater-postgres
+#   # create server/.env.pg19 from server/.env with DATABASE_URL pointing at
+#   # the pg19 container and the host DATA/LIBRARY lines removed:
+#   sed -E -e 's|^DATABASE_URL=.*|DATABASE_URL="postgres://drop:drop@headwater-postgres:5432/drop"|' \
+#          -e '/^DATA=/d' -e '/^LIBRARY=/d' server/.env > server/.env.pg19
+#
+# Run:    docker compose -f server/dev-tools/compose.pg19.yml up -d --build
+# Stop:   docker compose -f server/dev-tools/compose.pg19.yml down
+# Logs:   docker compose -f server/dev-tools/compose.pg19.yml logs -f
+
+services:
+  headwater:
+    build:
+      context: ../..
+      dockerfile: Dockerfile
+    image: headwater-test:local
+    container_name: headwater-test
+    env_file: ../.env.pg19
+    environment:
+      # overrides env_file so the wiring stays visible here
+      DATABASE_URL: postgres://drop:drop@headwater-postgres:5432/drop
+    ports:
+      # container nginx listens on 3000 and proxies to the app on 4000
+      - "4000:3000"
+    volumes:
+      # bind-mounted to keep the existing local test state (session secret,
+      # objects, library); container user is UID 1000, same as the host user
+      - ../.data:/data
+      - ../.library:/library
+    networks:
+      - headwater-test
+    restart: unless-stopped
+
+networks:
+  headwater-test:
+    external: true
