@@ -28,15 +28,17 @@ $fira-sans-weights: (100, 300, 400, 500, 600, 700, 900);
 }
 
 @font-face {
-  font-family: "Inter";
-  src: url("/fonts/inter/InterVariable.ttf");
+  font-family: "Roboto";
+  src: url("/fonts/roboto/Roboto-Variable.ttf");
   font-style: normal;
+  font-weight: 100 900;
 }
 
 @font-face {
-  font-family: "Inter";
-  src: url("/fonts/inter/InterVariable-Italic.ttf");
+  font-family: "Roboto";
+  src: url("/fonts/roboto/Roboto-Italic-Variable.ttf");
   font-style: italic;
+  font-weight: 100 900;
 }
 
 .carousel__icon {

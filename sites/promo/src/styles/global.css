@@ -1,15 +1,15 @@
-/* Inter (SIL Open Font License 1.1, see public/fonts/inter/OFL.txt) */
+/* Roboto (SIL Open Font License 1.1, see public/fonts/roboto/OFL.txt) */
 @font-face {
-  font-family: 'Inter';
-  src: url('/fonts/inter/Inter-variable-400.ttf') format('truetype');
+  font-family: 'Roboto';
+  src: url('/fonts/roboto/Roboto-Variable.ttf') format('truetype');
   font-style: normal;
   font-weight: 100 900;
   font-display: swap;
 }
 
 @font-face {
-  font-family: 'Inter';
-  src: url('/fonts/inter/Inter-variable-400-italic.ttf') format('truetype');
+  font-family: 'Roboto';
+  src: url('/fonts/roboto/Roboto-Italic-Variable.ttf') format('truetype');
   font-style: italic;
   font-weight: 100 900;
   font-display: swap;
@@ -42,7 +42,7 @@
 }
 
 html {
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  font-family: 'Roboto', system-ui, -apple-system, sans-serif;
   scroll-behavior: smooth;
 }
 
