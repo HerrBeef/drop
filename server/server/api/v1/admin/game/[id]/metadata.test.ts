@@ -103,11 +103,19 @@ describe("POST /api/v1/admin/game/[id]/metadata", () => {
     const pull = vi.fn();
     mocks.handleFileUpload.mockResolvedValue([
       ["icon1"],
-      { name: "New Name", edition: "Game of the Year", description: "New Desc" },
+      {
+        name: "New Name",
+        edition: "Game of the Year",
+        description: "New Desc",
+      },
       pull,
       vi.fn(),
     ]);
-    const updated = { id: "g1", mName: "New Name", mEdition: "Game of the Year" };
+    const updated = {
+      id: "g1",
+      mName: "New Name",
+      mEdition: "Game of the Year",
+    };
     mocks.gameUpdateManyAndReturn.mockResolvedValue([updated]);
 
     const result = await handler(
