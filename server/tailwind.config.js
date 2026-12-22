@@ -12,7 +12,7 @@ export default {
     extend: {
       fontFamily: {
         sans: ["Inter"],
-        display: ["Motiva Sans"],
+        display: ["Fira Sans", "Inter", "sans-serif"],
       },
       colors: {
         zinc: {

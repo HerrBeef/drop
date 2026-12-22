@@ -23,7 +23,6 @@
     "markdown-it": "^14.3.3",
     "micromark": "^4.0.1",
     "nuxt": "^4.6.4",
-    "scss": "^0.2.4",
     "vue-router": "latest",
     "vuedraggable": "^4.1.0"
   },

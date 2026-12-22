@@ -36,4 +36,4 @@ Translation files are located in the [server/i18n/locales](server/i18n/locales) 
 
 ## Credits
 
-Headwater is built on the shoulders of the original [Drop](https://github.com/Drop-OSS/drop) project. See [CREDITS.md](CREDITS.md) for detailed attribution and license information.
+Headwater is built on the shoulders of the original [Drop](https://github.com/Drop-OSS/drop) project. See [CREDITS.md](CREDITS.md) for detailed attribution and license information, and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for bundled third-party components (fonts, emoji graphics, copyleft dependencies) and their license texts.
