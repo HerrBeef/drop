@@ -18,13 +18,16 @@ of every dependency is reproducible from the lockfiles.
 - Replaces the previously bundled commercial "Motiva Sans" font, which was
   removed together with the likewise commercial "Helvetica" font files.
 
-### Inter — SIL Open Font License 1.1
+### Roboto — SIL Open Font License 1.1
 
-- Bundled at: `server/public/fonts/inter/`, `desktop/main/public/fonts/inter/`,
-  `sites/promo/public/fonts/inter/`
-- Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter)
-- License: SIL Open Font License 1.1 — full text in `public/fonts/inter/OFL.txt`
-- Source: https://github.com/rsms/inter
+- Bundled at: `server/public/fonts/roboto/`, `desktop/main/public/fonts/roboto/`,
+  `sites/promo/public/fonts/roboto/`
+- Copyright 2011 The Roboto Project Authors
+  (https://github.com/googlefonts/roboto-classic)
+- License: SIL Open Font License 1.1 — full text in `public/fonts/roboto/OFL.txt`
+- Source: https://github.com/googlefonts/roboto-classic (files via
+  https://github.com/google/fonts)
+- Replaces the previously bundled "Inter" font (also SIL OFL 1.1).
 
 ## Emoji graphics — CC-BY-4.0 (attribution required)
 

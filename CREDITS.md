@@ -36,9 +36,9 @@ respective licenses:
 - **Fira Sans** font — Google Inc., SIL Open Font License 1.1
   (`server/public/fonts/fira/`, `desktop/main/public/fonts/fira/`,
   license text in `OFL.txt` next to the font files)
-- **Inter** font — Copyright 2016 The Inter Project Authors, SIL Open Font
-  License 1.1 (`server/public/fonts/inter/`, `desktop/main/public/fonts/inter/`,
-  `sites/promo/public/fonts/inter/`, license text in `OFL.txt`)
+- **Roboto** font — Copyright 2011 The Roboto Project Authors, SIL Open Font
+  License 1.1 (`server/public/fonts/roboto/`, `desktop/main/public/fonts/roboto/`,
+  `sites/promo/public/fonts/roboto/`, license text in `OFL.txt`)
 - **Twemoji** emoji graphics — originally copyright 2014–2021 Twitter, Inc.,
   fork maintained by Jason Sofonia & Justine De Caires
   (https://github.com/discord/twemoji); code MIT, graphics CC-BY-4.0

@@ -16,8 +16,8 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ["Inter"],
-        display: ["Fira Sans", "Inter", "sans-serif"],
+        sans: ["Roboto"],
+        display: ["Fira Sans", "Roboto", "sans-serif"],
       },
     },
   },
