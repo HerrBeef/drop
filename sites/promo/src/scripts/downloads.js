@@ -1,4 +1,4 @@
-const releaseRepos = ['Headwater-OSS/drop', 'Headwater-OSS/drop-app'];
+const releaseRepos = ['HerrBeef/drop'];
 
 const platforms = {
   Windows: {
@@ -81,7 +81,7 @@ function showError(content) {
   content.innerHTML = `
     <p class="error-message">
       Couldn't load the releases from GitHub.
-      <a href="https://github.com/Headwater-OSS/drop/releases/latest">Open the GitHub releases page &rarr;</a>
+      <a href="https://github.com/HerrBeef/drop/releases/latest">Open the GitHub releases page &rarr;</a>
     </p>
   `;
 }
