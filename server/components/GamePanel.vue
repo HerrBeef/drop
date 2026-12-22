@@ -34,7 +34,9 @@
         class="text-zinc-100 text-sm font-bold font-display"
       >
         {{
-          game ? game.mName : $t("settings.admin.store.headwaterGameNamePlaceholder")
+          game
+            ? game.mName
+            : $t("settings.admin.store.headwaterGameNamePlaceholder")
         }}
       </h1>
       <p
