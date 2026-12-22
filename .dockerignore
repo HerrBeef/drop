@@ -7,3 +7,20 @@
 
 /.pnpm-store
 **/target
+
+# local secrets and runtime data must never enter the build context
+**/.env
+**/.env.*
+!**/.env.example
+**/.data
+**/.library
+
+# host-side build outputs (the image build produces its own)
+**/.output
+**/.nuxt
+
+# editor git integration (auto-fetch / status polls) rewrites these
+# constantly, which would invalidate the COPY cache on every build.
+# `git rev-parse` at build time only needs HEAD and refs.
+.git/FETCH_HEAD
+.git/index
