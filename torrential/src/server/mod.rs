@@ -174,7 +174,15 @@ Spins up the TCP listener, and waits for the first client to connect
 Also starts the recieve subroutine
 */
 pub async fn create_drop_server() -> Result<Arc<DropServer>, anyhow::Error> {
-    let server = TcpListener::bind("127.0.0.1:33148").await?;
+    let host = std::env::var("TORRENTIAL_RPC_HOST").unwrap_or_else(|_| "127.0.0.1".to_string());
+    let port = match std::env::var("TORRENTIAL_RPC_PORT") {
+        Ok(p) => p
+            .parse::<u16>()
+            .map_err(|_| anyhow!("invalid TORRENTIAL_RPC_PORT: {p}"))?,
+        Err(_) => 33148,
+    };
+    info!("binding drop server socket on {host}:{port}");
+    let server = TcpListener::bind((host.as_str(), port)).await?;
 
     let (drop_stream, _) = server.accept().await?;
 
