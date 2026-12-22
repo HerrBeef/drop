@@ -1,8 +1,11 @@
 import { defineConfig } from 'vite';
 import { resolve } from 'path';
 
+const rawBase = process.env.PAGES_BASE_PATH || '/';
+const base = rawBase === '/' ? '/' : `/${rawBase.replace(/^\/+|\/+$/g, '')}/`;
+
 export default defineConfig({
-  base: process.env.PAGES_BASE_PATH || '/',
+  base,
   build: {
     target: 'es2022',
     rollupOptions: {

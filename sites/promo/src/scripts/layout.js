@@ -63,7 +63,7 @@ export function renderFooter() {
           <div>
             <h3>Documentation</h3>
             <ul>
-              <li><a href="/docs">Self-hosters</a></li>
+              <li><a href="${base}docs">Self-hosters</a></li>
               <li><a href="https://github.com/HerrBeef/drop">Developers</a></li>
             </ul>
           </div>

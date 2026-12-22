@@ -46,24 +46,13 @@ jobs:
           node-version: "22"
           cache: "pnpm"
 
-      # Only install the promo site (radiant) and docs site (docs-next) and their
-      # dependencies so the public website deploy stays decoupled from the
+      # Only install the promo site (headwater-site) and docs site (docs-next) and
+      # their dependencies so the public website deploy stays decoupled from the
       # server/desktop build pipelines.
       - name: Install dependencies
-        run: pnpm install --filter radiant... --filter docs-next...
+        run: pnpm install --filter headwater-site... --filter docs-next...
 
-      - name: Restore cache
-        uses: actions/cache@v6
-        with:
-          path: |
-            sites/promo/.next/cache
-          # Generate a new cache whenever packages or source files change.
-          key: ${{ runner.os }}-nextjs-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('sites/promo/**.[jt]s', 'sites/promo/**.[jt]sx') }}
-          # If source files changed but packages didn't, rebuild from a prior cache.
-          restore-keys: |
-            ${{ runner.os }}-nextjs-${{ hashFiles('pnpm-lock.yaml') }}-
-
-      - name: Build promo site with Next.js
+      - name: Build promo site with Vite
         working-directory: sites/promo
         run: pnpm run build
         env:
@@ -77,15 +66,15 @@ jobs:
       # so both ship from a single GitHub Pages deployment at /drop/docs.
       - name: Assemble docs into /docs
         run: |
-          rm -rf sites/promo/out/docs
-          mkdir -p sites/promo/out/docs
-          cp -r sites/docs/dist/. sites/promo/out/docs/
+          rm -rf sites/promo/dist/docs
+          mkdir -p sites/promo/dist/docs
+          cp -r sites/docs/dist/. sites/promo/dist/docs/
 
       - name: Upload site artifact
         uses: actions/upload-artifact@v7
         with:
           name: site-out
-          path: sites/promo/out
+          path: sites/promo/dist
           retention-days: 1
 
   deploy:
