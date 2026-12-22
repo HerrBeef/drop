@@ -297,7 +297,6 @@
     "revokeClient": "Failed to revoke client",
     "revokeClientFull": "Failed to revoke client {0}",
     "signIn": "Sign in {arrow}",
-    "support": "Support Discord",
     "unknown": "An unknown error occurred",
     "upload": {
       "description": "Headwater couldn't upload the file: {0}",

@@ -233,7 +233,6 @@
     "revokeClient": "Client konnte nicht widerrufen werden",
     "revokeClientFull": "Client konnte nicht widerrufen werden {0}",
     "signIn": "Anmelden {arrow}",
-    "support": "Support Discord",
     "unknown": "Ein unbekannter Fehler ist aufgetreten",
     "upload": {
       "description": "Headwater konnte die Datei nicht hochladen: {0}",

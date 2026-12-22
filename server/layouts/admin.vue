@@ -54,7 +54,7 @@
                 class="flex grow flex-col gap-y-5 overflow-y-auto bg-zinc-950 px-4 pb-4"
               >
                 <div class="inline-flex items-center py-4 px-4">
-                  <DropWordmark class="h-full w-auto" alt="Drop`" />
+                  <HeadwaterWordmark class="h-full w-auto" />
                 </div>
                 <nav>
                   <ul

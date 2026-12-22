@@ -55,7 +55,7 @@
             </li>
             <li class="w-40 flex flex-col items-center">
               <div class="flex w-25 mt-2 mb-2 h-full">
-                <DropLogo @click="() => updateFormLogo(null)" />
+                <HeadwaterLogo @click="() => updateFormLogo(null)" />
               </div>
               <label class="flex flex-col text-zinc-100 text-sm items-center">
                 <div class="flex items-center">

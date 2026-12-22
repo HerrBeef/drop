@@ -145,7 +145,7 @@
 import type { WorkingLibrarySource } from "~/server/api/v1/admin/library/sources/index.get";
 import type { LibraryBackend } from "~/prisma/client/enums";
 import { BackwardIcon, CheckIcon, XMarkIcon } from "@heroicons/vue/24/outline";
-import { DropLogo } from "#components";
+import { HeadwaterLogo } from "#components";
 import { getBarColor } from "~/utils/colors";
 import { getPercentage } from "~/utils/utils";
 
@@ -176,7 +176,7 @@ const optionsMetadata: {
     description: t("library.admin.sources.fsDesc"),
     docsLink:
       "https://github.com/HerrBeef/drop/blob/develop/sites/docs/src/content/docs/reference/library-sources.mdx",
-    icon: DropLogo,
+    icon: HeadwaterLogo,
   },
   FlatFilesystem: {
     title: t("library.admin.sources.fsFlatTitle"),

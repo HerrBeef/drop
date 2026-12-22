@@ -8,7 +8,7 @@ model ApplicationSettings {
     saveSlotHistoryLimit Int   @default(3)
 
     showGamePanelTextDecoration Boolean @default(true)
-    serverName String @default("Drop")
+    serverName String @default("Headwater")
     mLogoObjectId String?
 
     ps3netsrvEnabled     Boolean @default(false)

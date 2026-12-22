@@ -40,7 +40,7 @@ describe("GET /api/v1 (root)", () => {
     const result = await handler(makeEvent({}));
 
     expect(result).toEqual({
-      appName: "Drop",
+      appName: "Headwater",
       version: "0.4.0",
       gitRef: "#abc123",
       external: "https://example.com",

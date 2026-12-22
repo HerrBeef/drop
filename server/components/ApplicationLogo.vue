@@ -1,6 +1,6 @@
 <template>
   <template v-if="!mLogoObjectId">
-    <DropLogo />
+    <HeadwaterLogo />
   </template>
   <template v-else>
     <img :src="useObject(mLogoObjectId)" :alt="`${serverName} logo`" />
