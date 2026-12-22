@@ -38,9 +38,7 @@ class ApplicationConfiguration {
   }
 
   private async doInit(): Promise<void> {
-    const applicationSettingsCount = await prisma.applicationSettings.count(
-      {},
-    );
+    const applicationSettingsCount = await prisma.applicationSettings.count({});
     if (applicationSettingsCount > 0) {
       await this.pullConfiguration();
     } else {
