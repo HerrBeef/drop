@@ -243,7 +243,6 @@
   "footer": {
     "about": "O",
     "aboutDrop": "O Headwater",
-    "comparison": "Porównanie",
     "docs": {
       "client": "Dokumentacja Klienta",
       "server": "Dokumentacja Serwera"
@@ -523,9 +522,9 @@
     "admin": {
       "description": "Skonfiguruj ustawienia Headwater",
       "store": {
-        "dropGameAltPlaceholder": "Przykładowa ikonka Gry",
-        "dropGameDescriptionPlaceholder": "To przykładowa gra. Będzie zastąpiona kiedy zaimportujesz grę.",
-        "dropGameNamePlaceholder": "Przykładowa Gra",
+        "headwaterGameAltPlaceholder": "Przykładowa ikonka Gry",
+        "headwaterGameDescriptionPlaceholder": "To przykładowa gra. Będzie zastąpiona kiedy zaimportujesz grę.",
+        "headwaterGameNamePlaceholder": "Przykładowa Gra",
         "showGamePanelTextDecoration": "Pokaż tytuł i opis na kafelkach gry (domyślnie: włączone)",
         "title": "Sklep"
       },

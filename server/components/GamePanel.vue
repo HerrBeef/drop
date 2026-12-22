@@ -34,7 +34,7 @@
         class="text-zinc-100 text-sm font-bold font-display"
       >
         {{
-          game ? game.mName : $t("settings.admin.store.dropGameNamePlaceholder")
+          game ? game.mName : $t("settings.admin.store.headwaterGameNamePlaceholder")
         }}
       </h1>
       <p
@@ -46,7 +46,7 @@
         {{
           game
             ? game.mShortDescription
-            : $t("settings.admin.store.dropGameDescriptionPlaceholder")
+            : $t("settings.admin.store.headwaterGameDescriptionPlaceholder")
         }}
       </p>
     </div>
@@ -85,7 +85,7 @@ const {
 
 const imageProps = {
   src: "",
-  alt: t("settings.admin.store.dropGameAltPlaceholder"),
+  alt: t("settings.admin.store.headwaterGameAltPlaceholder"),
 };
 
 if (game) {

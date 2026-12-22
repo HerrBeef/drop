@@ -253,7 +253,6 @@
     "about": "À propos",
     "aboutDrop": "À propos de Headwater",
     "api": "Documentation de l'API",
-    "comparison": "Comparaison",
     "docs": {
       "client": "Documentation du client",
       "server": "Documentation du serveur"
@@ -547,9 +546,9 @@
     "admin": {
       "description": "Configurer les paramètres de Headwater",
       "store": {
-        "dropGameAltPlaceholder": "Exemple d'icône de Jeu",
-        "dropGameDescriptionPlaceholder": "Ceci est un jeu exemple. Il sera remplacé si vous importez un jeu.",
-        "dropGameNamePlaceholder": "Jeu Exemple",
+        "headwaterGameAltPlaceholder": "Exemple d'icône de Jeu",
+        "headwaterGameDescriptionPlaceholder": "Ceci est un jeu exemple. Il sera remplacé si vous importez un jeu.",
+        "headwaterGameNamePlaceholder": "Jeu Exemple",
         "showGamePanelTextDecoration": "Afficher le titre et la description sur les tuiles de jeu (par défaut : activé)",
         "title": "Store"
       },

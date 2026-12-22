@@ -161,8 +161,7 @@ const navigation = computed(() => ({
     },
   ],
   about: [
-    { name: t("footer.aboutDrop"), href: "https://github.com/HerrBeef/drop" },
-    { name: t("footer.comparison"), href: "https://github.com/HerrBeef/drop" },
+    { name: t("footer.aboutDrop"), href: "https://herrbeef.github.io/drop/" },
   ],
   social: [
     {
