@@ -28,6 +28,7 @@ export class ManualMetadataProvider implements MetadataProvider {
     return {
       id: crypto.randomUUID(),
       name,
+      edition: undefined,
       shortDescription: "Default description.",
       description: "# Default description.",
       released: new Date(),

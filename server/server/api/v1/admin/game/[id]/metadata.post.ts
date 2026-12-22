@@ -29,12 +29,17 @@ export default defineEventHandler(async (h3) => {
 
   // handleFileUpload reads the rest of the options for us.
   const name = options.name;
+  const edition = options.edition;
   const description = options.description;
 
   const updateModel: Prisma.GameUpdateInput = {
     mName: name,
     mShortDescription: description,
   };
+
+  if (edition !== undefined) {
+    updateModel.mEdition = edition || null;
+  }
 
   // handle if user uploaded new icon
   if (id) {

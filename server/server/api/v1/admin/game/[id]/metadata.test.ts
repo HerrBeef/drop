@@ -99,6 +99,61 @@ describe("POST /api/v1/admin/game/[id]/metadata", () => {
     );
   });
 
+  it("updates edition when provided", async () => {
+    const pull = vi.fn();
+    mocks.handleFileUpload.mockResolvedValue([
+      ["icon1"],
+      {
+        name: "New Name",
+        edition: "Game of the Year",
+        description: "New Desc",
+      },
+      pull,
+      vi.fn(),
+    ]);
+    const updated = {
+      id: "g1",
+      mName: "New Name",
+      mEdition: "Game of the Year",
+    };
+    mocks.gameUpdateManyAndReturn.mockResolvedValue([updated]);
+
+    const result = await handler(
+      makeEvent({ params: { id: "g1" }, body: multipartBody }),
+    );
+
+    expect(result).toEqual(updated);
+    expect(mocks.gameUpdateManyAndReturn).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: "g1" },
+        data: {
+          mName: "New Name",
+          mEdition: "Game of the Year",
+          mShortDescription: "New Desc",
+          mIconObjectId: "icon1",
+        },
+      }),
+    );
+  });
+
+  it("clears edition when empty string is provided", async () => {
+    mocks.handleFileUpload.mockResolvedValue([
+      [],
+      { name: "New Name", edition: "", description: undefined },
+      vi.fn(),
+      vi.fn(),
+    ]);
+    mocks.gameUpdateManyAndReturn.mockResolvedValue([{ id: "g1" }]);
+
+    await handler(makeEvent({ params: { id: "g1" }, body: multipartBody }));
+
+    expect(mocks.gameUpdateManyAndReturn).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: { mName: "New Name", mEdition: null },
+      }),
+    );
+  });
+
   it("rejects with 404 when the game does not exist", async () => {
     mocks.handleFileUpload.mockResolvedValue([
       [],
