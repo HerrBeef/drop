@@ -1,8 +1,9 @@
 # syntax=docker/dockerfile:1
 
-# Pinned to bookworm so the glibc here matches the torrential build stage
-# and the libarchive runtime package is named `libarchive13` (trixie renames it to libarchive13t64).
-FROM node:lts-bookworm-slim AS base
+# Pinned to trixie so the glibc here matches the torrential build stage
+# (a bookworm build would not run on trixie and vice versa). The libarchive
+# runtime package is named `libarchive13t64` on trixie (bookworm: libarchive13).
+FROM node:lts-trixie-slim AS base
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
 WORKDIR /app
@@ -19,8 +20,8 @@ FROM base AS deps
 RUN pnpm install --frozen-lockfile --ignore-scripts
 
 ### BUILD TORRENTIAL
-# Bookworm-pinned to match the runtime image's glibc (a trixie build would not run on bookworm).
-FROM rustlang/rust:nightly-bookworm-slim AS torrential-build
+# Trixie-pinned to match the runtime image's glibc (a bookworm build would not run on trixie).
+FROM rustlang/rust:nightly-trixie-slim AS torrential-build
 ## libarchive-dev + pkg-config let libarchive3-sys link libarchive dynamically (glibc).
 ## protobuf-compiler is kept for parity (torrential's build.rs uses a vendored protoc).
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -70,13 +71,13 @@ RUN rm -rf /app/torrential
 
 # RUN --mount=type=cache,target=/root/.yarn YARN_CACHE_FOLDER=/root/.yarn yarn add --network-timeout 1000000 --no-lockfile --ignore-scripts prisma@6.11.1
 ## runtime deps:
-##  - libarchive13: torrential now links libarchive dynamically (glibc build)
+##  - libarchive13t64: torrential now links libarchive dynamically (glibc build)
 ##  - p7zip-full: provides the 7z CLI
 ##  - nginx: front-end proxy
 ##  - openssl + ca-certificates: required by Prisma's query engine on Debian
 ## pnpm itself is provided by npm (enabled in the base stage)
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    libarchive13 \
+    libarchive13t64 \
     p7zip-full \
     nginx \
     openssl \
