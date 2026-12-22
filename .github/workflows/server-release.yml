@@ -9,7 +9,7 @@ on:
     - cron: "0 2 * * *" # run at 2 AM UTC
 
 env:
-  REGISTRY_IMAGE: ghcr.io/drop-oss/drop
+  REGISTRY_IMAGE: ghcr.io/herrbeef/drop
 
 jobs:
   build:
@@ -22,6 +22,8 @@ jobs:
     permissions:
       packages: write
       contents: read
+    outputs:
+      today: ${{ steps.get_final_ver.outputs.today }}
     steps:
       - name: Check out the repo
         uses: actions/checkout@v7
@@ -130,10 +132,10 @@ jobs:
         uses: docker/metadata-action@v6
         with:
           images: |
-            ghcr.io/drop-OSS/drop
+            ghcr.io/herrbeef/drop
           tags: |
             type=schedule,pattern=nightly
-            type=schedule,pattern=nightly.${{ steps.get_final_ver.outputs.today }}
+            type=schedule,pattern=nightly.${{ needs.build.outputs.today }}
             type=semver,pattern=v{{version}}
             type=semver,pattern=v{{major}}.{{minor}}
             type=semver,pattern=v{{major}}
