@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="About Headwater - what we do, what we believe, and what we aim to achieve." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <title>About - Headwater</title>
+  </head>
+  <body>
+    <div id="site-header"></div>
+
+    <main>
+      <div class="container">
+        <div class="page-header">
+          <h1>Your games. Your server.</h1>
+          <p class="lead">
+            We're building an open-source, self-hosted game library manager,
+            enabling anyone to have full control over their gaming.
+          </p>
+        </div>
+
+        <section class="section" style="padding-top: 0;">
+          <div class="about-grid">
+            <div class="prose">
+              <h2>Our mission</h2>
+              <p>
+                We aim to build a seamless experience for managing DRM-free games
+                on your own hardware. Modern game platforms provide convenient
+                features like automatic updates, cloud saves, social features, and
+                useful overlays. We aim to bring these comforts to <em>any</em> game
+                in your library, without requiring a third-party platform.
+              </p>
+              <p>
+                Headwater is built for people who own their games and want to manage
+                them on their own terms. Your library, your data, your rules.
+              </p>
+            </div>
+            <div>
+              <span class="eyebrow">The Numbers</span>
+              <dl class="stats-grid">
+                <div class="stat">
+                  <dt>Lines of code</dt>
+                  <dd>75k</dd>
+                </div>
+                <div class="stat">
+                  <dt>Individual open-source projects</dt>
+                  <dd>&gt;5</dd>
+                </div>
+                <div class="stat">
+                  <dt>Docker pulls</dt>
+                  <dd>210k</dd>
+                </div>
+                <div class="stat">
+                  <dt>Contributors</dt>
+                  <dd>&gt;15</dd>
+                </div>
+              </dl>
+            </div>
+          </div>
+        </section>
+
+        <section class="section">
+          <span class="eyebrow">Meet the developers</span>
+          <h2>Who's behind Headwater?</h2>
+          <p class="lead" style="margin-top: 1rem;">
+            Headwater was started by privacy and FOSS advocates who know a little code.
+          </p>
+          <div style="margin-top: 3rem;">
+            <div class="prose">
+              <p>
+                Headwater was started, mostly on a whim, in response to frustrations
+                with the controlled nature of DRM games, and the missing comforts of
+                DRM-free games. Since then, we've put together a small circle
+                of dedicated maintainers and contributors to develop Headwater and all
+                its amazing features.
+              </p>
+              <p>
+                If you know a little code, you can help out! We heavily encourage
+                contributions, especially if you're passionate about the
+                project and enjoy writing code. We use a variety of stacks across
+                the various projects we maintain, but we predominantly use Vue,
+                Rust, and Typescript.
+              </p>
+              <div style="margin-top: 1.5rem;">
+                <a
+                  href="https://github.com/HerrBeef/drop/blob/develop/CONTRIBUTING.md"
+                  target="_blank"
+                  rel="noopener"
+                  class="btn btn-outline"
+                >
+                  Contribute &rarr;
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <h3 id="team" style="margin-top: 4rem; font-size: 1.25rem;">The team</h3>
+          <hr style="border: none; border-top: 1px solid var(--border); margin: 1.5rem 0;" />
+          <ul class="team-grid" id="team-list">
+            <li class="text-muted text-sm">Loading team&hellip;</li>
+          </ul>
+        </section>
+
+        <section class="section">
+          <span class="eyebrow">FAQs</span>
+          <h2>Your questions answered.</h2>
+          <dl class="faq-list">
+            <div class="faq-item">
+              <dt>Is Headwater a game store?</dt>
+              <dd>
+                No. Headwater is a library manager for games you already own. We
+                will never offer a marketplace for developers to sell games.
+                Headwater helps you organise, launch, and manage DRM-free games
+                you purchased from stores like GOG or itch.io.
+              </dd>
+            </div>
+            <div class="faq-item">
+              <dt>Will Headwater ever cost money or require a subscription?</dt>
+              <dd>
+                We believe in <strong>paying for services, not code</strong>. All
+                our projects are and always will be open source (AGPLv3), and we
+                endeavour to allow users to self-host as much of it as possible.
+                Where that is not possible, we may launch a subscription service -
+                likely as a feature for multiplayer, to play between self-hosted
+                Headwater instances. Naturally, this service will also be available to
+                self-host.
+              </dd>
+            </div>
+            <div class="faq-item">
+              <dt>Is Headwater legal?</dt>
+              <dd>
+                Yes. Officially, Headwater is <strong>only</strong> for DRM-free games,
+                like the ones you purchase from GOG or download from itch.io,
+                <strong>and</strong> that you have a license to use. We
+                cannot control how you use the software, and do not condone
+                piracy.
+              </dd>
+            </div>
+            <div class="faq-item">
+              <dt>How can I support Headwater or get involved?</dt>
+              <dd>
+                Thank you for helping us out! If you're looking to contribute
+                code, check out our
+                <a href="https://github.com/HerrBeef/drop/blob/develop/CONTRIBUTING.md" target="_blank" rel="noopener" style="color: var(--accent);">
+                  developer contributing guide
+                </a>.
+              </dd>
+            </div>
+          </dl>
+        </section>
+      </div>
+    </main>
+
+    <div id="site-footer"></div>
+
+    <script type="module">
+      import { initLayout } from '/src/scripts/layout.js';
+      import '/src/scripts/team.js';
+      initLayout();
+    </script>
+  </body>
+</html>
