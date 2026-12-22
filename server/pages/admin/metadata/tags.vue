@@ -48,7 +48,9 @@ definePageMeta({
 const createModalOpen = ref(false);
 
 const tags = ref(
-  await $headwaterFetch<Array<SerializeObject<GameTagModel>>>("/api/v1/admin/tags"),
+  await $headwaterFetch<Array<SerializeObject<GameTagModel>>>(
+    "/api/v1/admin/tags",
+  ),
 );
 
 function sort() {

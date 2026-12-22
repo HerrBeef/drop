@@ -105,6 +105,25 @@
             </i18n-t>
           </NuxtLink>
         </div>
+
+        <!-- Third-party attribution (Twemoji graphics CC-BY-4.0, fonts SIL OFL 1.1) -->
+        <div class="flex items-center justify-center xl:col-span-3 mt-2">
+          <p class="text-xs text-zinc-700">
+            Emoji graphics by
+            <NuxtLink
+              to="https://github.com/discord/twemoji"
+              target="_blank"
+              class="hover:text-zinc-400"
+              >Twemoji</NuxtLink
+            >
+            (<NuxtLink
+              to="https://creativecommons.org/licenses/by/4.0/"
+              target="_blank"
+              class="hover:text-zinc-400"
+              >CC-BY 4.0</NuxtLink
+            >) · Fonts: Inter &amp; Fira Sans (SIL OFL 1.1)
+          </p>
+        </div>
       </div>
     </div>
   </footer>

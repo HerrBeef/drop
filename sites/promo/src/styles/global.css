@@ -1,3 +1,20 @@
+/* Inter (SIL Open Font License 1.1, see public/fonts/inter/OFL.txt) */
+@font-face {
+  font-family: 'Inter';
+  src: url('/fonts/inter/Inter-variable-400.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Inter';
+  src: url('/fonts/inter/Inter-variable-400-italic.ttf') format('truetype');
+  font-style: italic;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
 :root {
   --bg: #09090b;
   --bg-subtle: #18181b;

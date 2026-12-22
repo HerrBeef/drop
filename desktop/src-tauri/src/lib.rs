@@ -75,14 +75,12 @@ use settings::*;
 use crate::scheduler::scheduler_task;
 
 async fn setup(handle: AppHandle) -> AppState {
-    let log_level =
-        LevelFilter::from_str(&env::var("RUST_LOG").unwrap_or(String::from("Info")))
-            .expect("Invalid log level");
+    let log_level = LevelFilter::from_str(&env::var("RUST_LOG").unwrap_or(String::from("Info")))
+        .expect("Invalid log level");
 
     let colors = fern::colors::ColoredLevelConfig::new();
-    let time_format = time::macros::format_description!(
-        "[year]-[month]-[day] [hour]:[minute]:[second]"
-    );
+    let time_format =
+        time::macros::format_description!("[year]-[month]-[day] [hour]:[minute]:[second]");
 
     fern::Dispatch::new()
         .format(move |out, message, record| {

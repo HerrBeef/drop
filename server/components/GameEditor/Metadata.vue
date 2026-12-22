@@ -841,15 +841,18 @@ function insertImageAtCursor(id: string) {
 async function updateBannerImage(id: string) {
   try {
     if (game.value.mBannerObjectId == id) return;
-    const { mBannerObjectId } = await $headwaterFetch(`/api/v1/admin/game/:id`, {
-      method: "PATCH",
-      params: {
-        id: game.value.id,
+    const { mBannerObjectId } = await $headwaterFetch(
+      `/api/v1/admin/game/:id`,
+      {
+        method: "PATCH",
+        params: {
+          id: game.value.id,
+        },
+        body: {
+          mBannerObjectId: id,
+        } satisfies PatchGameBody,
       },
-      body: {
-        mBannerObjectId: id,
-      } satisfies PatchGameBody,
-    });
+    );
     game.value.mBannerObjectId = mBannerObjectId;
   } catch (e) {
     createModal(

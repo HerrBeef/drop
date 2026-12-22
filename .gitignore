@@ -2,3 +2,8 @@ dist/
 node_modules/
 .pnpm-store/
 .flatpak-builder
+# Promo site build artifacts (legacy Next.js export and content collections)
+sites/promo/.next/
+sites/promo/out/
+sites/promo/.content-collections/
+sites/promo/next-env.d.ts

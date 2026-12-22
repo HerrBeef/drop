@@ -33,8 +33,21 @@ respective licenses:
   (`libraries/native_model/`)
 - **libarchive** (Rust bindings) — Copyright (c) 2015 Jamie Winsor, MIT License
   (`libraries/libarchive/`)
+- **Fira Sans** font — Google Inc., SIL Open Font License 1.1
+  (`server/public/fonts/fira/`, `desktop/main/public/fonts/fira/`,
+  license text in `OFL.txt` next to the font files)
+- **Inter** font — Copyright 2016 The Inter Project Authors, SIL Open Font
+  License 1.1 (`server/public/fonts/inter/`, `desktop/main/public/fonts/inter/`,
+  `sites/promo/public/fonts/inter/`, license text in `OFL.txt`)
+- **Twemoji** emoji graphics — originally copyright 2014–2021 Twitter, Inc.,
+  fork maintained by Jason Sofonia & Justine De Caires
+  (https://github.com/discord/twemoji); code MIT, graphics CC-BY-4.0
+  (attribution also shown in the application footer)
 
 All third-party license notices are preserved in their respective directories.
+See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for the complete list of
+bundled components with attribution requirements (fonts, Twemoji graphics,
+MPL-2.0 dependencies) and the included license texts in `licenses/`.
 
 ---
 

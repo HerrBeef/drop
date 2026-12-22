@@ -276,15 +276,21 @@ const { token = undefined } = defineProps<{ token?: string }>();
 const headers = token ? { Authorization: token } : undefined;
 
 const sources = ref(
-  await $headwaterFetch<WorkingLibrarySource[]>("/api/v1/admin/library/sources", {
-    headers,
-  }),
+  await $headwaterFetch<WorkingLibrarySource[]>(
+    "/api/v1/admin/library/sources",
+    {
+      headers,
+    },
+  ),
 );
 
 const groups = ref(
-  await $headwaterFetch<{ id: string; name: string }[]>("/api/v1/admin/groups", {
-    headers,
-  }),
+  await $headwaterFetch<{ id: string; name: string }[]>(
+    "/api/v1/admin/groups",
+    {
+      headers,
+    },
+  ),
 );
 
 const editIndex = ref<undefined | number>(undefined);
