@@ -92,7 +92,6 @@ All components have CI workflows that run on PRs:
 | `server-ci.yml` | Server | Typecheck, Lint, Test |
 | `desktop-ci.yml` | Desktop | Typecheck, Clippy, Format |
 | `cli-ci.yml` | CLI | Build, Test, Clippy, Format |
-| `droplet-ci.yml` | Droplet library | Build, Test, Clippy, Format |
 | `torrential-ci.yml` | Torrential | Build, Test |
 | `sites-ci.yml` | Docs & Promo | Build, Lint |
 
