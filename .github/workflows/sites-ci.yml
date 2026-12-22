@@ -19,7 +19,7 @@ permissions:
 jobs:
   docs:
     name: Docs (Astro)
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64]
     defaults:
       run:
         working-directory: sites/docs
@@ -44,7 +44,7 @@ jobs:
 
   promo:
     name: Promo (Next.js)
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64]
     defaults:
       run:
         working-directory: sites/promo
