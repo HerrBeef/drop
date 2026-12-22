@@ -224,7 +224,6 @@
     "revokeClient": "Nie udało się usunąć klienta",
     "revokeClientFull": "Nie udało się usunąć klienta {0}",
     "signIn": "Zaloguj się {arrow}",
-    "support": "Discord Wsparcia",
     "unknown": "Wystąpił nieznany błąd",
     "upload": {
       "description": "Headwater nie mógł przesłać pliku: {0}",

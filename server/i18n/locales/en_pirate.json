@@ -204,7 +204,6 @@
     "revokeClient": "Failed to scuttle scallywag",
     "revokeClientFull": "Failed to scuttle scallywag {0}",
     "signIn": "Sign in {arrow}, ye scurvy dog!",
-    "support": "Support Discord, arrr!",
     "unknown": "An unknown blunder occurred, savvy?",
     "upload": {
       "description": "Headwater couldn't hoist the file: {0}",

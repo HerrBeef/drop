@@ -2,10 +2,10 @@
   <footer class="bg-zinc-950" aria-labelledby="footer-heading">
     <h2 id="footer-heading" class="sr-only">{{ $t("footer.footer") }}</h2>
     <div class="mx-auto max-w-7xl px-6 py-16 sm:py-24 lg:px-8">
-      <!-- Drop Info -->
+      <!-- Headwater Info -->
       <div class="xl:grid xl:grid-cols-3 xl:gap-8">
         <div class="space-y-8">
-          <DropWordmark class="h-10" />
+          <HeadwaterWordmark class="h-10" />
           <p class="text-sm leading-6 text-zinc-300">
             {{ $t("drop.desc") }}
           </p>
@@ -92,7 +92,7 @@
 
         <div class="flex items-center justify-center xl:col-span-3 mt-8">
           <NuxtLink
-            :to="`https://github.com/Drop-OSS/drop/releases/tag/${versionInfo.version}`"
+            :to="`https://github.com/HerrBeef/drop/releases/tag/${versionInfo.version}`"
             class="text-xs text-zinc-700 hover:text-zinc-400 transition-colors duration-200 cursor-default select-none"
           >
             <i18n-t keypath="footer.version" tag="span" scope="global">
@@ -111,7 +111,7 @@
 </template>
 
 <script setup lang="ts">
-import { IconsDiscordLogo, IconsGithubLogo } from "#components";
+import { IconsGithubLogo } from "#components";
 
 const { t } = useI18n();
 
@@ -148,13 +148,8 @@ const navigation = computed(() => ({
   social: [
     {
       name: t("footer.social.github"),
-      href: "https://github.com/Drop-OSS",
+      href: "https://github.com/HerrBeef/drop",
       icon: IconsGithubLogo,
-    },
-    {
-      name: t("footer.social.discord"),
-      href: "https://discord.gg/NHx46XKJWA",
-      icon: IconsDiscordLogo,
     },
   ],
 }));
