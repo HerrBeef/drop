@@ -1,41 +1,11 @@
-const descriptionOverride = {
-  DecDuck: 'Lead Maintainer',
-  quexeky: 'Maintainer',
-};
-
-async function loadTeam() {
-  const list = document.getElementById('team-list');
-  if (!list) return;
-
-  try {
-    const cached = localStorage.getItem('team');
-    if (cached) {
-      const cachedData = JSON.parse(cached);
-      if (cachedData.created + 1000 * 60 * 60 * 24 > Date.now()) {
-        renderTeam(cachedData.team, list);
-        return;
-      }
-    }
-  } catch {}
-
-  try {
-    const contributors = await fetch(
-      'https://api.github.com/repos/HerrBeef/drop/contributors',
-    ).then((r) => r.json());
-
-    const team = contributors
-      .filter((user) => user.login !== 'weblate' && user.type === 'User')
-      .sort((a, b) => b.contributions - a.contributions);
-
-    try {
-      localStorage.setItem('team', JSON.stringify({ team, created: Date.now() }));
-    } catch {}
-
-    renderTeam(team, list);
-  } catch {
-    list.innerHTML = '<li class="text-muted text-sm">Could not load team members.</li>';
-  }
-}
+const team = [
+  {
+    login: 'HerrBeef',
+    avatar_url: 'https://github.com/HerrBeef.png',
+    contributions: 0,
+    role: 'Maintainer',
+  },
+];
 
 function renderTeam(team, list) {
   list.innerHTML = team
@@ -46,14 +16,19 @@ function renderTeam(team, list) {
           <img src="${member.avatar_url}" alt="" loading="lazy" />
           <div>
             <h3>${member.login}</h3>
-            <p>${descriptionOverride[member.login] ?? 'Contributor'}</p>
-            <p class="contributions">${member.contributions} contribution(s)</p>
+            <p>${member.role}</p>
           </div>
         </a>
       </li>
     `,
     )
     .join('');
+}
+
+function loadTeam() {
+  const list = document.getElementById('team-list');
+  if (!list) return;
+  renderTeam(team, list);
 }
 
 loadTeam();
