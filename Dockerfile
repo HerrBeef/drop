@@ -48,7 +48,7 @@ COPY . .
 COPY --from=deps /app/node_modules ./node_modules
 
 
-ARG BUILD_DROP_VERSION
+ARG BUILD_HEADWATER_VERSION
 ARG BUILD_GIT_REF
 
 ## build

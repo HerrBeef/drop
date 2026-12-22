@@ -36,7 +36,7 @@ Next, you can install drop and its dependencies:
 
 ```bash
 yay -S --noconfirm gnu-free-fonts
-yay -S --noconfirm drop-oss-app-bin
+yay -S --noconfirm headwater-app-bin
 ```
 
 Once the installation is complete, you will need to export `drop-app` to SteamOS.

@@ -1,4 +1,4 @@
-pkgbase = drop-oss-app
+pkgbase = headwater-app
 	pkgdesc = Desktop client for the Headwater project.
 	pkgver = HEADWATER_PKG_VER
 	pkgrel = HEADWATER_PKG_REL
@@ -19,4 +19,4 @@ pkgbase = drop-oss-app
 	source = git+https://github.com/HerrBeef/drop.git#tag=HEADWATER_RELEASE_TAG
 	sha256sums = SKIP
 
-pkgname = drop-oss-app
+pkgname = headwater-app

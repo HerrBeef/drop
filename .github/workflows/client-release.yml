@@ -191,11 +191,11 @@ jobs:
         with:
           name: prepared-release-packages
           path: |
-            packages/drop-oss-app/PKGBUILD
-            packages/drop-oss-app/.SRCINFO
-            packages/drop-oss-app-bin/PKGBUILD
-            packages/drop-oss-app-bin/.SRCINFO
-            packages/flatpak/org.droposs.client.json
+            packages/headwater-app/PKGBUILD
+            packages/headwater-app/.SRCINFO
+            packages/headwater-app-bin/PKGBUILD
+            packages/headwater-app-bin/.SRCINFO
+            packages/flatpak/org.headwateross.client.json
           if-no-files-found: error
           include-hidden-files: true
           retention-days: 1
@@ -235,7 +235,7 @@ jobs:
           eval "$(ssh-agent -s)"
           ssh-add "$HOME/.ssh/aur"
 
-          for package in drop-oss-app-bin drop-oss-app; do
+          for package in headwater-app-bin headwater-app; do
             package_dir="$RUNNER_TEMP/$package"
             git clone "ssh://aur@aur.archlinux.org/$package.git" "$package_dir"
             cp "packages/$package/PKGBUILD" "$package_dir/PKGBUILD"
@@ -271,7 +271,7 @@ jobs:
           path: packages
 
       - name: Build Arch package
-        working-directory: packages/drop-oss-app-bin
+        working-directory: packages/headwater-app-bin
         run: |
           set -euo pipefail
 
@@ -281,7 +281,7 @@ jobs:
           runuser -u builder -- makepkg --nodeps --noconfirm
 
       - name: Upload Arch package
-        working-directory: packages/drop-oss-app-bin
+        working-directory: packages/headwater-app-bin
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_TAG: ${{ needs.prepare-release-packages.outputs.release-tag }}
@@ -334,10 +334,10 @@ jobs:
           build_dir="$RUNNER_TEMP/flatpak-build"
           bundle="$RUNNER_TEMP/Headwater.Desktop.Client_${RELEASE_VERSION}_x86_64.flatpak"
           flatpak-builder --user --force-clean --repo="$repo" \
-            "$build_dir" packages/flatpak/org.droposs.client.json
+            "$build_dir" packages/flatpak/org.headwateross.client.json
           flatpak build-bundle \
             --runtime-repo=https://flathub.org/repo/flathub.flatpakrepo \
-            "$repo" "$bundle" org.droposs.client master
+            "$repo" "$bundle" org.headwateross.client master
 
           gh release upload "$RELEASE_TAG" "$bundle" \
             --repo "$GITHUB_REPOSITORY" \

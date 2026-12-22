@@ -54,7 +54,7 @@ yay -S --noconfirm lib32-vulkan-radeon
 Then you can install drop-app:
 
 ```bash
-yay -S --noconfirm drop-oss-app-bin
+yay -S --noconfirm headwater-app-bin
 ```
 
 ```bash

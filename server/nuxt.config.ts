@@ -261,13 +261,13 @@ export default defineNuxtConfig({
 });
 
 /**
- * Gets the drop version from the environment variable or package.json
- * @returns {string} The drop version
+ * Gets the Headwater version from the environment variable or package.json
+ * @returns {string} The Headwater version
  */
 function getHeadwaterVersion(): string {
   // get headwater version from environment variable
-  if (process.env.BUILD_DROP_VERSION) {
-    return process.env.BUILD_DROP_VERSION;
+  if (process.env.BUILD_HEADWATER_VERSION) {
+    return process.env.BUILD_HEADWATER_VERSION;
   }
   // example nightly: "v0.3.0-nightly.2025.05.28"
   const defaultVersion = "v0.0.0-alpha.0";

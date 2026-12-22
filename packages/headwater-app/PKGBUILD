@@ -1,7 +1,7 @@
 # Maintainer: quexeky <aur@quexeky.dev>
 # Maintainer: DecDuck <declanahofmeyr@gmail.com>
 
-pkgname=drop-oss-app
+pkgname=headwater-app
 pkgver=HEADWATER_PKG_VER
 pkgrel=HEADWATER_PKG_REL
 pkgdesc="Desktop client for the Headwater project."
@@ -21,12 +21,12 @@ Name=Headwater Desktop App\n
 Comment=Headwater client for Linux\n
 Path=/usr/bin/\n
 Exec=headwater-app\n
-Icon=drop-oss-app\n
+Icon=headwater-app\n
 Terminal=false\n
 "
 
 prepare() {
-	echo "$_desktop" > drop-oss-app.desktop
+	echo "$_desktop" > headwater-app.desktop
 }
 
 build() {
@@ -39,10 +39,10 @@ build() {
 }
 
 package() {
-	echo -e "$_desktop" > drop-oss-app.desktop
-	install -Dm0755 -t "$pkgdir/usr/share/applications" "drop-oss-app.desktop"
+	echo -e "$_desktop" > headwater-app.desktop
+	install -Dm0755 -t "$pkgdir/usr/share/applications" "headwater-app.desktop"
 	cd drop/desktop
-	cp src-tauri/icons/icon.png ./drop-oss-app.png
-	install -Dm0755 -t "$pkgdir/usr/share/pixmaps" "./drop-oss-app.png"
+	cp src-tauri/icons/icon.png ./headwater-app.png
+	install -Dm0755 -t "$pkgdir/usr/share/pixmaps" "./headwater-app.png"
 	install -Dm0755 -t "$pkgdir/usr/bin" "src-tauri/target/release/headwater-app"
 }
