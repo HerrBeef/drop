@@ -21,7 +21,7 @@ permissions:
 jobs:
   typecheck:
     name: Typecheck (Nuxt)
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64]
     defaults:
       run:
         working-directory: desktop/main
@@ -50,7 +50,7 @@ jobs:
 
   check:
     name: Check (Tauri/Rust)
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64]
     defaults:
       run:
         working-directory: desktop/src-tauri
