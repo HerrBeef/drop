@@ -348,11 +348,7 @@ impl GameDownloadAgent {
                     ProgressHandle::new(self.disk_progress.get(index), self.disk_progress.clone());
                 index += 1;
 
-                let chunk_length: usize = chunk_data
-                    .files
-                    .iter()
-                    .map(|v| v.length as usize)
-                    .sum();
+                let chunk_length: usize = chunk_data.files.iter().map(|v| v.length as usize).sum();
 
                 if *local_completed_chunks.get(&chunk_id).unwrap_or(&false) {
                     download_progress_handle.skip(chunk_length);

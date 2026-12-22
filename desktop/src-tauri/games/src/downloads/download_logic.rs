@@ -119,9 +119,7 @@ pub async fn download_game_chunk(
                 .create(true)
                 .open(&path)
                 .await?;
-            file_handle
-                .seek(SeekFrom::Start(file.start))
-                .await?;
+            file_handle.seek(SeekFrom::Start(file.start)).await?;
             Some(file_handle)
         } else {
             None
@@ -130,9 +128,7 @@ pub async fn download_game_chunk(
         let mut remaining = file.length;
         while remaining > 0 {
             let to_read = remaining.min(READ_BUF_LEN as u64) as usize;
-            let amount = stream_reader
-                .read(&mut read_buf[0..to_read])
-                .await?;
+            let amount = stream_reader.read(&mut read_buf[0..to_read]).await?;
             download_progress.add(amount);
             remaining -= amount as u64;
 
