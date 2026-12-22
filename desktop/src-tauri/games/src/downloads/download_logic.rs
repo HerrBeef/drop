@@ -120,7 +120,7 @@ pub async fn download_game_chunk(
                 .open(&path)
                 .await?;
             file_handle
-                .seek(SeekFrom::Start(file.start.try_into().unwrap()))
+                .seek(SeekFrom::Start(file.start))
                 .await?;
             Some(file_handle)
         } else {
@@ -129,11 +129,12 @@ pub async fn download_game_chunk(
 
         let mut remaining = file.length;
         while remaining > 0 {
+            let to_read = remaining.min(READ_BUF_LEN as u64) as usize;
             let amount = stream_reader
-                .read(&mut read_buf[0..remaining.min(READ_BUF_LEN)])
+                .read(&mut read_buf[0..to_read])
                 .await?;
             download_progress.add(amount);
-            remaining -= amount;
+            remaining -= amount as u64;
 
             cipher.apply_keystream(&mut read_buf[0..amount]);
             hasher.update(&read_buf[0..amount]);

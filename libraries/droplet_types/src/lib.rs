@@ -5,8 +5,8 @@ use serde::{Deserialize, Serialize};
 #[derive(Serialize, Deserialize, Clone)]
 pub struct FileEntry {
     pub filename: String,
-    pub start: usize,
-    pub length: usize, // TODO: Replace with u64 for 32 bit clients
+    pub start: u64,
+    pub length: u64,
     pub permissions: u32,
 }
 

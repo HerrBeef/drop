@@ -87,7 +87,7 @@ pub async fn serve_file(
         .await
         .map_err(|_| StatusCode::INSUFFICIENT_STORAGE)?;
     let mut streams = Vec::with_capacity(chunk_data.files.len());
-    let mut content_length = 0;
+    let mut content_length: u64 = 0;
 
     for file_entry in &chunk_data.files {
         let reader = get_file_reader(
@@ -145,8 +145,8 @@ fn lookup_chunk(
 async fn get_file_reader(
     backend: &Arc<dyn VersionBackend + Send + Sync + 'static>,
     relative_filename: String,
-    start: usize,
-    end: usize,
+    start: u64,
+    end: u64,
 ) -> Result<Box<dyn MinimumFileObject>, StatusCode> {
     backend
         .reader(
@@ -155,8 +155,8 @@ async fn get_file_reader(
                 permission: 0,
                 size: 0,
             },
-            start as u64,
-            end as u64,
+            start,
+            end,
         )
         .await
         .map_err(|v| {

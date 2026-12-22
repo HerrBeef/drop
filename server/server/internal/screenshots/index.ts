@@ -70,14 +70,20 @@ class ScreenshotManager {
    * @param userId
    * @param gameId
    * @param inputStream
+   * @param capturedAt - ISO timestamp of when the screenshot was captured (optional)
    */
-  async upload(userId: string, gameId: string, inputStream: IncomingMessage) {
+  async upload(
+    userId: string,
+    gameId: string,
+    inputStream: IncomingMessage,
+    capturedAt?: string,
+  ) {
     const objectId = randomUUID();
+    const createdAt = capturedAt ?? new Date().toISOString();
     const saveStream = await objectHandler.createWithStream(
       objectId,
       {
-        // TODO: set createAt to the time screenshot was taken
-        createdAt: new Date().toISOString(),
+        createdAt,
       },
       [`${userId}:read`], // This is a system tracked object, so we don't want users to have direct write access to it
     );
@@ -96,6 +102,7 @@ class ScreenshotManager {
         userId,
         objectId,
         private: true,
+        createdAt: new Date(createdAt),
       },
     });
   }

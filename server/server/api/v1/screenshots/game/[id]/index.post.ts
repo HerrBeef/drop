@@ -23,5 +23,7 @@ export default defineEventHandler(async (h3) => {
   if (!game)
     throw createError({ statusCode: 400, statusMessage: "Invalid game ID" });
 
-  await screenshotManager.upload(userId, gameId, h3.node.req);
+  const capturedAt = getHeader(h3, "x-screenshot-captured-at");
+
+  await screenshotManager.upload(userId, gameId, h3.node.req, capturedAt);
 });

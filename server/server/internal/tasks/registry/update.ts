@@ -45,7 +45,7 @@ export default defineDropTask({
     logger.info("Checking for update");
 
     const currVerStr = systemConfig.getHeadwaterVersion();
-    const currVer = semver.coerce(currVerStr);
+    const currVer = semver.parse(currVerStr, { loose: true });
     if (currVer === null) {
       const msg = "Drop provided a invalid semver tag";
       logger.info(msg);
@@ -85,7 +85,7 @@ export default defineDropTask({
     }
 
     // parse remote version
-    const latestVer = semver.coerce(body.tag_name);
+    const latestVer = semver.parse(body.tag_name, { loose: true });
     if (latestVer === null) {
       const msg = "Github Api returned invalid semver tag";
       logger.info(msg);
@@ -93,7 +93,6 @@ export default defineDropTask({
     }
     progress(70);
 
-    // TODO: handle prerelease identifiers https://github.com/npm/node-semver#prerelease-identifiers
     // check if is newer version
     if (semver.gt(latestVer, currVer)) {
       logger.info("Update available");

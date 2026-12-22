@@ -68,7 +68,7 @@ where
 
     let total_manifest_length = manifest
         .values()
-        .map(|value| value.files.iter().map(|f| f.length as u64).sum::<u64>())
+        .map(|value| value.files.iter().map(|f| f.length).sum::<u64>())
         .sum::<u64>();
 
     Ok(Manifest {
@@ -261,8 +261,8 @@ where
 
     Ok(FileEntry {
         filename: file.relative_filename.clone(),
-        start: start.try_into().unwrap(),
-        length: length.try_into().unwrap(),
+        start,
+        length,
         permissions: file.permission,
     })
 }

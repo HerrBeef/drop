@@ -20,8 +20,8 @@ pub fn convert_protobuf_manifest(source: Manifest) -> droplet_rs::manifest::Mani
                             .into_iter()
                             .map(|file_entry| droplet_rs::manifest::FileEntry {
                                 filename: file_entry.filename,
-                                start: file_entry.start.try_into().unwrap(),
-                                length: file_entry.length.try_into().unwrap(),
+                                start: file_entry.start,
+                                length: file_entry.length,
                                 permissions: file_entry.permissions,
                             })
                             .collect(),
