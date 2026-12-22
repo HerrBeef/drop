@@ -60,7 +60,7 @@ impl OperatorBuilder for S3Config {
             .bucket(&self.bucket_name)
             .disable_config_load();
 
-        let op: Operator = Operator::new(builder)?.finish();
+        let op: Operator = Operator::new(builder)?;
 
         Ok(op)
     }

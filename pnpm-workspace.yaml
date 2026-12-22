@@ -46,8 +46,10 @@ overrides:
   hono@<4.13.16: ">=4.13.16"
   undici@<7.30.1: ">=7.30.1"
   node-forge@<1.4.4: ">=1.4.4"
-  brace-expansion@<1.1.21: ">=1.1.21"
-  brace-expansion@>=3.0.0 <5.0.12: ">=5.0.12"
+  brace-expansion@<1.1.22: "1.1.22"
+  brace-expansion@>=2.0.0 <2.1.8: "2.1.8"
+  brace-expansion@>=3.0.0 <3.0.10: "3.0.10"
+  brace-expansion@>=4.0.0 <5.0.13: ">=5.0.13"
   fast-uri@<3.1.9: ">=3.1.9"
   js-yaml@<3.15.2: ">=3.15.2"
   js-yaml@>=4.0.0 <4.3.2: ">=4.3.2"
@@ -86,7 +88,10 @@ overrides:
   css-what@<8.1.0: ">=8.1.0"
   glob@>=10.0.0 <13.0.7: ">=13.0.7"
   glob@>=13.0.7 <14.0.6: ">=14.0.6"
-  minimatch@>=10.0.0 <11.0.8: "11.0.20"
+  minimatch@>=10.0.0 <11.0.8: "11.0.21"
+  # eslint-plugin-import-x@<4.20.0 doesn't support minimatch@11 (makeRe export removed).
+  # v4.20.4+ supports minimatch@^11.0.12.
+  eslint-plugin-import-x@<4.20.4: "4.20.4"
   uuid@<11.1.1: ">=11.1.1"
   file-type@<21.3.1: ">=21.3.1"
   zod@<4.6.6: ">=4.6.6"
@@ -99,9 +104,9 @@ overrides:
   # Legacy overrides (keeping for compatibility)
   cross-spawn@<6.0.6: ">=6.0.6"
   cross-spawn@>=7.0.0 <7.0.5: ">=7.0.5"
-  minimatch@<3.1.4: "3.1.4"
+  minimatch@<3.1.5: "3.1.5"
   minimatch@>=5.0.0 <5.1.8: "5.1.8"
-  minimatch@>=9.0.0 <9.0.7: "9.0.7"
+  minimatch@>=9.0.0 <9.0.9: "9.0.9"
 
   # jsdom is an optional peer of vitest, unused (environment: "node").
   # Override to v26+ which dropped the deprecated "request" dependency.
