@@ -279,6 +279,13 @@ export class MetadataHandler {
 
         progress(95);
 
+        const publishers = metadata.publishers.filter(
+          (p): p is NonNullable<typeof p> => p !== undefined && p !== null,
+        );
+        const developers = metadata.developers.filter(
+          (d): d is NonNullable<typeof d> => d !== undefined && d !== null,
+        );
+
         await prisma.game.create({
           data: {
             id: gameId,
@@ -296,10 +303,10 @@ export class MetadataHandler {
             mImageLibraryObjectIds: metadata.images,
 
             publishers: {
-              connect: metadata.publishers,
+              connect: publishers,
             },
             developers: {
-              connect: metadata.developers,
+              connect: developers,
             },
 
             ratings: {

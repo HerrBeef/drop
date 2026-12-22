@@ -86,7 +86,31 @@ describe("screenshots for a game", () => {
       const event = makeEvent({ params: { id: "g1" } });
       await postHandler(event);
 
-      expect(mocks.upload).toHaveBeenCalledWith("user-1", "g1", event.node.req);
+      expect(mocks.upload).toHaveBeenCalledWith(
+        "user-1",
+        "g1",
+        event.node.req,
+        undefined,
+      );
+    });
+
+    it("passes the capture time header to the manager", async () => {
+      mocks.gameFindUnique.mockResolvedValue({ id: "g1" });
+      mocks.upload.mockResolvedValue(undefined);
+
+      const capturedAt = "2025-01-15T10:30:00.000Z";
+      const event = makeEvent({
+        params: { id: "g1" },
+        headers: { "x-screenshot-captured-at": capturedAt },
+      });
+      await postHandler(event);
+
+      expect(mocks.upload).toHaveBeenCalledWith(
+        "user-1",
+        "g1",
+        event.node.req,
+        capturedAt,
+      );
     });
   });
 });
