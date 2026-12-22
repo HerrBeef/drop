@@ -1,6 +1,6 @@
 {
-  "name": "Drop OSS",
-  "short_name": "Drop",
+  "name": "Headwater",
+  "short_name": "Headwater",
   "icons": [
     {
       "src": "/web-app-manifest-192x192.png",
@@ -15,7 +15,7 @@
       "purpose": "maskable"
     }
   ],
-  "theme_color": "#3f3f46",
-  "background_color": "#3f3f46",
+  "theme_color": "#09090b",
+  "background_color": "#09090b",
   "display": "standalone"
 }
