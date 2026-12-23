@@ -9,6 +9,7 @@ enum MetadataSource {
   LaunchBox
   SteamGridDB
   ItchIo
+  MobyGames
 }
 
 enum GameType {
