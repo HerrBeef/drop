@@ -110,6 +110,13 @@ class ApplicationConfiguration {
         bindAddress: await applicationSettings.get("ps3netsrvBindAddress"),
         port: await applicationSettings.get("ps3netsrvPort"),
       },
+      auditLogs: {
+        cleanupEnabled: await applicationSettings.get("auditLogCleanupEnabled"),
+        retentionDays: await applicationSettings.get("auditLogRetentionDays"),
+        cleanupIntervalHours: await applicationSettings.get(
+          "auditLogCleanupIntervalHours",
+        ),
+      },
     };
   }
 }

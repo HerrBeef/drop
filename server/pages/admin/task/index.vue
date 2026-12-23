@@ -245,6 +245,10 @@ const scheduledTasks: {
     name: t("tasks.admin.scheduled.cleanupSessionsName"),
     description: t("tasks.admin.scheduled.cleanupSessionsDescription"),
   },
+  "cleanup:audit-logs": {
+    name: t("tasks.admin.scheduled.cleanupAuditLogsName"),
+    description: t("tasks.admin.scheduled.cleanupAuditLogsDescription"),
+  },
   "check:update": {
     name: t("tasks.admin.scheduled.checkUpdateName"),
     description: t("tasks.admin.scheduled.checkUpdateDescription"),

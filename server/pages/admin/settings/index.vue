@@ -146,6 +146,103 @@
         </p>
       </div>
 
+      <div class="pb-4 border-b border-zinc-700 w-2xl mt-2">
+        <h2 class="text-xl font-semibold text-zinc-100">
+          {{ $t("settings.admin.auditLogs.title") }}
+        </h2>
+        <p class="mt-1 text-sm text-zinc-400">
+          {{ $t("settings.admin.auditLogs.description") }}
+        </p>
+
+        <div class="mt-4 flex items-center gap-x-2">
+          <input
+            id="auditLogCleanupEnabled"
+            v-model="settings.auditLogs.cleanupEnabled"
+            type="checkbox"
+            name="auditLogCleanupEnabled"
+            class="size-4 rounded border-zinc-700 bg-zinc-800 text-blue-600 focus:ring-blue-600"
+            @change="allowSave = true"
+          />
+          <label
+            for="auditLogCleanupEnabled"
+            class="block text-sm/6 font-medium text-zinc-100"
+            >{{ $t("settings.admin.auditLogs.cleanupEnabled") }}</label
+          >
+        </div>
+
+        <div class="mt-4">
+          <label
+            for="auditLogRetentionDays"
+            class="block text-sm/6 font-medium text-zinc-100"
+            >{{ $t("settings.admin.auditLogs.retentionPeriod") }}</label
+          >
+          <div class="mt-2">
+            <select
+              id="auditLogRetentionDays"
+              v-model.number="settings.auditLogs.retentionDays"
+              name="auditLogRetentionDays"
+              class="block w-full rounded-md bg-zinc-800 px-3 py-1.5 text-base text-zinc-100 outline outline-1 -outline-offset-1 outline-zinc-700 focus:outline focus:outline-2 focus:-outline-offset-2 focus:outline-blue-600 sm:text-sm/6"
+              @change="allowSave = true"
+            >
+              <option :value="1">
+                {{ $t("settings.admin.auditLogs.retention24h") }}
+              </option>
+              <option :value="7">
+                {{ $t("settings.admin.auditLogs.retention7d") }}
+              </option>
+              <option :value="30">
+                {{ $t("settings.admin.auditLogs.retention30d") }}
+              </option>
+              <option :value="90">
+                {{ $t("settings.admin.auditLogs.retention90d") }}
+              </option>
+              <option :value="365">
+                {{ $t("settings.admin.auditLogs.retention1y") }}
+              </option>
+            </select>
+          </div>
+          <p class="mt-1 text-sm text-zinc-400">
+            {{ $t("settings.admin.auditLogs.retentionDescription") }}
+          </p>
+        </div>
+
+        <div class="mt-4">
+          <label
+            for="auditLogCleanupInterval"
+            class="block text-sm/6 font-medium text-zinc-100"
+            >{{ $t("settings.admin.auditLogs.cleanupInterval") }}</label
+          >
+          <div class="mt-2">
+            <select
+              id="auditLogCleanupInterval"
+              v-model.number="settings.auditLogs.cleanupIntervalHours"
+              name="auditLogCleanupInterval"
+              class="block w-full rounded-md bg-zinc-800 px-3 py-1.5 text-base text-zinc-100 outline outline-1 -outline-offset-1 outline-zinc-700 focus:outline focus:outline-2 focus:-outline-offset-2 focus:outline-blue-600 sm:text-sm/6"
+              @change="allowSave = true"
+            >
+              <option :value="1">
+                {{ $t("settings.admin.auditLogs.interval1h") }}
+              </option>
+              <option :value="6">
+                {{ $t("settings.admin.auditLogs.interval6h") }}
+              </option>
+              <option :value="12">
+                {{ $t("settings.admin.auditLogs.interval12h") }}
+              </option>
+              <option :value="24">
+                {{ $t("settings.admin.auditLogs.interval24h") }}
+              </option>
+              <option :value="168">
+                {{ $t("settings.admin.auditLogs.interval7d") }}
+              </option>
+            </select>
+          </div>
+          <p class="mt-1 text-sm text-zinc-400">
+            {{ $t("settings.admin.auditLogs.intervalDescription") }}
+          </p>
+        </div>
+      </div>
+
       <ModalUploadFile
         v-model="uploadLogoOpen"
         :endpoint="`/api/v1/admin/settings/logo`"
@@ -214,6 +311,11 @@ async function saveSettings() {
           enabled: settings.value.ps3netsrv.enabled,
           bindAddress: settings.value.ps3netsrv.bindAddress,
           port: settings.value.ps3netsrv.port,
+        },
+        auditLogs: {
+          cleanupEnabled: settings.value.auditLogs.cleanupEnabled,
+          retentionDays: settings.value.auditLogs.retentionDays,
+          cleanupIntervalHours: settings.value.auditLogs.cleanupIntervalHours,
         },
       },
     });

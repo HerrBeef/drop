@@ -704,6 +704,25 @@
   },
   "settings": {
     "admin": {
+      "auditLogs": {
+        "cleanupEnabled": "Enable automatic cleanup",
+        "cleanupInterval": "Cleanup interval",
+        "description": "Configure automatic cleanup of audit log entries.",
+        "interval12h": "Every 12 hours",
+        "interval1h": "Every hour",
+        "interval24h": "Every 24 hours",
+        "interval6h": "Every 6 hours",
+        "interval7d": "Every 7 days",
+        "intervalDescription": "How often the cleanup task runs.",
+        "retention1y": "1 year",
+        "retention24h": "24 hours",
+        "retention30d": "30 days",
+        "retention7d": "7 days",
+        "retention90d": "90 days",
+        "retentionDescription": "Audit log entries older than this will be automatically deleted.",
+        "retentionPeriod": "Retention period",
+        "title": "Audit Logs"
+      },
       "general": {
         "applicationLogo": "Application logo",
         "customLogo": "Custom logo",
@@ -812,6 +831,8 @@
       "scheduled": {
         "checkUpdateDescription": "Check if Headwater has an update.",
         "checkUpdateName": "Check update.",
+        "cleanupAuditLogsDescription": "Delete audit log entries older than the configured retention period.",
+        "cleanupAuditLogsName": "Cleanup Audit Logs",
         "cleanupInvitationsDescription": "Cleans up expired invitations from the database to save space.",
         "cleanupInvitationsName": "Clean up invitations",
         "cleanupObjectsDescription": "Detects and deletes unreferenced and unused objects to save space.",

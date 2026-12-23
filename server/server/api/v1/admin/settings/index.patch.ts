@@ -22,6 +22,11 @@ const UpdateSettings = type({
     bindAddress: "string",
     port: "number",
   },
+  "auditLogs?": {
+    cleanupEnabled: "boolean",
+    retentionDays: "number",
+    cleanupIntervalHours: "number",
+  },
 });
 
 export default defineEventHandler<{ body: typeof UpdateSettings.infer }>(
@@ -81,6 +86,39 @@ export default defineEventHandler<{ body: typeof UpdateSettings.infer }>(
       await applicationSettings.set("ps3netsrvPort", body.ps3netsrv.port);
 
       await ps3netsrvManager.applySettings();
+    }
+    if (body.auditLogs) {
+      if (
+        !Number.isInteger(body.auditLogs.retentionDays) ||
+        body.auditLogs.retentionDays < 1
+      ) {
+        throw createError({
+          statusCode: 400,
+          statusMessage: "retentionDays must be a positive integer",
+        });
+      }
+      if (
+        !Number.isInteger(body.auditLogs.cleanupIntervalHours) ||
+        body.auditLogs.cleanupIntervalHours < 1
+      ) {
+        throw createError({
+          statusCode: 400,
+          statusMessage: "cleanupIntervalHours must be a positive integer",
+        });
+      }
+
+      await applicationSettings.set(
+        "auditLogCleanupEnabled",
+        body.auditLogs.cleanupEnabled,
+      );
+      await applicationSettings.set(
+        "auditLogRetentionDays",
+        body.auditLogs.retentionDays,
+      );
+      await applicationSettings.set(
+        "auditLogCleanupIntervalHours",
+        body.auditLogs.cleanupIntervalHours,
+      );
     }
 
     auditHandler.logFromRequest(h3, AuditEvent.AdminSettingsSave, {

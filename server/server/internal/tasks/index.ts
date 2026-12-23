@@ -10,6 +10,7 @@ import { Writable } from "node:stream";
 
 import cleanupInvites from "./registry/invitations";
 import cleanupSessions from "./registry/sessions";
+import cleanupAuditLogs from "./registry/audit-logs";
 import checkUpdate from "./registry/update";
 import cleanupObjects from "./registry/objects";
 import checkIntegrity from "./registry/check-integrity";
@@ -69,6 +70,7 @@ class TaskHandler {
   constructor() {
     this.saveScheduledTask(cleanupInvites);
     this.saveScheduledTask(cleanupSessions);
+    this.saveScheduledTask(cleanupAuditLogs);
     this.saveScheduledTask(checkUpdate);
     this.saveScheduledTask(cleanupObjects);
     this.saveScheduledTask(checkIntegrity);
