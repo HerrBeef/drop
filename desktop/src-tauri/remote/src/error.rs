@@ -38,6 +38,24 @@ pub enum RemoteAccessError {
     FailedDownload,
 }
 
+impl RemoteAccessError {
+    pub fn is_retryable(&self) -> bool {
+        match self {
+            RemoteAccessError::FetchError(error) => match error.as_ref() {
+                reqwest_middleware::Error::Reqwest(error) => {
+                    error.is_connect() || error.is_timeout()
+                }
+                reqwest_middleware::Error::Middleware(_) => false,
+            },
+            RemoteAccessError::FetchErrorLegacy(error) => error.is_connect() || error.is_timeout(),
+            RemoteAccessError::InvalidResponse(error) => {
+                matches!(error.status_code, 408 | 429) || error.status_code >= 500
+            }
+            _ => false,
+        }
+    }
+}
+
 impl Display for RemoteAccessError {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         match self {

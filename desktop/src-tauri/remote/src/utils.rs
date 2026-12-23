@@ -6,7 +6,7 @@ use std::{
 };
 
 use client::{app_state::AppState, app_status::AppStatus};
-use database::db::DATA_ROOT_DIR;
+use database::{borrow_db_checked, db::DATA_ROOT_DIR};
 use http::Extensions;
 use log::{debug, info, warn};
 use reqwest::Certificate;
@@ -33,6 +33,19 @@ pub static DROP_CLIENT_ASYNC: LazyLock<ClientWithMiddleware> = LazyLock::new(get
 pub static DROP_CLIENT_WS_CLIENT: LazyLock<reqwest::Client> = LazyLock::new(get_client_ws);
 
 pub static DROP_APP_HANDLE: LazyLock<Mutex<Option<AppHandle>>> = LazyLock::new(|| Mutex::new(None));
+
+pub async fn app_is_offline() -> bool {
+    if borrow_db_checked().settings.force_offline {
+        return true;
+    }
+
+    let app_handle = DROP_APP_HANDLE.lock().await;
+    let Some(app_handle) = app_handle.as_ref() else {
+        return false;
+    };
+    let state = app_handle.state::<std::sync::nonpoison::Mutex<AppState>>();
+    state.lock().status == AppStatus::Offline
+}
 
 struct AutoOfflineMiddleware;
 
@@ -174,6 +187,7 @@ pub fn get_client_async() -> ClientWithMiddleware {
     let normal_client = client
         .use_rustls_tls()
         .user_agent("Headwater Desktop Client")
+        .connect_timeout(Duration::from_millis(1500))
         .build()
         .expect("Failed to build asynchronous client");
 
