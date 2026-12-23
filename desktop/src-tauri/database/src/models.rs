@@ -10,6 +10,7 @@ pub mod data {
     pub type GameVersion = v1::GameVersion;
     pub type Settings = v1::Settings;
     pub type DatabaseAuth = v1::DatabaseAuth;
+    pub type PendingPlaytimeSession = v1::PendingPlaytimeSession;
 
     pub type GameDownloadStatus = v1::GameDownloadStatus;
     pub type InstalledGameType = v1::InstalledGameType;
@@ -266,6 +267,26 @@ pub mod data {
             pub transient_statuses: HashMap<DownloadableMetadata, ApplicationTransientStatus>,
         }
 
+        #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+        #[serde(rename_all = "camelCase")]
+        pub struct PendingPlaytimeSession {
+            pub id: String,
+            pub game_id: String,
+            pub client_id: String,
+            pub seconds: u64,
+        }
+
+        impl PendingPlaytimeSession {
+            pub fn new(id: String, game_id: String, client_id: String, seconds: u64) -> Self {
+                Self {
+                    id,
+                    game_id,
+                    client_id,
+                    seconds,
+                }
+            }
+        }
+
         #[derive(Serialize, Deserialize, Clone, Default)]
         pub struct Database {
             #[serde(default)]
@@ -276,6 +297,8 @@ pub mod data {
             pub cache_dir: PathBuf,
             #[serde(default)]
             pub pending_playtime: HashMap<String, u64>,
+            #[serde(default)]
+            pub pending_playtime_sessions: Vec<PendingPlaytimeSession>,
 
             #[serde(skip)]
             pub prev_database: Option<PathBuf>,
@@ -304,15 +327,25 @@ pub mod data {
                 settings: Settings::default(),
                 cache_dir,
                 pending_playtime: HashMap::new(),
+                pending_playtime_sessions: Vec::new(),
             }
         }
 
-        pub fn queue_playtime(&mut self, game_id: &str, seconds: u64) {
-            if seconds == 0 {
+        pub fn queue_playtime_session(&mut self, session: PendingPlaytimeSession) {
+            if session.seconds == 0
+                || self
+                    .pending_playtime_sessions
+                    .iter()
+                    .any(|pending| pending.id == session.id)
+            {
                 return;
             }
-            let pending = self.pending_playtime.entry(game_id.to_owned()).or_default();
-            *pending = pending.saturating_add(seconds);
+            self.pending_playtime_sessions.push(session);
+        }
+
+        pub fn complete_playtime_session(&mut self, session_id: &str) {
+            self.pending_playtime_sessions
+                .retain(|session| session.id != session_id);
         }
     }
     impl DatabaseAuth {
@@ -334,52 +367,70 @@ pub mod data {
 
 #[cfg(test)]
 mod tests {
-    use super::data::Database;
+    use super::data::{Database, PendingPlaytimeSession};
 
-    #[test]
-    fn pending_playtime_accumulates_per_game() {
-        let mut database = Database::default();
-
-        database.queue_playtime("game-1", 30);
-        database.queue_playtime("game-1", 45);
-        database.queue_playtime("game-2", 60);
-        database.queue_playtime("game-1", 0);
-
-        assert_eq!(database.pending_playtime.get("game-1"), Some(&75));
-        assert_eq!(database.pending_playtime.get("game-2"), Some(&60));
+    fn session(id: &str, seconds: u64) -> PendingPlaytimeSession {
+        PendingPlaytimeSession::new(
+            id.to_owned(),
+            "game-1".to_owned(),
+            "client-1".to_owned(),
+            seconds,
+        )
     }
 
     #[test]
-    fn pending_playtime_saturates_on_overflow() {
+    fn playtime_sessions_are_queued_once() {
         let mut database = Database::default();
 
-        database.queue_playtime("game-1", u64::MAX);
-        database.queue_playtime("game-1", 1);
+        database.queue_playtime_session(session("session-1", 30));
+        database.queue_playtime_session(session("session-2", 45));
+        database.queue_playtime_session(session("session-1", 99));
+        database.queue_playtime_session(session("session-3", 0));
 
-        assert_eq!(database.pending_playtime.get("game-1"), Some(&u64::MAX));
+        assert_eq!(database.pending_playtime_sessions.len(), 2);
+        assert_eq!(database.pending_playtime_sessions[0].seconds, 30);
+        assert_eq!(database.pending_playtime_sessions[1].seconds, 45);
     }
 
     #[test]
-    fn pending_playtime_survives_serialization() {
+    fn completing_a_session_preserves_other_sessions() {
         let mut database = Database::default();
-        database.queue_playtime("game-1", 90);
+        database.queue_playtime_session(session("session-1", 30));
+        database.queue_playtime_session(session("session-2", 45));
+
+        database.complete_playtime_session("session-1");
+
+        assert_eq!(database.pending_playtime_sessions.len(), 1);
+        assert_eq!(database.pending_playtime_sessions[0].id, "session-2");
+    }
+
+    #[test]
+    fn playtime_sessions_survive_serialization() {
+        let mut database = Database::default();
+        database.queue_playtime_session(session("session-1", 90));
 
         let serialized = ron::to_string(&database).unwrap();
         let restored: Database = ron::from_str(&serialized).unwrap();
 
-        assert_eq!(restored.pending_playtime.get("game-1"), Some(&90));
+        assert_eq!(
+            restored.pending_playtime_sessions,
+            database.pending_playtime_sessions
+        );
     }
 
     #[test]
-    fn database_without_pending_playtime_is_supported() {
-        let serialized = ron::to_string(&Database::default()).unwrap();
+    fn legacy_pending_playtime_is_preserved() {
+        let mut database = Database::default();
+        database.pending_playtime.insert("game-1".to_owned(), 75);
+        let serialized = ron::to_string(&database).unwrap();
         let legacy = serialized
-            .replace("pending_playtime:{},", "")
-            .replace("pending_playtime:{}", "");
+            .replace("pending_playtime_sessions:[],", "")
+            .replace("pending_playtime_sessions:[]", "");
         assert_ne!(serialized, legacy);
 
         let restored: Database = ron::from_str(&legacy).unwrap();
 
-        assert!(restored.pending_playtime.is_empty());
+        assert_eq!(restored.pending_playtime.get("game-1"), Some(&75));
+        assert!(restored.pending_playtime_sessions.is_empty());
     }
 }

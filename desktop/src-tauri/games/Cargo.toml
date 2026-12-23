@@ -31,3 +31,4 @@ tauri = "*"
 tokio = { version = "*", features = ["rt", "sync"] }
 tokio-util = { version = "*", features = ["io"] }
 utils = { path = "../utils", version = "0.1.0" }
+uuid = { version = "1.10.0", features = ["v4"] }

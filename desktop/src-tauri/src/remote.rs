@@ -1,5 +1,6 @@
 use std::{sync::nonpoison::Mutex, time::Duration};
 
+use ::games::library::sync_pending_playtime;
 use client::app_status::AppStatus;
 use database::{borrow_db_checked, borrow_db_mut_checked};
 use futures_lite::StreamExt;
@@ -112,10 +113,17 @@ pub fn sign_out(app: AppHandle) {
 pub async fn retry_connect(state: tauri::State<'_, Mutex<AppState>>) -> Result<(), ()> {
     let (app_status, user) = setup().await;
 
-    let mut guard = state.lock();
-    guard.status = app_status;
-    guard.user = user;
-    drop(guard);
+    {
+        let mut guard = state.lock();
+        guard.status = app_status;
+        guard.user = user;
+    }
+
+    if app_status == AppStatus::SignedIn
+        && let Err(error) = sync_pending_playtime().await
+    {
+        warn!("failed to sync pending playtime after reconnecting: {error}");
+    }
 
     Ok(())
 }

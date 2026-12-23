@@ -8,7 +8,9 @@ use database::{
 use games::{
     collections::collection::Collection,
     downloads::error::LibraryError,
-    library::{FetchGameStruct, Game, get_current_meta, uninstall_game_logic},
+    library::{
+        FetchGameStruct, Game, get_current_meta, sync_pending_playtime, uninstall_game_logic,
+    },
     state::{GameStatusManager, GameStatusWithTransient},
 };
 use log::warn;
@@ -111,6 +113,10 @@ pub async fn fetch_library_logic(
     app_handle: AppHandle,
     hard_fresh: Option<bool>,
 ) -> Result<FetchLibraryResponse, RemoteAccessError> {
+    if let Err(error) = sync_pending_playtime().await {
+        warn!("Failed to sync pending playtime during library refresh: {error}");
+    }
+
     match fetch_library_logic_online(state, app_handle, hard_fresh).await {
         Ok(response) => Ok(response),
         Err(error) => match get_cached_object("library") {
