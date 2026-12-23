@@ -116,7 +116,6 @@ import { IconsSimpleAuthenticationLogo, IconsSSOLogo } from "#components";
 import { Menu, MenuButton, MenuItem, MenuItems } from "@headlessui/vue";
 import { EllipsisHorizontalIcon } from "@heroicons/vue/20/solid";
 import { CheckIcon, XMarkIcon } from "@heroicons/vue/24/solid";
-import type { AuthMec } from "~/prisma/client/enums";
 import type { Component } from "vue";
 
 useHead({
@@ -133,7 +132,7 @@ const enabledMechanisms = await $headwaterFetch("/api/v1/admin/auth");
 
 const authenticationMechanisms: Array<{
   name: string;
-  mec: AuthMec;
+  mec: "Simple" | "OpenID";
   icon: Component;
   route?: string;
   enabled: boolean;
@@ -141,13 +140,13 @@ const authenticationMechanisms: Array<{
 }> = [
   {
     name: t("users.admin.authentication.simple"),
-    mec: "Simple" as AuthMec,
+    mec: "Simple" as const,
     icon: IconsSimpleAuthenticationLogo,
     route: "/admin/users/auth/simple",
   },
   {
     name: t("users.admin.authentication.oidc"),
-    mec: "OpenID" as AuthMec,
+    mec: "OpenID" as const,
     icon: IconsSSOLogo,
   },
 ].map((e) => ({

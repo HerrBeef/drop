@@ -41,6 +41,14 @@ export const AuditEvent = {
   AdminUsersDeleteInvitation: "admin:users:delete-invitation",
   AdminUsersInvitationExpired: "admin:users:invitation-expired",
 
+  // SCIM provisioning
+  ScimUserCreate: "scim:user:create",
+  ScimUserUpdate: "scim:user:update",
+  ScimUserDelete: "scim:user:delete",
+  ScimGroupCreate: "scim:group:create",
+  ScimGroupUpdate: "scim:group:update",
+  ScimGroupDelete: "scim:group:delete",
+
   // Admin: Tasks
   AdminTasksRun: "admin:tasks:run",
   AdminTasksAutomaticRun: "admin:tasks:automatic-run",
