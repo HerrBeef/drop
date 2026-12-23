@@ -3,7 +3,6 @@ import { getRequestIP } from "h3";
 import type { InputJsonValue } from "@prisma/client/runtime/client";
 import prisma from "../db/database";
 import { logger } from "../logging";
-import aclManager from "../acls";
 import type { AuditEventName } from "./events";
 
 const FLUSH_INTERVAL_MS = 5_000;
@@ -89,11 +88,24 @@ class AuditHandler {
     },
   ): Promise<void> {
     try {
-      const userId =
-        options.userId !== undefined
-          ? options.userId
-          : await aclManager.getUserIdACL(h3, []);
-      const ipAddress = getRequestIP(h3, { xForwardedFor: true });
+      let userId: string | null | undefined = options.userId;
+      if (userId === undefined) {
+        try {
+          // Dynamic import to avoid pulling the aclManager → sessionHandler →
+          // cacheHandler chain at module load time (breaks test environments)
+          const { default: aclManager } = await import("../acls");
+          userId = await aclManager.getUserIdACL(h3, []);
+        } catch {
+          userId = null;
+        }
+      }
+
+      let ipAddress: string | undefined;
+      try {
+        ipAddress = getRequestIP(h3, { xForwardedFor: true });
+      } catch {
+        ipAddress = undefined;
+      }
 
       this.log(eventName, {
         ...options,

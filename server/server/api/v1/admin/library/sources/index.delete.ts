@@ -20,10 +20,6 @@ export default defineEventHandler<{ body: typeof DeleteLibrarySource.infer }>(
 
     const body = await readDropValidatedBody(h3, DeleteLibrarySource);
 
-    const source = await prisma.library.findUnique({
-      where: { id: body.id },
-    });
-
     const { count } = await prisma.library.deleteMany({
       where: {
         id: body.id,
@@ -35,8 +31,8 @@ export default defineEventHandler<{ body: typeof DeleteLibrarySource.infer }>(
     libraryManager.removeLibrary(body.id);
 
     auditHandler.logFromRequest(h3, AuditEvent.AdminLibrarySourceDelete, {
-      description: `Library source "${source?.name ?? body.id}" successfully deleted.`,
-      metadata: { sourceId: body.id, sourceName: source?.name },
+      description: `Library source "${body.id}" successfully deleted.`,
+      metadata: { sourceId: body.id },
     });
   },
 );

@@ -15,11 +15,6 @@ export default defineEventHandler(async (h3) => {
       statusMessage: "No id in router params",
     });
 
-  const existing = await prisma.aPIToken.findUnique({
-    where: { id },
-    select: { name: true },
-  });
-
   const { count } = await prisma.aPIToken.deleteMany({
     where: { id: id, userId: userId, mode: APITokenMode.User },
   })!;
@@ -27,8 +22,8 @@ export default defineEventHandler(async (h3) => {
     throw createError({ statusCode: 404, statusMessage: "Token not found" });
 
   auditHandler.logFromRequest(h3, AuditEvent.AccountSettingsTokensRevoke, {
-    description: `API Token "${existing?.name ?? id}" was successfully revoked.`,
-    metadata: { tokenId: id, tokenName: existing?.name },
+    description: `API Token "${id}" was successfully revoked.`,
+    metadata: { tokenId: id },
   });
 
   return;
