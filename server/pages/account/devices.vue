@@ -96,7 +96,57 @@
                 </button>
               </td>
             </tr>
-            <tr v-if="clients.length === 0">
+            <tr
+              v-for="session in sessions"
+              :key="session.token"
+              class="transition-colors duration-150 hover:bg-zinc-800/50"
+            >
+              <td
+                class="whitespace-nowrap py-4 pl-4 pr-3 text-sm font-medium text-zinc-100 sm:pl-6"
+              >
+                {{ $t("account.devices.webSession") }}
+                <span
+                  v-if="session.current"
+                  class="ml-2 inline-flex items-center rounded-md bg-green-400/10 px-2 py-1 text-xs font-medium text-green-400 ring-1 ring-inset ring-green-400/20"
+                >
+                  {{ $t("account.devices.currentSession") }}
+                </span>
+              </td>
+              <td class="whitespace-nowrap px-3 py-4 text-sm text-zinc-400">
+                <span
+                  class="inline-flex items-center rounded-md bg-zinc-400/10 px-2 py-1 text-xs font-medium text-zinc-400 ring-1 ring-inset ring-zinc-400/20"
+                >
+                  {{ $t("account.devices.web") }}
+                </span>
+              </td>
+              <td class="whitespace-nowrap px-3 py-4 text-sm text-zinc-400">
+                <span
+                  v-if="session.oidcIssuer"
+                  class="inline-flex items-center rounded-md bg-purple-400/10 px-2 py-1 text-xs font-medium text-purple-400 ring-1 ring-inset ring-purple-400/20"
+                >
+                  {{ session.oidcIssuer }}
+                </span>
+              </td>
+              <td class="whitespace-nowrap px-3 py-4 text-sm text-zinc-400">
+                <RelativeTime :date="session.expiresAt" />
+              </td>
+              <td
+                class="relative whitespace-nowrap py-4 pl-3 pr-4 text-right text-sm font-medium sm:pr-6"
+              >
+                <button
+                  class="inline-flex items-center rounded-md bg-red-400/10 px-2 py-1 text-xs font-medium text-red-400 ring-1 ring-inset ring-red-400/20 transition-all duration-200 hover:bg-red-400/20 hover:scale-105 active:scale-95"
+                  @click="() => revokeSessionWrapper(session.token)"
+                >
+                  {{ $t("account.devices.revoke") }}
+                  <span class="sr-only">
+                    {{
+                      $t("chars.srComma", [$t("account.devices.webSession")])
+                    }}
+                  </span>
+                </button>
+              </td>
+            </tr>
+            <tr v-if="clients.length === 0 && sessions.length === 0">
               <td colspan="5" class="py-8 text-center text-sm text-zinc-400">
                 {{ $t("account.devices.noDevices") }}
               </td>
@@ -111,29 +161,57 @@
 <script setup lang="ts">
 import { CheckIcon } from "@heroicons/vue/24/outline";
 
+type WebSession = {
+  token: string;
+  expiresAt: string;
+  current: boolean;
+  oidcIssuer?: string;
+  userId?: string;
+};
+
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore pending https://github.com/nitrojs/nitro/issues/2758
 const clients = ref(await $headwaterFetch("/api/v1/user/client"));
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore pending https://github.com/nitrojs/nitro/issues/2758
+const sessions = ref<WebSession[]>(
+  await $headwaterFetch("/api/v1/user/session"),
+);
 const { t } = useI18n();
 
 async function revokeClient(id: string) {
   await $headwaterFetch(`/api/v1/user/client/${id}`, { method: "DELETE" });
 }
 
-// clients.value.push({
-//   id: "example-client",
-//   userId: "example-user",
-//   name: "Example Client",
-//   platform: "Windows",
-//   capabilities: ["TrackPlaytime"],
-//   lastConnected: new Date().toISOString(),
-// });
+async function revokeSession(token: string) {
+  await $headwaterFetch(`/api/v1/user/session/${token}`, {
+    method: "DELETE",
+  });
+}
 
 function revokeClientWrapper(id: string) {
   revokeClient(id)
     .then(() => {
       const index = clients.value.findIndex((e) => e.id == id);
       clients.value.splice(index, 1);
+    })
+    .catch((e) => {
+      createModal(
+        ModalType.Notification,
+        {
+          title: t("errors.revokeClient"),
+          description: t("errors.revokeClientFull", String(e)),
+        },
+        (_, c) => c(),
+      );
+    });
+}
+
+function revokeSessionWrapper(token: string) {
+  revokeSession(token)
+    .then(() => {
+      const index = sessions.value.findIndex((e) => e.token == token);
+      sessions.value.splice(index, 1);
     })
     .catch((e) => {
       createModal(

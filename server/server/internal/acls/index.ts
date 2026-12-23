@@ -32,6 +32,9 @@ export const userACLs = [
   "clients:read",
   "clients:revoke",
 
+  "sessions:read",
+  "sessions:revoke",
+
   "emoji:read",
 
   "news:read",

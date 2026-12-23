@@ -38,6 +38,9 @@ export const userACLDescriptions: ObjectFromList<typeof userACLs> = {
   "clients:read": "Read the clients connected to this account",
   "clients:revoke": "Remove clients connected to this account",
 
+  "sessions:read": "Read the web sessions connected to this account",
+  "sessions:revoke": "Remove web sessions connected to this account",
+
   "news:read": "Read the server's news articles.",
 
   "emoji:read": "Read built in emojis",
