@@ -62,6 +62,50 @@ jobs:
           prerelease: true
           projectPath: "./desktop"
 
+  publish-tauri-windows:
+    needs: publish-tauri
+    permissions:
+      contents: write
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          run_install: false
+
+      - name: setup node
+        uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          cache: pnpm
+
+      - name: install Rust nightly
+        uses: dtolnay/rust-toolchain@nightly
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./desktop/src-tauri -> target"
+
+      - name: install frontend dependencies
+        run: pnpm install
+
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          releaseId: ${{ github.event.release.id || '' }}
+          tagName: ${{ github.event.release.tag_name || inputs.tagName || 'v__VERSION__' }}
+          releaseName: "Auto-release v__VERSION__"
+          releaseBody: "See the assets to download this version and install. This release was created automatically."
+          releaseDraft: false
+          prerelease: true
+          projectPath: "./desktop"
+
   prepare-release-packages:
     needs: publish-tauri
     runs-on: [self-hosted, linux, x64]
