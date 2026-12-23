@@ -28,6 +28,7 @@ export const userACLs = [
   "collections:remove",
   "library:add",
   "library:remove",
+  "playtime:read",
 
   "clients:read",
   "clients:revoke",
@@ -77,6 +78,7 @@ export const systemACLs = [
   "library:sources:delete",
 
   "game:read",
+  "playtime:read",
   "game:update",
   "game:delete",
   "game:version:update",

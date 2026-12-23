@@ -4,6 +4,14 @@
       <Bars3Icon class="size-6" /> {{ $t("userHeader.links.library") }}
     </span>
 
+    <NuxtLink
+      to="/library/statistics"
+      class="mt-5 flex items-center gap-x-2 rounded-md bg-zinc-800/50 px-3 py-2 text-sm font-semibold text-zinc-300 transition-colors hover:bg-zinc-800 hover:text-blue-400"
+    >
+      <ChartBarIcon class="size-5" />
+      {{ $t("library.statistics.title") }}
+    </NuxtLink>
+
     <!-- Search bar -->
     <div class="mt-5 relative">
       <input
@@ -59,7 +67,11 @@
 </template>
 
 <script setup lang="ts">
-import { Bars3Icon, MagnifyingGlassIcon } from "@heroicons/vue/24/solid";
+import {
+  Bars3Icon,
+  ChartBarIcon,
+  MagnifyingGlassIcon,
+} from "@heroicons/vue/24/solid";
 
 const library = await useLibrary();
 

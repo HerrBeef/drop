@@ -203,6 +203,7 @@ import {
   RectangleStackIcon,
   DocumentIcon,
   ClipboardDocumentListIcon,
+  ChartBarIcon,
 } from "@heroicons/vue/24/outline";
 import type { NavigationItem } from "~/composables/types";
 import { useCurrentNavigationIndex } from "~/composables/current-page-engine";
@@ -224,6 +225,12 @@ const navigation: Array<NavigationItem & { icon: Component }> = [
     route: "/admin/library",
     prefix: "/admin/library",
     icon: ServerStackIcon,
+  },
+  {
+    label: $t("header.admin.playtime"),
+    route: "/admin/playtime",
+    prefix: "/admin/playtime",
+    icon: ChartBarIcon,
   },
   {
     label: $t("header.admin.metadata"),

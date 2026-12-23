@@ -56,7 +56,8 @@ model Game {
   saves       SaveSlot[]
   screenshots Screenshot[]
   tags        GameTag[]
-  playtime    Playtime[]
+  playtime        Playtime[]
+  playtimeSessions PlaytimeSession[]
 
   developers             Company[]               @relation(name: "developers")
   publishers             Company[]               @relation(name: "publishers")
@@ -251,6 +252,23 @@ model Playtime {
 
   @@id([gameId, userId])
   @@index([userId])
+}
+
+model PlaytimeSession {
+  id       String @id
+  gameId   String
+  game     Game   @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  userId   String
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  clientId String
+
+  seconds Int
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([gameId])
+  @@index([userId])
+  @@index([clientId])
 }
 
 model Company {

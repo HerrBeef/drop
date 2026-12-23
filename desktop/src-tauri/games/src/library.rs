@@ -1,12 +1,13 @@
 use bitcode::{Decode, Encode};
 use database::{
     ApplicationTransientStatus, Database, DownloadableMetadata, GameDownloadStatus, GameVersion,
-    borrow_db_checked, borrow_db_mut_checked,
+    PendingPlaytimeSession, borrow_db_checked, borrow_db_mut_checked,
     models::data::{InstalledGameType, UserConfiguration},
 };
 use log::{debug, error, warn};
 use remote::{
     auth::generate_authorization_header,
+    cache::{cache_object_db, get_cached_object_db},
     error::{DropServerError, RemoteAccessError},
     requests::{generate_url, make_authenticated_post},
     utils::{DROP_CLIENT_ASYNC, app_is_offline},
@@ -15,7 +16,9 @@ use serde::{Deserialize, Serialize};
 use std::fs::remove_dir_all;
 use std::thread::spawn;
 use tauri::AppHandle;
+use tokio::sync::Mutex;
 use utils::app_emit;
+use uuid::Uuid;
 
 use crate::state::{GameStatusManager, GameStatusWithTransient};
 
@@ -62,9 +65,15 @@ pub struct GamePlaytime {
     pub seconds: i32,
 }
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 struct PlaytimeUpdate {
+    id: String,
+    client_id: String,
     seconds: u64,
 }
+
+const MAX_PLAYTIME_SESSION_SECONDS: u64 = 31_536_000;
+static PLAYTIME_SYNC_LOCK: Mutex<()> = Mutex::const_new(());
 impl Game {
     pub fn id(&self) -> &String {
         &self.id
@@ -287,40 +296,136 @@ pub async fn on_game_complete(
     Ok(())
 }
 
+fn playtime_client_id(database: &Database) -> Result<String, RemoteAccessError> {
+    database
+        .auth
+        .as_ref()
+        .map(|auth| auth.client_id.clone())
+        .ok_or_else(|| {
+            RemoteAccessError::HandshakeFailed(
+                "Cannot track playtime without an authenticated client".to_owned(),
+            )
+        })
+}
+
+fn queue_playtime_sessions(database: &mut Database, game_id: &str, client_id: &str, seconds: u64) {
+    let mut remaining = seconds;
+    while remaining > 0 {
+        let chunk = remaining.min(MAX_PLAYTIME_SESSION_SECONDS);
+        database.queue_playtime_session(PendingPlaytimeSession::new(
+            Uuid::new_v4().to_string(),
+            game_id.to_owned(),
+            client_id.to_owned(),
+            chunk,
+        ));
+        remaining -= chunk;
+    }
+}
+
+fn migrate_legacy_playtime(database: &mut Database, client_id: &str) {
+    let legacy = std::mem::take(&mut database.pending_playtime);
+    for (game_id, seconds) in legacy {
+        queue_playtime_sessions(database, &game_id, client_id, seconds);
+    }
+}
+
+async fn post_playtime_session(session: &PendingPlaytimeSession) -> Result<i32, RemoteAccessError> {
+    let endpoint = generate_url(&["/api/v1/client/playtime", &session.game_id], &[])?;
+    let response = make_authenticated_post(
+        endpoint,
+        &PlaytimeUpdate {
+            id: session.id.clone(),
+            client_id: session.client_id.clone(),
+            seconds: session.seconds,
+        },
+    )
+    .await?;
+
+    if !response.status().is_success() {
+        let status = response.status().as_u16() as usize;
+        let mut error = response.json().await.unwrap_or(DropServerError {
+            status_code: status,
+            status_message: "Server Error".to_owned(),
+            message: "Invalid response from server.".to_owned(),
+        });
+        error.status_code = status;
+        return Err(RemoteAccessError::InvalidResponse(error));
+    }
+
+    Ok(response.json::<GamePlaytime>().await?.seconds)
+}
+
+fn complete_playtime_session(session: &PendingPlaytimeSession, authoritative_seconds: i32) {
+    let mut database = borrow_db_mut_checked();
+    database.complete_playtime_session(&session.id);
+
+    let cache_key = format!("game/{}", session.game_id);
+    if let Ok(mut game) = get_cached_object_db::<Game>(&cache_key, &database) {
+        if let Some(playtime) = game.playtime.first_mut() {
+            playtime.seconds = authoritative_seconds;
+        } else {
+            game.playtime.push(GamePlaytime {
+                seconds: authoritative_seconds,
+            });
+        }
+        if let Err(error) = cache_object_db(&cache_key, &game, &database) {
+            warn!(
+                "Failed to update cached playtime for {}: {error}",
+                session.game_id
+            );
+        }
+    }
+
+    debug!(
+        "synced playtime session {} for game {}",
+        session.id, session.game_id
+    );
+}
+
+pub async fn sync_pending_playtime() -> Result<(), RemoteAccessError> {
+    let _guard = PLAYTIME_SYNC_LOCK.lock().await;
+
+    {
+        let mut database = borrow_db_mut_checked();
+        let Ok(client_id) = playtime_client_id(&database) else {
+            return Ok(());
+        };
+        migrate_legacy_playtime(&mut database, &client_id);
+    }
+
+    if app_is_offline().await {
+        return Ok(());
+    }
+
+    loop {
+        let session = borrow_db_checked()
+            .pending_playtime_sessions
+            .first()
+            .cloned();
+        let Some(session) = session else {
+            return Ok(());
+        };
+
+        let authoritative_seconds = post_playtime_session(&session).await?;
+        complete_playtime_session(&session, authoritative_seconds);
+    }
+}
+
 pub async fn report_playtime(game_id: String, seconds: u64) -> Result<(), RemoteAccessError> {
     if seconds == 0 {
         return Ok(());
     }
 
-    if app_is_offline().await {
-        borrow_db_mut_checked().queue_playtime(&game_id, seconds);
-        debug!("saved offline playtime for game {game_id}: {seconds} seconds");
-        return Ok(());
+    {
+        let mut database = borrow_db_mut_checked();
+        let client_id = playtime_client_id(&database)?;
+        migrate_legacy_playtime(&mut database, &client_id);
+        queue_playtime_sessions(&mut database, &game_id, &client_id, seconds);
     }
 
-    let result: Result<(), RemoteAccessError> = async {
-        let endpoint = generate_url(&["/api/v1/client/playtime", &game_id], &[])?;
-        let response = make_authenticated_post(endpoint, &PlaytimeUpdate { seconds }).await?;
-
-        if !response.status().is_success() {
-            let status = response.status().as_u16() as usize;
-            let mut error = response.json().await.unwrap_or(DropServerError {
-                status_code: status,
-                status_message: "Server Error".to_owned(),
-                message: "Invalid response from server.".to_owned(),
-            });
-            error.status_code = status;
-            return Err(RemoteAccessError::InvalidResponse(error));
-        }
-
-        Ok(())
-    }
-    .await;
-
-    match result {
+    match sync_pending_playtime().await {
         Err(error) if error.is_retryable() => {
-            borrow_db_mut_checked().queue_playtime(&game_id, seconds);
-            debug!("queued playtime for game {game_id} after a server error: {error}");
+            debug!("playtime for game {game_id} remains queued after a server error: {error}");
             Ok(())
         }
         result => result,
@@ -351,4 +456,66 @@ pub fn push_game_update(
             version,
         }
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{MAX_PLAYTIME_SESSION_SECONDS, migrate_legacy_playtime, queue_playtime_sessions};
+    use database::Database;
+    use std::collections::HashSet;
+
+    #[test]
+    fn new_playtime_is_split_into_uploadable_sessions() {
+        let mut database = Database::default();
+
+        queue_playtime_sessions(
+            &mut database,
+            "game-1",
+            "client-1",
+            MAX_PLAYTIME_SESSION_SECONDS + 1,
+        );
+
+        assert_eq!(database.pending_playtime_sessions.len(), 2);
+        assert_eq!(
+            database.pending_playtime_sessions[0].seconds,
+            MAX_PLAYTIME_SESSION_SECONDS
+        );
+        assert_eq!(database.pending_playtime_sessions[1].seconds, 1);
+        assert!(
+            database
+                .pending_playtime_sessions
+                .iter()
+                .all(|session| session.client_id == "client-1")
+        );
+    }
+
+    #[test]
+    fn legacy_playtime_migrates_without_losing_seconds() {
+        let mut database = Database::default();
+        database
+            .pending_playtime
+            .insert("game-1".to_owned(), MAX_PLAYTIME_SESSION_SECONDS + 5);
+
+        migrate_legacy_playtime(&mut database, "client-1");
+
+        assert!(database.pending_playtime.is_empty());
+        assert_eq!(database.pending_playtime_sessions.len(), 2);
+        assert_eq!(
+            database
+                .pending_playtime_sessions
+                .iter()
+                .map(|session| session.seconds)
+                .sum::<u64>(),
+            MAX_PLAYTIME_SESSION_SECONDS + 5
+        );
+        assert_eq!(
+            database
+                .pending_playtime_sessions
+                .iter()
+                .map(|session| session.id.as_str())
+                .collect::<HashSet<_>>()
+                .len(),
+            2
+        );
+    }
 }

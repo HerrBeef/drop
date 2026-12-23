@@ -21,7 +21,8 @@ model User {
 
     saves       SaveSlot[]
     screenshots Screenshot[]
-    playtime    Playtime[]
+    playtime         Playtime[]
+    playtimeSessions PlaytimeSession[]
 
     groups UserGroup[]
 

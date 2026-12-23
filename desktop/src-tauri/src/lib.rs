@@ -28,7 +28,7 @@ use ::client::{
     compat::UMU_LAUNCHER_EXECUTABLE,
 };
 use ::download_manager::DownloadManagerWrapper;
-use ::games::scan::scan_install_dirs;
+use ::games::{library::sync_pending_playtime, scan::scan_install_dirs};
 use ::process::ProcessManagerWrapper;
 use ::remote::{
     auth::{self, HandshakeRequestBody, HandshakeResponse, generate_authorization_header},
@@ -146,6 +146,12 @@ async fn setup(handle: AppHandle) -> AppState {
     debug!("database is set up");
 
     let (app_status, user) = auth::setup().await;
+
+    if app_status == AppStatus::SignedIn
+        && let Err(error) = sync_pending_playtime().await
+    {
+        warn!("failed to sync pending playtime during startup: {error}");
+    }
 
     let db_handle = borrow_db_checked();
     let mut missing_games = Vec::new();
@@ -527,15 +533,21 @@ pub async fn recieve_handshake(app: AppHandle, path: String) {
 
     let (app_status, user) = auth::setup().await;
 
-    let mut state_lock = app_state.lock();
+    {
+        let mut state_lock = app_state.lock();
 
-    state_lock.status = app_status;
-    state_lock.user = user;
+        state_lock.status = app_status;
+        state_lock.user = user;
 
-    let _ = clear_cached_object("collections");
-    let _ = clear_cached_object("library");
+        let _ = clear_cached_object("collections");
+        let _ = clear_cached_object("library");
+    }
 
-    drop(state_lock);
+    if app_status == AppStatus::SignedIn
+        && let Err(error) = sync_pending_playtime().await
+    {
+        warn!("failed to sync pending playtime after authentication: {error}");
+    }
 
     app_emit!(&app, "auth/finished", ());
 }
