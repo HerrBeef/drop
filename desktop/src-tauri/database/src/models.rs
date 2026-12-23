@@ -81,6 +81,7 @@ pub mod data {
                 override_proton_path: None,
                 override_handler: None,
                 enable_updates: false,
+                manual_launch_executable: false,
             }
         }
 
@@ -92,6 +93,8 @@ pub mod data {
             #[serde(default)]
             pub override_handler: Option<String>,
             pub enable_updates: bool,
+            #[serde(default)]
+            pub manual_launch_executable: bool,
         }
 
         impl Default for UserConfiguration {
