@@ -204,6 +204,7 @@ import {
   DocumentIcon,
   ClipboardDocumentListIcon,
   ChartBarIcon,
+  CubeIcon,
 } from "@heroicons/vue/24/outline";
 import type { NavigationItem } from "~/composables/types";
 import { useCurrentNavigationIndex } from "~/composables/current-page-engine";
@@ -237,6 +238,12 @@ const navigation: Array<NavigationItem & { icon: Component }> = [
     route: "/admin/metadata",
     prefix: "/admin/metadata",
     icon: DocumentIcon,
+  },
+  {
+    label: $t("header.admin.redistributables"),
+    route: "/admin/redistributables",
+    prefix: "/admin/redistributables",
+    icon: CubeIcon,
   },
   {
     label: $t("header.admin.users"),
