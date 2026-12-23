@@ -1,5 +1,7 @@
 import clientHandler from "~/server/internal/clients/handler";
 import sessionHandler from "~/server/internal/session";
+import auditHandler from "~/server/internal/audit";
+import { AuditEvent } from "~/server/internal/audit/events";
 
 export default defineEventHandler(async (h3) => {
   const session = await sessionHandler.getSession(h3);
@@ -23,6 +25,15 @@ export default defineEventHandler(async (h3) => {
     });
 
   const token = await clientHandler.generateAuthToken(clientId);
+
+  auditHandler.logFromRequest(h3, AuditEvent.AccountSettingsAuthorizeClient, {
+    description: `Client "${client.data?.name ?? clientId}" was successfully authorized.`,
+    metadata: {
+      clientId,
+      clientName: client.data?.name,
+      clientPlatform: client.data?.platform,
+    },
+  });
 
   return {
     redirect: `drop://handshake/${clientId}/${token}`,
