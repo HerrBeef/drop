@@ -6,6 +6,7 @@ import { LaunchBoxProvider } from "../internal/metadata/launchbox";
 import { ManualMetadataProvider } from "../internal/metadata/manual";
 import { PCGamingWikiProvider } from "../internal/metadata/pcgamingwiki";
 import { SteamProvider } from "../internal/metadata/steam";
+import { SteamGridDBProvider } from "../internal/metadata/steamgriddb";
 import { logger } from "~/server/internal/logging";
 
 export default defineNitroPlugin(async (_nitro) => {
@@ -15,6 +16,7 @@ export default defineNitroPlugin(async (_nitro) => {
     PCGamingWikiProvider,
     IGDBProvider,
     LaunchBoxProvider,
+    SteamGridDBProvider,
   ];
 
   const providers = new Map<string, MetadataProvider>();
