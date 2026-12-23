@@ -246,17 +246,35 @@ pub async fn on_game_complete(
     let mut game_version: GameVersion = response.json().await?;
     game_version.user_configuration = configuration;
 
-    let mut handle = borrow_db_mut_checked();
-    handle
-        .applications
-        .game_versions
-        .insert(meta.version.clone(), game_version.clone());
-    handle
-        .applications
-        .installed_game_version
-        .insert(meta.id.clone(), meta.clone());
+    {
+        let mut handle = borrow_db_mut_checked();
+        handle
+            .applications
+            .game_versions
+            .insert(meta.version.clone(), game_version.clone());
+        handle
+            .applications
+            .installed_game_version
+            .insert(meta.id.clone(), meta.clone());
+    }
 
-    drop(handle);
+    // Process redistributables for this game/platform
+    let redistributables_satisfied = {
+        let manager = crate::redistributables::RedistributableManager::new(app_handle.clone());
+        let install_path = std::path::Path::new(&install_dir);
+        manager
+            .process_for_game(
+                &meta.id,
+                install_path,
+                meta.target_platform,
+                &game_version.redistributables,
+            )
+            .await
+            .unwrap_or_else(|e| {
+                warn!("redistributable processing failed: {}", e);
+                false
+            })
+    };
 
     let setup_configuration = game_version
         .setups
@@ -266,7 +284,7 @@ pub async fn on_game_complete(
     let status = GameDownloadStatus::Installed {
         version_id: meta.version.clone(),
         install_dir,
-        install_type: if setup_configuration.is_none() {
+        install_type: if setup_configuration.is_none() && redistributables_satisfied {
             InstalledGameType::Installed
         } else {
             InstalledGameType::SetupRequired

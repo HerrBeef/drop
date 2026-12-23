@@ -33,7 +33,7 @@ type VersionDownloadOption = {
       downloadUrl: string | null;
       objectId: string | null;
       sha256: string | null;
-      size: bigint | null;
+      size: string | null;
       installCommand: string;
       installMode: string;
       detectionType: string;
@@ -160,7 +160,7 @@ export default defineClientEventHandler(async (h3) => {
                         downloadUrl: platformConfig.downloadUrl,
                         objectId: platformConfig.objectId,
                         sha256: platformConfig.sha256,
-                        size: platformConfig.size,
+                        size: platformConfig.size?.toString() ?? null,
                         installCommand: platformConfig.installCommand,
                         installMode: platformConfig.installMode,
                         detectionType: platformConfig.detectionType,

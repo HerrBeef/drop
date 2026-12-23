@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   clientFindUnique: vi.fn(),
   clientUpdateMany: vi.fn(),
   gameVersionFindUnique: vi.fn(),
+  gameRedistributableFindMany: vi.fn(),
 }));
 
 vi.mock("~/server/plugins/ca", () => ({
@@ -27,6 +28,7 @@ vi.mock("~/server/internal/db/database", () => ({
       updateMany: mocks.clientUpdateMany,
     },
     gameVersion: { findUnique: mocks.gameVersionFindUnique },
+    gameRedistributable: { findMany: mocks.gameRedistributableFindMany },
   },
 }));
 
@@ -36,6 +38,7 @@ describe("GET /api/v1/client/game/[id]/version/[versionid]", () => {
     mocks.fetchClientCertificate.mockResolvedValue({ cert: "cert-pem" });
     mocks.jwtVerify.mockReturnValue({ sub: "client-1" });
     mocks.clientUpdateMany.mockResolvedValue({ count: 1 });
+    mocks.gameRedistributableFindMany.mockResolvedValue([]);
   });
 
   it("rejects unauthenticated requests with 403", async () => {

@@ -10,6 +10,7 @@ async-trait = "0.1.89"
 atomic-instant-full = "0.1.0"
 bitcode = "0.6.7"
 boxcar = "0.2.14"
+client = { path = "../client", version = "0.1.0" }
 crossbeam-channel = "0.5.15"
 ctr = "0.9.2"
 database = { path = "../database", version = "0.1.0" }
@@ -20,6 +21,7 @@ hex = "0.4.3"
 log = "0.4.28"
 pot = "3.0.1"
 rayon = "1.11.0"
+regex = "1.11.1"
 remote = { path = "../remote", version = "0.1.0" }
 reqwest = "0.12.23"
 serde = { version = "1.0.228", features = ["derive"] }
@@ -28,7 +30,9 @@ serde_with = "3.15.0"
 sha2 = "0.10.9"
 sysinfo = "0.37.2"
 tauri = "*"
-tokio = { version = "*", features = ["rt", "sync"] }
+time = { version = "0.3", features = ["formatting", "macros"] }
+tokio = { version = "*", features = ["rt", "sync", "fs", "io-util"] }
 tokio-util = { version = "*", features = ["io"] }
+url = "2.5.2"
 utils = { path = "../utils", version = "0.1.0" }
 uuid = { version = "1.10.0", features = ["v4"] }

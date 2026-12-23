@@ -337,6 +337,33 @@ struct VersionDownloadOptionRequiredContent {
 
 #[derive(Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+struct VersionDownloadOptionRedistributable {
+    id: String,
+    name: String,
+    version: String,
+    publisher: String,
+    description: String,
+    required: bool,
+    platform: Option<VersionDownloadOptionRedistributablePlatform>,
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct VersionDownloadOptionRedistributablePlatform {
+    platform: Platform,
+    source_type: String,
+    download_url: Option<String>,
+    object_id: Option<String>,
+    sha256: Option<String>,
+    size: Option<String>,
+    install_command: String,
+    install_mode: String,
+    detection_type: String,
+    detection_value: String,
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct VersionDownloadOption {
     pub game_id: String,
     pub version_id: String,
@@ -345,6 +372,8 @@ pub struct VersionDownloadOption {
     pub platform: Platform,
     size: GameSize,
     required_content: Vec<VersionDownloadOptionRequiredContent>,
+    #[serde(default)]
+    required_redistributables: Vec<VersionDownloadOptionRedistributable>,
 }
 #[derive(Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]

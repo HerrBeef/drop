@@ -59,6 +59,7 @@ mod download_manager;
 mod downloads;
 mod games;
 mod process;
+mod redistributables;
 mod remote;
 mod scheduler;
 mod settings;
@@ -69,6 +70,7 @@ use download_manager::*;
 use downloads::*;
 use games::*;
 use process::*;
+use redistributables::*;
 use remote::*;
 use settings::*;
 
@@ -266,6 +268,10 @@ pub fn run() {
             fetch_game_status,
             fetch_game_version_options,
             update_game_configuration,
+            // Redistributables
+            fetch_game_redistributables,
+            install_game_redistributable,
+            skip_game_redistributable,
             // Downloads
             download_game,
             resume_download,
