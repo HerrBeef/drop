@@ -518,19 +518,17 @@ export class ScimManager {
     if (members.length === 0) return [];
     const users = await prisma.user.findMany({
       where: {
-        OR: members.flatMap((m) => [
-          { externalId: m.value },
-          { id: m.value },
-        ]),
+        OR: members.flatMap((m) => [{ externalId: m.value }, { id: m.value }]),
       },
       select: { id: true },
     });
     return users.map((u) => u.id);
   }
 
-  private parseUserFilter(
-    filter: string | undefined,
-  ): { username?: string; externalId?: string } {
+  private parseUserFilter(filter: string | undefined): {
+    username?: string;
+    externalId?: string;
+  } {
     if (!filter) return {};
     const match = filter.match(
       /^\s*(userName|externalId)\s+eq\s+"([^"]*)"\s*$/i,
@@ -542,9 +540,7 @@ export class ScimManager {
     return { externalId: value };
   }
 
-  private parseGroupFilter(
-    filter: string | undefined,
-  ): { name?: string } {
+  private parseGroupFilter(filter: string | undefined): { name?: string } {
     if (!filter) return {};
     const match = filter.match(/^\s*displayName\s+eq\s+"([^"]*)"\s*$/i);
     if (!match) return {};
@@ -585,9 +581,7 @@ export class ScimManager {
     return undefined;
   }
 
-  private extractMemberValues(
-    value: unknown,
-  ): Array<{ value: string }> {
+  private extractMemberValues(value: unknown): Array<{ value: string }> {
     if (!Array.isArray(value)) {
       if (
         value !== null &&

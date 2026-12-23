@@ -115,9 +115,9 @@ describe("SCIM ServiceProviderConfig", () => {
 
   it("rejects unauthorized with 403", async () => {
     mocks.allowSystemACL.mockResolvedValue(false);
-    await expect(
-      serviceProviderConfig(makeEvent({})),
-    ).rejects.toMatchObject({ statusCode: 403 });
+    await expect(serviceProviderConfig(makeEvent({}))).rejects.toMatchObject({
+      statusCode: 403,
+    });
   });
 
   it("returns SCIM-compliant config", async () => {
@@ -177,9 +177,7 @@ describe("SCIM Users - List", () => {
     mocks.userFindMany.mockResolvedValue([mockUser]);
     mocks.userCount.mockResolvedValue(1);
 
-    await listUsers(
-      makeEvent({ path: '/?filter=userName eq "alice"' }),
-    );
+    await listUsers(makeEvent({ path: '/?filter=userName eq "alice"' }));
 
     expect(mocks.userFindMany).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -354,9 +352,7 @@ describe("SCIM Users - Patch", () => {
   it("patches active status", async () => {
     mocks.userFindFirst.mockResolvedValue(mockUser);
     mocks.userUpdate.mockResolvedValue({ ...mockUser, enabled: false });
-    mocks.searchSessions.mockResolvedValue([
-      { token: "session-1" },
-    ]);
+    mocks.searchSessions.mockResolvedValue([{ token: "session-1" }]);
     mocks.signoutByToken.mockResolvedValue(true);
 
     await patchUser(

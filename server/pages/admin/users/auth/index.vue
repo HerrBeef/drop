@@ -137,21 +137,19 @@ const authenticationMechanisms: Array<{
   route?: string;
   enabled: boolean;
   settings?: { [key: string]: string | undefined } | undefined | boolean;
-}> = (
-  [
-    {
-      name: t("users.admin.authentication.simple"),
-      mec: "Simple" as const,
-      icon: IconsSimpleAuthenticationLogo,
-      route: "/admin/users/auth/simple",
-    },
-    {
-      name: t("users.admin.authentication.oidc"),
-      mec: "OpenID" as const,
-      icon: IconsSSOLogo,
-    },
-  ]
-).map((e) => ({
+}> = [
+  {
+    name: t("users.admin.authentication.simple"),
+    mec: "Simple" as const,
+    icon: IconsSimpleAuthenticationLogo,
+    route: "/admin/users/auth/simple",
+  },
+  {
+    name: t("users.admin.authentication.oidc"),
+    mec: "OpenID" as const,
+    icon: IconsSSOLogo,
+  },
+].map((e) => ({
   ...e,
   enabled: !!enabledMechanisms[e.mec],
   settings:
