@@ -8,6 +8,8 @@ import type {
   _FetchCompanyMetadataParams,
   CompanyMetadata,
   GameMetadataRating,
+  _FetchImagesParams,
+  ProviderImage,
 } from "./types";
 import * as jdenticon from "jdenticon";
 import type { TaskRunContext } from "../tasks";
@@ -420,5 +422,44 @@ export class ScreenScraperProvider implements MetadataProvider {
     // ScreenScraper API does not provide a company/developer search endpoint.
     // Developer and publisher info is embedded in game responses.
     return undefined;
+  }
+
+  async fetchImages(params: _FetchImagesParams): Promise<ProviderImage[]> {
+    const { id } = params;
+    const images: ProviderImage[] = [];
+
+    const requestParams = new URLSearchParams({ jeuid: id });
+    const response = await this.request<SSGameInfoResponse>(
+      "jeuInfos.php",
+      requestParams,
+    );
+
+    if (!response?.header || response.header.success !== "true") return [];
+
+    const game = response.response?.jeu;
+    if (!game?.medias) return [];
+
+    const mediaTypeMap: Record<string, ProviderImage["type"]> = {
+      "box-2D": "cover",
+      "box-3D": "cover",
+      ss: "screenshot",
+      wheel: "logo",
+      marquee: "banner",
+      "support-2D": "other",
+      video: "other",
+    };
+
+    for (const [index, media] of game.medias.entries()) {
+      if (!media.url) continue;
+      const type = mediaTypeMap[media.type] ?? "other";
+      images.push({
+        url: media.url,
+        type,
+        source: MetadataSource.ScreenScraper,
+        sourceImageId: `${game.id}-${media.type}-${index}`,
+      });
+    }
+
+    return images;
   }
 }

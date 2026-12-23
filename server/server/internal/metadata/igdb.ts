@@ -18,6 +18,8 @@ import type {
   GameMetadata,
   _FetchCompanyMetadataParams,
   CompanyMetadata,
+  _FetchImagesParams,
+  ProviderImage,
 } from "./types";
 import { DateTime } from "luxon";
 import * as jdenticon from "jdenticon";
@@ -631,5 +633,61 @@ export class IGDBProvider implements MetadataProvider {
     }
 
     return undefined;
+  }
+
+  async fetchImages(params: _FetchImagesParams): Promise<ProviderImage[]> {
+    const { id } = params;
+    const images: ProviderImage[] = [];
+
+    const body = `where id = ${id}; fields cover,artworks,screenshots;`;
+    const games = await this.request<IGDBGameFull>("games", body);
+    const game = games?.[0];
+    if (!game) return [];
+
+    if (game.cover !== undefined) {
+      try {
+        const coverUrl = await this.getCoverURL(game.cover);
+        const iconUrl = await this.getIconURL(game.cover);
+        images.push({
+          url: coverUrl,
+          thumbnailUrl: iconUrl,
+          type: "cover",
+          source: MetadataSource.IGDB,
+          sourceImageId: `${id}-cover`,
+        });
+      } catch {
+        // Ignore cover fetch errors
+      }
+    }
+
+    for (const [index, art] of (game.artworks ?? []).entries()) {
+      try {
+        const artUrl = await this.getArtworkURL(art);
+        images.push({
+          url: artUrl,
+          type: "screenshot",
+          source: MetadataSource.IGDB,
+          sourceImageId: `${id}-artwork-${index}`,
+        });
+      } catch {
+        // Ignore artwork fetch errors
+      }
+    }
+
+    for (const [index, screenshot] of (game.screenshots ?? []).entries()) {
+      try {
+        const screenshotUrl = await this.getScreenshotURL(screenshot);
+        images.push({
+          url: screenshotUrl,
+          type: "screenshot",
+          source: MetadataSource.IGDB,
+          sourceImageId: `${id}-screenshot-${index}`,
+        });
+      } catch {
+        // Ignore screenshot fetch errors
+      }
+    }
+
+    return images;
   }
 }

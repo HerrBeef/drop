@@ -306,7 +306,15 @@
                   {{ $t("library.admin.game.imageLibraryDescription") }}
                 </p>
               </div>
-              <div class="flex-shrink-0">
+              <div class="flex-shrink-0 flex gap-x-2">
+                <button
+                  type="button"
+                  class="relative inline-flex items-center rounded-md bg-zinc-700 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-zinc-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-600"
+                  @click="() => openProviderImagesModal()"
+                >
+                  <PhotoIcon class="size-4 mr-1.5" />
+                  {{ $t("library.admin.game.browseProviderImages") }}
+                </button>
                 <button
                   type="button"
                   class="relative inline-flex items-center rounded-md bg-blue-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
@@ -389,6 +397,65 @@
       :multiple="true"
       @upload="(result: GameModel) => uploadAfterImageUpload(result)"
     />
+    <ModalTemplate v-model="showProviderImagesModal">
+      <template #default>
+        <div class="p-4">
+          <div
+            v-if="providerImagesLoading"
+            class="text-zinc-400 text-center py-8"
+          >
+            {{ $t("loading") }}
+          </div>
+          <div
+            v-else-if="providerImages.length === 0"
+            class="text-zinc-400 text-center py-8"
+          >
+            {{ $t("library.admin.game.noProviderImages") }}
+          </div>
+          <div
+            v-else
+            class="grid grid-cols-2 grid-flow-dense gap-4 max-h-[70vh] overflow-y-auto"
+          >
+            <div
+              v-for="(image, imageIdx) in providerImages"
+              :key="imageIdx"
+              class="group relative flex items-center bg-zinc-950/30"
+            >
+              <img
+                :src="image.thumbnailUrl ?? image.url"
+                class="w-full h-auto"
+              />
+              <div
+                class="transition-all lg:opacity-0 lg:group-hover:opacity-100 absolute inset-0 flex flex-col items-center justify-center gap-y-2 bg-zinc-950/50"
+              >
+                <span
+                  class="inline-flex items-center rounded-full bg-zinc-800 px-2 py-0.5 text-xs font-medium text-zinc-300"
+                >
+                  {{ image.type }}
+                </span>
+                <button
+                  type="button"
+                  :disabled="importingImageIdx === imageIdx"
+                  class="inline-flex items-center gap-x-1.5 rounded-md bg-blue-600 px-1.5 py-0.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-500 transition-all duration-200 hover:scale-105 hover:shadow-lg hover:shadow-blue-500/25 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:opacity-50"
+                  @click="() => importProviderImage(image, imageIdx)"
+                >
+                  {{ $t("import") }}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </template>
+      <template #buttons>
+        <button
+          type="button"
+          class="mt-3 inline-flex w-full justify-center rounded-md bg-zinc-900 px-3 py-2 text-sm font-semibold text-zinc-100 shadow-sm ring-1 ring-inset ring-zinc-700 hover:bg-zinc-950 transition-all duration-200 hover:scale-105 hover:shadow-lg active:scale-95 sm:mt-0 sm:w-auto"
+          @click="showProviderImagesModal = false"
+        >
+          {{ $t("common.close") }}
+        </button>
+      </template>
+    </ModalTemplate>
     <ModalTemplate v-model="showAddCarouselModal">
       <template #default>
         <div
@@ -588,6 +655,18 @@ const showUploadModal = ref(false);
 const showAddCarouselModal = ref(false);
 const showAddImageDescriptionModal = ref(false);
 const showEditCoreMetadata = ref(false);
+const showProviderImagesModal = ref(false);
+const providerImages = ref<
+  Array<{
+    url: string;
+    thumbnailUrl?: string;
+    type: string;
+    width?: number;
+    height?: number;
+  }>
+>([]);
+const providerImagesLoading = ref(false);
+const importingImageIdx = ref<number | null>(null);
 const mobileShowFinalDescription = ref(true);
 
 const game = defineModel<SerializeObject<AdminFetchGameType>>({
@@ -948,6 +1027,84 @@ async function deleteImage(id: string) {
 async function uploadAfterImageUpload(result: GameModel) {
   if (!game.value) return;
   game.value.mImageLibraryObjectIds = result.mImageLibraryObjectIds;
+}
+
+async function openProviderImagesModal() {
+  if (!game.value) return;
+  showProviderImagesModal.value = true;
+  providerImagesLoading.value = true;
+  providerImages.value = [];
+
+  try {
+    const result = await $headwaterFetch<
+      Array<{
+        url: string;
+        thumbnailUrl?: string;
+        type: string;
+        width?: number;
+        height?: number;
+      }>
+    >(`/api/v1/admin/game/:id/provider-images`, {
+      params: { id: game.value.id },
+    });
+    providerImages.value = Array.isArray(result)
+      ? result
+      : ((result as unknown as { images: typeof providerImages.value })
+          .images ?? []);
+  } catch (e) {
+    createModal(
+      ModalType.Notification,
+      {
+        title: t("errors.game.providerImages.title"),
+        description: t("errors.game.providerImages.description", [
+          (e as H3Error)?.statusMessage ?? t("errors.unknown"),
+        ]),
+        buttonText: t("common.close"),
+      },
+      (e, c) => c(),
+    );
+    showProviderImagesModal.value = false;
+  } finally {
+    providerImagesLoading.value = false;
+  }
+}
+
+async function importProviderImage(
+  image: { url: string; type: string },
+  index: number,
+) {
+  if (!game.value) return;
+  importingImageIdx.value = index;
+
+  try {
+    const result = await $headwaterFetch<GameModel>(
+      `/api/v1/admin/game/:id/provider-images`,
+      {
+        method: "POST",
+        params: { id: game.value.id },
+        body: {
+          url: image.url,
+          type: image.type,
+        },
+      },
+    );
+    game.value.mImageLibraryObjectIds = result.mImageLibraryObjectIds;
+    showProviderImagesModal.value = false;
+  } catch (e) {
+    createModal(
+      ModalType.Notification,
+      {
+        title: t("errors.game.importProviderImage.title"),
+        description: t("errors.game.importProviderImage.description", [
+          (e as H3Error)?.statusMessage ?? t("errors.unknown"),
+        ]),
+        buttonText: t("common.close"),
+      },
+      (e, c) => c(),
+    );
+  } finally {
+    importingImageIdx.value = null;
+  }
 }
 
 function addImageToCarousel(id: string) {

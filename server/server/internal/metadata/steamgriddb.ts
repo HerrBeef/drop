@@ -7,6 +7,8 @@ import type {
   GameMetadata,
   _FetchCompanyMetadataParams,
   CompanyMetadata,
+  _FetchImagesParams,
+  ProviderImage,
 } from "./types";
 import * as jdenticon from "jdenticon";
 import type { TaskRunContext } from "../tasks";
@@ -259,5 +261,72 @@ export class SteamGridDBProvider implements MetadataProvider {
   ): Promise<CompanyMetadata | undefined> {
     // SteamGridDB does not provide company/publisher data
     return undefined;
+  }
+
+  async fetchImages(params: _FetchImagesParams): Promise<ProviderImage[]> {
+    const { id } = params;
+    const images: ProviderImage[] = [];
+
+    const [gridsResponse, heroesResponse, logosResponse, iconsResponse] =
+      await Promise.all([
+        this.request<SGDBGridResponse>(`/grids/game/${id}`),
+        this.request<SGDBImageResponse>(`/heroes/game/${id}`),
+        this.request<SGDBImageResponse>(`/logos/game/${id}`),
+        this.request<SGDBImageResponse>(`/icons/game/${id}`),
+      ]);
+
+    const grids = gridsResponse?.data ?? [];
+    const heroes = heroesResponse?.data ?? [];
+    const logos = logosResponse?.data ?? [];
+    const icons = iconsResponse?.data ?? [];
+
+    for (const grid of grids) {
+      if (grid.nsfw) continue;
+      const isVertical = grid.height > grid.width;
+      images.push({
+        url: grid.url,
+        thumbnailUrl: grid.thumb,
+        type: isVertical ? "cover" : "banner",
+        width: grid.width,
+        height: grid.height,
+        source: MetadataSource.SteamGridDB,
+        sourceImageId: grid.id.toString(),
+      });
+    }
+
+    for (const hero of heroes) {
+      if (hero.tags?.includes("nsfw")) continue;
+      images.push({
+        url: hero.url,
+        thumbnailUrl: hero.thumb,
+        type: "banner",
+        source: MetadataSource.SteamGridDB,
+        sourceImageId: hero.id.toString(),
+      });
+    }
+
+    for (const logo of logos) {
+      if (logo.tags?.includes("nsfw")) continue;
+      images.push({
+        url: logo.url,
+        thumbnailUrl: logo.thumb,
+        type: "logo",
+        source: MetadataSource.SteamGridDB,
+        sourceImageId: logo.id.toString(),
+      });
+    }
+
+    for (const icon of icons) {
+      if (icon.tags?.includes("nsfw")) continue;
+      images.push({
+        url: icon.url,
+        thumbnailUrl: icon.thumb,
+        type: "icon",
+        source: MetadataSource.SteamGridDB,
+        sourceImageId: icon.id.toString(),
+      });
+    }
+
+    return images;
   }
 }

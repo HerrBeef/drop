@@ -295,9 +295,17 @@
         "description": "Headwater failed to update the game description: {0}",
         "title": "Failed to update game description"
       },
+      "importProviderImage": {
+        "description": "Headwater failed to import the provider image: {0}",
+        "title": "Failed to import image"
+      },
       "metadata": {
         "description": "Headwater failed to update the game's metadata: {0}",
         "title": "Failed to update metadata"
+      },
+      "providerImages": {
+        "description": "Headwater failed to fetch provider images: {0}",
+        "title": "Failed to fetch provider images"
       }
     },
     "invalidBody": "Invalid request body: {0}",
@@ -412,6 +420,7 @@
       "version": "Version"
     }
   },
+  "import": "Import",
   "library": {
     "addGames": "All Games",
     "addToLib": "Add to Library",
@@ -430,6 +439,7 @@
         "ageRatingLabel": "{organization}: {rating}",
         "ageRatings": "Age Ratings",
         "ageRatingsEmpty": "No age ratings set",
+        "browseProviderImages": "Browse provider",
         "currentBanner": "banner",
         "currentCover": "cover",
         "deleteImage": "Delete image",
@@ -443,6 +453,7 @@
         "imageCarouselEmpty": "No images added to the carousel yet.",
         "imageLibrary": "Image library",
         "imageLibraryDescription": "Please note all images uploaded are accessible to all users through browser dev-tools.",
+        "noProviderImages": "No images available from the metadata provider.",
         "removeAgeRating": "Remove",
         "removeImageCarousel": "Remove image",
         "setBanner": "Set as banner",
@@ -668,6 +679,7 @@
     },
     "subheader": "Organize your games into collections for easy access, and access all your games."
   },
+  "loading": "Loading…",
   "news": {
     "article": {
       "add": "Add",
