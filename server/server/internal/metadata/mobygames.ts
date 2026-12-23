@@ -8,6 +8,8 @@ import type {
   _FetchCompanyMetadataParams,
   CompanyMetadata,
   GameMetadataRating,
+  _FetchImagesParams,
+  ProviderImage,
 } from "./types";
 import * as jdenticon from "jdenticon";
 import type { TaskRunContext } from "../tasks";
@@ -306,5 +308,43 @@ export class MobyGamesProvider implements MetadataProvider {
   ): Promise<CompanyMetadata | undefined> {
     // MobyGames API does not provide a company/developer search endpoint
     return undefined;
+  }
+
+  async fetchImages(params: _FetchImagesParams): Promise<ProviderImage[]> {
+    const { id } = params;
+    const images: ProviderImage[] = [];
+
+    const response = await this.request<MobyGamesResponse>(
+      `/games?id=${id}&format=normal`,
+    );
+
+    const game = response?.games?.[0];
+    if (!game) return [];
+
+    if (game.sample_cover) {
+      images.push({
+        url: game.sample_cover.image,
+        thumbnailUrl: game.sample_cover.thumbnail_image,
+        type: "cover",
+        width: game.sample_cover.width,
+        height: game.sample_cover.height,
+        source: MetadataSource.MobyGames,
+        sourceImageId: `${game.game_id}-cover`,
+      });
+    }
+
+    for (const [index, screenshot] of (
+      game.sample_screenshots ?? []
+    ).entries()) {
+      images.push({
+        url: screenshot.image,
+        thumbnailUrl: screenshot.thumbnail_image,
+        type: "screenshot",
+        source: MetadataSource.MobyGames,
+        sourceImageId: `${game.game_id}-screenshot-${index}`,
+      });
+    }
+
+    return images;
   }
 }

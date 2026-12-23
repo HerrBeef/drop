@@ -1,5 +1,8 @@
 import type { Company, GameRating } from "~/prisma/client";
-import type { AgeRatingOrganization } from "~/prisma/client/enums";
+import type {
+  AgeRatingOrganization,
+  MetadataSource,
+} from "~/prisma/client/enums";
 import type { TransactionDataType } from "../objects/transactional";
 import type { ObjectReference } from "../objects/objectHandler";
 
@@ -82,4 +85,27 @@ export interface _FetchGameMetadataParams {
 export interface _FetchCompanyMetadataParams {
   query: string;
   createObject: (data: TransactionDataType) => ObjectReference;
+}
+
+export type ProviderImageType =
+  | "cover"
+  | "banner"
+  | "screenshot"
+  | "icon"
+  | "logo"
+  | "other";
+
+export interface ProviderImage {
+  url: string;
+  thumbnailUrl?: string;
+  type: ProviderImageType;
+  width?: number;
+  height?: number;
+  source: MetadataSource;
+  sourceImageId?: string;
+}
+
+export interface _FetchImagesParams {
+  id: string;
+  name: string;
 }

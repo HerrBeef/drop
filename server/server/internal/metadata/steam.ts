@@ -15,6 +15,8 @@ import type {
   CompanyMetadata,
   GameMetadataRating,
   GameMetadataAgeRating,
+  _FetchImagesParams,
+  ProviderImage,
 } from "./types";
 import type { TaskRunContext } from "../tasks";
 import * as jdenticon from "jdenticon";
@@ -1136,5 +1138,69 @@ export class SteamProvider implements MetadataProvider {
       .replace(/&gt;/g, ">")
       .replace(/&quot;/g, '"')
       .replace(/&#39;/g, "'");
+  }
+
+  async fetchImages(params: _FetchImagesParams): Promise<ProviderImage[]> {
+    const { id } = params;
+    const images: ProviderImage[] = [];
+
+    const response = await this._fetchGameDetails([id], {
+      include_assets: true,
+      include_screenshots: true,
+    });
+
+    if (response.length === 0) return [];
+
+    const game = response[0] as SteamAppDetailsLarge;
+    const imageURLFormat = game.assets?.asset_url_format;
+
+    if (game.assets?.library_capsule_2x) {
+      images.push({
+        url: this._getImageUrl(game.assets.library_capsule_2x, imageURLFormat),
+        type: "cover",
+        source: MetadataSource.Steam,
+        sourceImageId: `${id}-cover-2x`,
+      });
+    }
+    if (game.assets?.library_capsule) {
+      images.push({
+        url: this._getImageUrl(game.assets.library_capsule, imageURLFormat),
+        type: "cover",
+        source: MetadataSource.Steam,
+        sourceImageId: `${id}-cover`,
+      });
+    }
+    if (game.assets?.library_hero) {
+      images.push({
+        url: this._getImageUrl(game.assets.library_hero, imageURLFormat),
+        type: "banner",
+        source: MetadataSource.Steam,
+        sourceImageId: `${id}-hero`,
+      });
+    }
+    if (game.assets?.community_icon) {
+      images.push({
+        url: `https://cdn.fastly.steamstatic.com/steamcommunity/public/images/apps/${game.appid}/${game.assets.community_icon}.jpg`,
+        type: "icon",
+        source: MetadataSource.Steam,
+        sourceImageId: `${id}-icon`,
+      });
+    }
+
+    const screenshots = [
+      ...(game.screenshots?.all_ages_screenshots || []),
+      ...(game.screenshots?.mature_content_screenshots || []),
+    ].sort((a, b) => a.ordinal - b.ordinal);
+
+    for (const screenshot of screenshots) {
+      images.push({
+        url: this._getImageUrl(screenshot.filename),
+        type: "screenshot",
+        source: MetadataSource.Steam,
+        sourceImageId: `${id}-screenshot-${screenshot.ordinal}`,
+      });
+    }
+
+    return images;
   }
 }

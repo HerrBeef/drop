@@ -7,6 +7,8 @@ import type {
   GameMetadata,
   _FetchCompanyMetadataParams,
   CompanyMetadata,
+  _FetchImagesParams,
+  ProviderImage,
 } from "./types";
 import * as jdenticon from "jdenticon";
 import type { TaskRunContext } from "../tasks";
@@ -306,5 +308,26 @@ export class ItchIoProvider implements MetadataProvider {
       logo,
       banner: logo,
     };
+  }
+
+  async fetchImages(params: _FetchImagesParams): Promise<ProviderImage[]> {
+    const { id } = params;
+    const images: ProviderImage[] = [];
+
+    const response = await this.request<ItchGetGameResponse>(`/games/${id}`);
+    const game = response?.game;
+    if (!game) return [];
+
+    const coverUrl = this.getCoverUrl(game);
+    if (coverUrl) {
+      images.push({
+        url: coverUrl,
+        type: "cover",
+        source: MetadataSource.ItchIo,
+        sourceImageId: `${game.id}-cover`,
+      });
+    }
+
+    return images;
   }
 }

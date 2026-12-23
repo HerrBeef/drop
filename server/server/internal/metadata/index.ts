@@ -5,12 +5,14 @@ import prisma from "../db/database";
 import type {
   _FetchGameMetadataParams,
   _FetchCompanyMetadataParams,
+  _FetchImagesParams,
   GameMetadata,
   GameMetadataAgeRating,
   GameMetadataSearchResult,
   InternalGameMetadataResult,
   CompanyMetadata,
   GameMetadataRating,
+  ProviderImage,
 } from "./types";
 import { ObjectTransactionalHandler } from "../objects/transactional";
 import { PriorityListIndexed } from "../utils/prioritylist";
@@ -38,19 +40,26 @@ export class MissingMetadataProviderConfig extends Error {
 
 export const HeadwaterUserAgent = `Headwater/${systemConfig.getHeadwaterVersion()}`;
 
-export abstract class MetadataProvider {
-  abstract name(): string;
-  abstract source(): MetadataSource;
+export interface MetadataProvider {
+  name(): string;
+  source(): MetadataSource;
 
-  abstract search(query: string): Promise<GameMetadataSearchResult[]>;
-  abstract fetchGame(
+  search(query: string): Promise<GameMetadataSearchResult[]>;
+  fetchGame(
     params: _FetchGameMetadataParams,
     taskRunContext?: TaskRunContext,
   ): Promise<GameMetadata>;
-  abstract fetchCompany(
+  fetchCompany(
     params: _FetchCompanyMetadataParams,
     taskRunContext?: TaskRunContext,
   ): Promise<CompanyMetadata | undefined>;
+
+  /**
+   * Fetch available images for a game from this provider.
+   * Used by the admin UI to browse and import additional images.
+   * Returns an empty array if the provider doesn't support image browsing.
+   */
+  fetchImages?(params: _FetchImagesParams): Promise<ProviderImage[]>;
 }
 
 export class MetadataHandler {
