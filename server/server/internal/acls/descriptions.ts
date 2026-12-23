@@ -34,6 +34,7 @@ export const userACLDescriptions: ObjectFromList<typeof userACLs> = {
     "Remove a game from any collection (excluding library).",
   "library:add": "Add a game to your library.",
   "library:remove": "Remove a game from your library.",
+  "playtime:read": "Read your game playtime statistics.",
 
   "clients:read": "Read the clients connected to this account",
   "clients:revoke": "Remove clients connected to this account",
@@ -77,6 +78,7 @@ export const systemACLDescriptions: ObjectFromList<typeof systemACLs> = {
   "notifications:delete": "Delete system notifications.",
 
   "game:read": "Fetch a given game on this instance.",
+  "playtime:read": "Read playtime totals for every game and player.",
   "game:update": "Update a game on this instance.",
   "game:delete": "Delete a game on this instance.",
   "game:version:update": "Update the version order on a game.",

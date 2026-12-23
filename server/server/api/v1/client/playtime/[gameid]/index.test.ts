@@ -10,7 +10,11 @@ const mocks = vi.hoisted(() => ({
   clientUpdateMany: vi.fn(),
   gameFindUnique: vi.fn(),
   playtimeFindUnique: vi.fn(),
+  playtimeFindUniqueOrThrow: vi.fn(),
   playtimeUpsert: vi.fn(),
+  playtimeSessionCreateMany: vi.fn(),
+  playtimeSessionFindUnique: vi.fn(),
+  transaction: vi.fn(),
 }));
 
 vi.mock("~/server/plugins/ca", () => ({
@@ -32,8 +36,14 @@ vi.mock("~/server/internal/db/database", () => ({
     game: { findUnique: mocks.gameFindUnique },
     playtime: {
       findUnique: mocks.playtimeFindUnique,
+      findUniqueOrThrow: mocks.playtimeFindUniqueOrThrow,
       upsert: mocks.playtimeUpsert,
     },
+    playtimeSession: {
+      createMany: mocks.playtimeSessionCreateMany,
+      findUnique: mocks.playtimeSessionFindUnique,
+    },
+    $transaction: mocks.transaction,
   },
 }));
 
@@ -53,6 +63,30 @@ describe("client playtime for a game", () => {
     mocks.clientUpdateMany.mockResolvedValue({ count: 1 });
     mockClient(["TrackPlaytime"]);
     mocks.gameFindUnique.mockResolvedValue({ id: "g1" });
+    mocks.transaction.mockImplementation(
+      async (
+        callback: (transaction: {
+          playtimeSession: {
+            createMany: typeof mocks.playtimeSessionCreateMany;
+            findUnique: typeof mocks.playtimeSessionFindUnique;
+          };
+          playtime: {
+            findUniqueOrThrow: typeof mocks.playtimeFindUniqueOrThrow;
+            upsert: typeof mocks.playtimeUpsert;
+          };
+        }) => unknown,
+      ) =>
+        callback({
+          playtimeSession: {
+            createMany: mocks.playtimeSessionCreateMany,
+            findUnique: mocks.playtimeSessionFindUnique,
+          },
+          playtime: {
+            findUniqueOrThrow: mocks.playtimeFindUniqueOrThrow,
+            upsert: mocks.playtimeUpsert,
+          },
+        }),
+    );
   });
 
   describe("GET /api/v1/client/playtime/[gameid]", () => {
@@ -150,7 +184,7 @@ describe("client playtime for a game", () => {
       ).rejects.toMatchObject({ statusCode: 400 });
     });
 
-    it("upserts the playtime with an increment", async () => {
+    it("upserts legacy playtime with an increment", async () => {
       const playtime = { gameId: "g1", userId: "user-1", seconds: 120 };
       mocks.playtimeUpsert.mockResolvedValue(playtime);
 
@@ -164,6 +198,112 @@ describe("client playtime for a game", () => {
         create: { gameId: "g1", userId: "user-1", seconds: 60 },
         update: { seconds: { increment: 60 } },
       });
+      expect(mocks.transaction).not.toHaveBeenCalled();
+    });
+
+    it("records a new session and increments playtime once", async () => {
+      const sessionId = "123e4567-e89b-42d3-a456-426614174000";
+      const playtime = { gameId: "g1", userId: "user-1", seconds: 60 };
+      mocks.playtimeSessionCreateMany.mockResolvedValue({ count: 1 });
+      mocks.playtimeUpsert.mockResolvedValue(playtime);
+
+      const result = await postHandler(
+        makeClientEvent({
+          params: { gameid: "g1" },
+          body: { id: sessionId, clientId: "client-1", seconds: 60 },
+        }),
+      );
+
+      expect(result).toEqual(playtime);
+      expect(mocks.playtimeSessionCreateMany).toHaveBeenCalledWith({
+        data: {
+          id: sessionId,
+          gameId: "g1",
+          userId: "user-1",
+          clientId: "client-1",
+          seconds: 60,
+        },
+        skipDuplicates: true,
+      });
+      expect(mocks.playtimeUpsert).toHaveBeenCalledWith({
+        where: { gameId_userId: { gameId: "g1", userId: "user-1" } },
+        create: { gameId: "g1", userId: "user-1", seconds: 60 },
+        update: { seconds: { increment: 60 } },
+      });
+    });
+
+    it("does not increment playtime for a duplicate session", async () => {
+      const sessionId = "123e4567-e89b-42d3-a456-426614174000";
+      const playtime = { gameId: "g1", userId: "user-1", seconds: 60 };
+      mocks.playtimeSessionCreateMany.mockResolvedValue({ count: 0 });
+      mocks.playtimeSessionFindUnique.mockResolvedValue({
+        id: sessionId,
+        gameId: "g1",
+        userId: "user-1",
+        clientId: "client-1",
+        seconds: 60,
+      });
+      mocks.playtimeFindUniqueOrThrow.mockResolvedValue(playtime);
+
+      const result = await postHandler(
+        makeClientEvent({
+          params: { gameid: "g1" },
+          body: { id: sessionId, clientId: "client-1", seconds: 60 },
+        }),
+      );
+
+      expect(result).toEqual(playtime);
+      expect(mocks.playtimeUpsert).not.toHaveBeenCalled();
+    });
+
+    it("rejects a duplicate session with different data", async () => {
+      const sessionId = "123e4567-e89b-42d3-a456-426614174000";
+      mocks.playtimeSessionCreateMany.mockResolvedValue({ count: 0 });
+      mocks.playtimeSessionFindUnique.mockResolvedValue({
+        id: sessionId,
+        gameId: "g1",
+        userId: "user-1",
+        clientId: "client-1",
+        seconds: 30,
+      });
+
+      await expect(
+        postHandler(
+          makeClientEvent({
+            params: { gameid: "g1" },
+            body: { id: sessionId, clientId: "client-1", seconds: 60 },
+          }),
+        ),
+      ).rejects.toMatchObject({ statusCode: 409 });
+      expect(mocks.playtimeUpsert).not.toHaveBeenCalled();
+    });
+
+    it("rejects a session submitted by a different client", async () => {
+      await expect(
+        postHandler(
+          makeClientEvent({
+            params: { gameid: "g1" },
+            body: {
+              id: "123e4567-e89b-42d3-a456-426614174000",
+              clientId: "client-2",
+              seconds: 60,
+            },
+          }),
+        ),
+      ).rejects.toMatchObject({ statusCode: 409 });
+      expect(mocks.transaction).not.toHaveBeenCalled();
+    });
+
+    it("rejects an invalid session UUID", async () => {
+      await expect(
+        postHandler(
+          makeClientEvent({
+            params: { gameid: "g1" },
+            body: { id: "not-a-uuid", clientId: "client-1", seconds: 60 },
+          }),
+        ),
+      ).rejects.toMatchObject({ statusCode: 400 });
+      expect(mocks.transaction).not.toHaveBeenCalled();
     });
   });
 });
