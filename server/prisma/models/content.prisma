@@ -327,8 +327,10 @@ model Redistributable {
   publisher   String   @default("")
   category    String   @default("runtime")
 
-  templateId    String? // Reference to community template, if imported
+  notes          String   @default("")
+  templateId     String?  @unique // Reference to community template, if imported
   templateVersion String? // Version of the template used
+  templateUrl    String? // HTTPS URL used to import and synchronize the template
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

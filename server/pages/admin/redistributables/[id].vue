@@ -78,6 +78,17 @@
             class="mt-1 block w-full rounded-md bg-zinc-800 px-3 py-1.5 text-base text-zinc-100 outline outline-1 -outline-offset-1 outline-zinc-700 placeholder:text-zinc-400 focus:outline focus:outline-2 focus:-outline-offset-2 focus:outline-blue-600 sm:text-sm/6"
           />
         </div>
+
+        <div>
+          <label class="block text-sm font-medium text-zinc-100">
+            {{ $t("library.admin.redistributables.notes") }}
+          </label>
+          <textarea
+            v-model="form.notes"
+            rows="4"
+            class="mt-1 block w-full rounded-md bg-zinc-800 px-3 py-1.5 text-base text-zinc-100 outline outline-1 -outline-offset-1 outline-zinc-700 placeholder:text-zinc-400 focus:outline focus:outline-2 focus:-outline-offset-2 focus:outline-blue-600 sm:text-sm/6"
+          />
+        </div>
       </div>
 
       <!-- Platforms -->
@@ -130,8 +141,12 @@
                 v-model="platform.platform"
                 class="mt-1 block w-full rounded-md bg-zinc-800 px-3 py-1.5 text-sm text-zinc-100 outline outline-1 -outline-offset-1 outline-zinc-700 focus:outline focus:outline-2 focus:-outline-offset-2 focus:outline-blue-600"
               >
-                <option value="windows">Windows</option>
-                <option value="linux">Linux</option>
+                <option value="windows">
+                  {{ $t("library.admin.redistributables.windows") }}
+                </option>
+                <option value="linux">
+                  {{ $t("library.admin.redistributables.linux") }}
+                </option>
               </select>
             </div>
             <div>
@@ -142,8 +157,12 @@
                 v-model="platform.hostPlatform"
                 class="mt-1 block w-full rounded-md bg-zinc-800 px-3 py-1.5 text-sm text-zinc-100 outline outline-1 -outline-offset-1 outline-zinc-700 focus:outline focus:outline-2 focus:-outline-offset-2 focus:outline-blue-600"
               >
-                <option value="windows">Windows</option>
-                <option value="linux">Linux</option>
+                <option value="windows">
+                  {{ $t("library.admin.redistributables.windows") }}
+                </option>
+                <option value="linux">
+                  {{ $t("library.admin.redistributables.linux") }}
+                </option>
               </select>
             </div>
             <div>
@@ -167,6 +186,17 @@
             </div>
           </div>
 
+          <div v-if="platform.sourceType === 'server'">
+            <label class="block text-xs font-medium text-zinc-400">
+              {{ $t("library.admin.redistributables.objectId") }}
+            </label>
+            <input
+              v-model="platform.objectId"
+              type="text"
+              class="mt-1 block w-full rounded-md bg-zinc-800 px-3 py-1.5 text-sm text-zinc-100 outline outline-1 -outline-offset-1 outline-zinc-700 placeholder:text-zinc-400 focus:outline focus:outline-2 focus:-outline-offset-2 focus:outline-blue-600"
+            />
+          </div>
+
           <div v-if="platform.sourceType === 'url'">
             <label class="block text-xs font-medium text-zinc-400">
               {{ $t("library.admin.redistributables.downloadUrl") }}
@@ -188,6 +218,18 @@
               type="text"
               class="mt-1 block w-full rounded-md bg-zinc-800 px-3 py-1.5 text-sm text-zinc-100 outline outline-1 -outline-offset-1 outline-zinc-700 placeholder:text-zinc-400 focus:outline focus:outline-2 focus:-outline-offset-2 focus:outline-blue-600"
               placeholder="e3b0c442..."
+            />
+          </div>
+
+          <div v-if="platform.sourceType !== 'manual'">
+            <label class="block text-xs font-medium text-zinc-400">
+              {{ $t("library.admin.redistributables.size") }}
+            </label>
+            <input
+              v-model="platform.size"
+              type="number"
+              min="1"
+              class="mt-1 block w-full rounded-md bg-zinc-800 px-3 py-1.5 text-sm text-zinc-100 outline outline-1 -outline-offset-1 outline-zinc-700 placeholder:text-zinc-400 focus:outline focus:outline-2 focus:-outline-offset-2 focus:outline-blue-600"
             />
           </div>
 
@@ -293,8 +335,10 @@ interface PlatformForm {
   platform: "windows" | "linux";
   hostPlatform: "windows" | "linux";
   sourceType: "server" | "url" | "manual";
+  objectId?: string;
   downloadUrl?: string;
   sha256?: string;
+  size?: number | string;
   installCommand: string;
   installMode: "native" | "proton-prefix";
   detectionType: "file" | "registry" | "command" | "proton-file";
@@ -311,6 +355,7 @@ const saving = ref(false);
 const form = ref({
   name: "",
   description: "",
+  notes: "",
   version: "",
   publisher: "",
   category: "runtime",
@@ -321,6 +366,7 @@ if (!isNew && redistributableId) {
   const existing = await $headwaterFetch<{
     name: string;
     description: string;
+    notes: string;
     version: string;
     publisher: string;
     category: string;
@@ -329,8 +375,10 @@ if (!isNew && redistributableId) {
       platform: string;
       hostPlatform: string | null;
       sourceType: string;
+      objectId: string | null;
       downloadUrl: string | null;
       sha256: string | null;
+      size: number | string | null;
       installCommand: string;
       installMode: string;
       detectionType: string;
@@ -341,6 +389,7 @@ if (!isNew && redistributableId) {
   form.value = {
     name: existing.name,
     description: existing.description,
+    notes: existing.notes ?? "",
     version: existing.version,
     publisher: existing.publisher,
     category: existing.category,
@@ -351,8 +400,10 @@ if (!isNew && redistributableId) {
         | "windows"
         | "linux",
       sourceType: p.sourceType.toLowerCase() as "server" | "url" | "manual",
+      objectId: p.objectId ?? undefined,
       downloadUrl: p.downloadUrl ?? undefined,
       sha256: p.sha256 ?? undefined,
+      size: p.size?.toString() ?? undefined,
       installCommand: p.installCommand,
       installMode: (p.installMode === "ProtonPrefix"
         ? "proton-prefix"
@@ -385,18 +436,28 @@ function removePlatform(idx: number) {
 
 async function save() {
   saving.value = true;
+  const body = {
+    ...form.value,
+    platforms: form.value.platforms.map((platform) => ({
+      ...platform,
+      size:
+        platform.size === undefined || platform.size === ""
+          ? undefined
+          : Number(platform.size),
+    })),
+  };
   try {
     if (isNew) {
       await $headwaterFetch("/api/v1/admin/redistributables", {
         method: "POST",
-        body: form.value,
+        body,
       });
     } else {
       await $headwaterFetch(
         `/api/v1/admin/redistributables/${redistributableId}`,
         {
           method: "PATCH",
-          body: form.value,
+          body,
         },
       );
     }

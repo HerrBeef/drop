@@ -62,8 +62,10 @@ const mockRedistributable = {
   version: "14.38.33135",
   publisher: "Microsoft",
   category: "runtime",
+  notes: "",
   templateId: null,
   templateVersion: null,
+  templateUrl: null,
   createdAt: new Date(),
   updatedAt: new Date(),
   platforms: [
