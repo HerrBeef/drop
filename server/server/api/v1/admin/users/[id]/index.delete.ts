@@ -2,6 +2,8 @@ import { defineEventHandler, createError } from "h3";
 import aclManager from "~/server/internal/acls";
 import prisma from "~/server/internal/db/database";
 import userStatsManager from "~/server/internal/userstats";
+import auditHandler from "~/server/internal/audit";
+import { AuditEvent } from "~/server/internal/audit/events";
 
 export default defineEventHandler(async (h3) => {
   const allowed = await aclManager.allowSystemACL(h3, ["user:delete"]);
@@ -30,5 +32,11 @@ export default defineEventHandler(async (h3) => {
   // eslint-disable-next-line drop/no-prisma-delete
   await prisma.user.delete({ where: { id: userId } });
   await userStatsManager.deleteUser();
+
+  auditHandler.logFromRequest(h3, AuditEvent.AdminUsersDelete, {
+    description: `User "${user.username}" was successfully deleted.`,
+    metadata: { deletedUserId: userId, deletedUsername: user.username },
+  });
+
   return { success: true };
 });

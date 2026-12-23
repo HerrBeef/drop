@@ -41,6 +41,8 @@ export const userACLDescriptions: ObjectFromList<typeof userACLs> = {
   "sessions:read": "Read the web sessions connected to this account",
   "sessions:revoke": "Remove web sessions connected to this account",
 
+  "audit:read": "Read your account audit log",
+
   "news:read": "Read the server's news articles.",
 
   "emoji:read": "Read built in emojis",
@@ -112,6 +114,8 @@ export const systemACLDescriptions: ObjectFromList<typeof systemACLs> = {
     "Read tasks and maintenance information, like updates available and cleanup.",
 
   "settings:update": "Update system settings.",
+
+  "audit:read": "Read the server audit log.",
 
   "depot:read": "Read depot information, and search for games",
   "depot:new": "Create a new download depot",

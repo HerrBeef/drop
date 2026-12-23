@@ -6,6 +6,8 @@ import { defineEventHandler, createError } from "h3";
 import aclManager from "~/server/internal/acls";
 import objectHandler from "~/server/internal/objects";
 import type { Settings } from "~/server/internal/utils/types";
+import auditHandler from "~/server/internal/audit";
+import { AuditEvent } from "~/server/internal/audit/events";
 
 const UpdateSettings = type({
   "store?": {
@@ -80,6 +82,12 @@ export default defineEventHandler<{ body: typeof UpdateSettings.infer }>(
 
       await ps3netsrvManager.applySettings();
     }
+
+    auditHandler.logFromRequest(h3, AuditEvent.AdminSettingsSave, {
+      description: `Settings saved. Changed sections: ${Object.keys(body).join(", ")}`,
+      metadata: { changedSections: Object.keys(body) },
+    });
+
     return await applicationSettings.getSettings();
   },
 );

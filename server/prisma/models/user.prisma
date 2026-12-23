@@ -25,6 +25,8 @@ model User {
 
     groups UserGroup[]
 
+    auditLogs AuditLogEntry[]
+
     // Games with any of these tags are left out of this user's store, collections and library lists
     hiddenTags GameTag[] @relation("UserHiddenTags")
 }

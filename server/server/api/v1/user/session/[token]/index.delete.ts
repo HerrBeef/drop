@@ -1,6 +1,8 @@
 import aclManager from "~/server/internal/acls";
 import prisma from "~/server/internal/db/database";
 import sessionHandler from "~/server/internal/session";
+import auditHandler from "~/server/internal/audit";
+import { AuditEvent } from "~/server/internal/audit/events";
 
 export default defineEventHandler(async (h3) => {
   const userId = await aclManager.getUserIdACL(h3, ["sessions:revoke"]);
@@ -20,4 +22,9 @@ export default defineEventHandler(async (h3) => {
     throw createError({ statusCode: 404 });
 
   await sessionHandler.signoutByToken(token);
+
+  auditHandler.logFromRequest(h3, AuditEvent.AccountSettingsSessionsRevoke, {
+    description: "Web session was successfully revoked.",
+    metadata: { revokedTokenPrefix: token.substring(0, 8) },
+  });
 });
