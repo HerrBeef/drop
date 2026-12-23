@@ -244,7 +244,7 @@ export class SessionHandler {
    * @param request
    * @returns session ID or undefined
    */
-  private async getSessionToken(
+  async getSessionToken(
     request: MinimumRequestObject | undefined,
   ): Promise<string | undefined> {
     if (!request) throw new Error("Native web request not available");

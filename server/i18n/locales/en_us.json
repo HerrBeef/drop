@@ -2,12 +2,15 @@
   "account": {
     "devices": {
       "capabilities": "Capabilities",
+      "currentSession": "Current",
       "lastConnected": "Last Connected",
       "noDevices": "No devices connected to your account.",
       "platform": "Platform",
       "revoke": "Revoke",
       "subheader": "Manage the devices authorized to access your Headwater account.",
-      "title": "Devices"
+      "title": "Devices",
+      "web": "Web",
+      "webSession": "Web Session"
     },
     "hiddenTags": {
       "none": "No tags",
