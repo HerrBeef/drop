@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   clientFindUnique: vi.fn(),
   clientUpdateMany: vi.fn(),
   gameVersionFindMany: vi.fn(),
+  gameRedistributableFindMany: vi.fn(),
   getVersionSize: vi.fn(),
 }));
 
@@ -28,6 +29,7 @@ vi.mock("~/server/internal/db/database", () => ({
       updateMany: mocks.clientUpdateMany,
     },
     gameVersion: { findMany: mocks.gameVersionFindMany },
+    gameRedistributable: { findMany: mocks.gameRedistributableFindMany },
   },
 }));
 
@@ -42,6 +44,7 @@ describe("GET /api/v1/client/game/[id]/versions", () => {
     mocks.jwtVerify.mockReturnValue({ sub: "client-1" });
     mocks.clientUpdateMany.mockResolvedValue({ count: 1 });
     mocks.getVersionSize.mockResolvedValue({ total: 1024 });
+    mocks.gameRedistributableFindMany.mockResolvedValue([]);
   });
 
   it("rejects unauthenticated requests with 403", async () => {
@@ -92,6 +95,7 @@ describe("GET /api/v1/client/game/[id]/versions", () => {
         versionPath: "/games/g1/v1",
         platform: "Windows",
         requiredContent: [],
+        requiredRedistributables: [],
         size: { total: 1024 },
       },
     ]);

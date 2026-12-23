@@ -66,6 +66,7 @@ model Game {
   developers             Company[]               @relation(name: "developers")
   publishers             Company[]               @relation(name: "publishers")
   unimportedGameVersions UnimportedGameVersion[]
+  redistributables       GameRedistributable[]
 
   @@unique([metadataSource, metadataId], name: "metadataKey")
   @@unique([libraryId, libraryPath], name: "libraryKey")
@@ -298,4 +299,91 @@ model Company {
 model ObjectHash {
   id   String @id
   hash String
+}
+
+enum RedistributableSourceType {
+  Server @map("server")
+  Url    @map("url")
+  Manual @map("manual")
+}
+
+enum RedistributableInstallMode {
+  Native       @map("native")
+  ProtonPrefix @map("proton-prefix")
+}
+
+enum RedistributableDetectionType {
+  File        @map("file")
+  Registry    @map("registry")
+  Command     @map("command")
+  ProtonFile  @map("proton-file")
+}
+
+model Redistributable {
+  id          String   @id @default(uuid())
+  name        String
+  description String   @default("")
+  version     String   @default("")
+  publisher   String   @default("")
+  category    String   @default("runtime")
+
+  templateId    String? // Reference to community template, if imported
+  templateVersion String? // Version of the template used
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  platforms RedistributablePlatform[]
+  games     GameRedistributable[]
+
+  @@index([name])
+}
+
+model RedistributablePlatform {
+  id                String      @id @default(uuid())
+
+  redistributableId String
+  redistributable   Redistributable @relation(fields: [redistributableId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  platform   Platform
+
+  sourceType RedistributableSourceType @default(Url)
+
+  // For sourceType = Server: object storage ID of the uploaded package
+  objectId   String?
+
+  // For sourceType = Url: external download URL
+  downloadUrl String?
+
+  // SHA256 hash for verification (required for Server/Url source types)
+  sha256     String?
+
+  // File size in bytes (for display purposes)
+  size       BigInt?
+
+  // Install configuration
+  installCommand String // Command template, {file} is replaced with the local file path
+  installMode    RedistributableInstallMode @default(Native)
+
+  // Detection configuration
+  detectionType  RedistributableDetectionType @default(File)
+  detectionValue String // File path, registry key, or command depending on detectionType
+
+  @@unique([redistributableId, platform], name: "redistributablePlatformKey")
+  @@index([redistributableId])
+}
+
+model GameRedistributable {
+  gameId            String
+  game              Game            @relation(fields: [gameId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  redistributableId String
+  redistributable   Redistributable @relation(fields: [redistributableId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  required Boolean @default(true)
+
+  createdAt DateTime @default(now())
+
+  @@id([gameId, redistributableId])
+  @@index([redistributableId])
 }

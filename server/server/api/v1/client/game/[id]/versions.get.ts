@@ -20,6 +20,26 @@ type VersionDownloadOption = {
     shortDescription: string;
     size: GameVersionSize;
   }>;
+  requiredRedistributables: Array<{
+    id: string;
+    name: string;
+    version: string;
+    publisher: string;
+    description: string;
+    required: boolean;
+    platform: {
+      platform: Platform;
+      sourceType: string;
+      downloadUrl: string | null;
+      objectId: string | null;
+      sha256: string | null;
+      size: bigint | null;
+      installCommand: string;
+      installMode: string;
+      detectionType: string;
+      detectionValue: string;
+    } | null;
+  }>;
 };
 
 const Query = type({
@@ -37,6 +57,16 @@ export default defineClientEventHandler(async (h3) => {
   const query = Query(getQuery(h3));
   if (query instanceof ArkErrors)
     throw createError({ statusCode: 400, message: query.summary });
+
+  // Fetch game-level redistributables (shared across all versions)
+  const gameRedistributables = await prisma.gameRedistributable.findMany({
+    where: { gameId: id },
+    include: {
+      redistributable: {
+        include: { platforms: true },
+      },
+    },
+  });
 
   const rawVersions = await prisma.gameVersion.findMany({
     where: {
@@ -109,18 +139,49 @@ export default defineClientEventHandler(async (h3) => {
 
         return platformOptions
           .entries()
-          .map(
-            ([platform, requiredContent]) =>
-              ({
-                gameId: v.gameId,
-                versionId: v.versionId,
-                displayName: v.displayName || undefined,
-                versionPath: v.versionPath || undefined,
-                platform,
-                requiredContent,
-                size: size!,
-              }) satisfies VersionDownloadOption,
-          )
+          .map(([platform, requiredContent]) => {
+            // Find redistributables matching this platform
+            const requiredRedistributables = gameRedistributables
+              .map((link) => {
+                const platformConfig = link.redistributable.platforms.find(
+                  (p) => p.platform === platform,
+                );
+                return {
+                  id: link.redistributable.id,
+                  name: link.redistributable.name,
+                  version: link.redistributable.version,
+                  publisher: link.redistributable.publisher,
+                  description: link.redistributable.description,
+                  required: link.required,
+                  platform: platformConfig
+                    ? {
+                        platform: platformConfig.platform,
+                        sourceType: platformConfig.sourceType,
+                        downloadUrl: platformConfig.downloadUrl,
+                        objectId: platformConfig.objectId,
+                        sha256: platformConfig.sha256,
+                        size: platformConfig.size,
+                        installCommand: platformConfig.installCommand,
+                        installMode: platformConfig.installMode,
+                        detectionType: platformConfig.detectionType,
+                        detectionValue: platformConfig.detectionValue,
+                      }
+                    : null,
+                };
+              })
+              .filter((r) => r.platform !== null);
+
+            return {
+              gameId: v.gameId,
+              versionId: v.versionId,
+              displayName: v.displayName || undefined,
+              versionPath: v.versionPath || undefined,
+              platform,
+              requiredContent,
+              requiredRedistributables,
+              size: size!,
+            } satisfies VersionDownloadOption;
+          })
           .toArray();
       }),
     )
