@@ -9,7 +9,7 @@ use remote::{
     auth::generate_authorization_header,
     error::{DropServerError, RemoteAccessError},
     requests::{generate_url, make_authenticated_post},
-    utils::DROP_CLIENT_ASYNC,
+    utils::{DROP_CLIENT_ASYNC, app_is_offline},
 };
 use serde::{Deserialize, Serialize};
 use std::fs::remove_dir_all;
@@ -288,15 +288,43 @@ pub async fn on_game_complete(
 }
 
 pub async fn report_playtime(game_id: String, seconds: u64) -> Result<(), RemoteAccessError> {
-    let endpoint = generate_url(&["/api/v1/client/playtime", &game_id], &[])?;
-    let response = make_authenticated_post(endpoint, &PlaytimeUpdate { seconds }).await?;
-
-    if !response.status().is_success() {
-        let error: DropServerError = response.json().await?;
-        return Err(RemoteAccessError::InvalidResponse(error));
+    if seconds == 0 {
+        return Ok(());
     }
 
-    Ok(())
+    if app_is_offline().await {
+        borrow_db_mut_checked().queue_playtime(&game_id, seconds);
+        debug!("saved offline playtime for game {game_id}: {seconds} seconds");
+        return Ok(());
+    }
+
+    let result: Result<(), RemoteAccessError> = async {
+        let endpoint = generate_url(&["/api/v1/client/playtime", &game_id], &[])?;
+        let response = make_authenticated_post(endpoint, &PlaytimeUpdate { seconds }).await?;
+
+        if !response.status().is_success() {
+            let status = response.status().as_u16() as usize;
+            let mut error = response.json().await.unwrap_or(DropServerError {
+                status_code: status,
+                status_message: "Server Error".to_owned(),
+                message: "Invalid response from server.".to_owned(),
+            });
+            error.status_code = status;
+            return Err(RemoteAccessError::InvalidResponse(error));
+        }
+
+        Ok(())
+    }
+    .await;
+
+    match result {
+        Err(error) if error.is_retryable() => {
+            borrow_db_mut_checked().queue_playtime(&game_id, seconds);
+            debug!("queued playtime for game {game_id} after a server error: {error}");
+            Ok(())
+        }
+        result => result,
+    }
 }
 
 pub fn push_game_update(

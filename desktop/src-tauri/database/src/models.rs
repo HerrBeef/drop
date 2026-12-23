@@ -274,6 +274,8 @@ pub mod data {
             pub base_url: String,
             pub applications: DatabaseApplications,
             pub cache_dir: PathBuf,
+            #[serde(default)]
+            pub pending_playtime: HashMap<String, u64>,
 
             #[serde(skip)]
             pub prev_database: Option<PathBuf>,
@@ -301,7 +303,16 @@ pub mod data {
                 auth: None,
                 settings: Settings::default(),
                 cache_dir,
+                pending_playtime: HashMap::new(),
             }
+        }
+
+        pub fn queue_playtime(&mut self, game_id: &str, seconds: u64) {
+            if seconds == 0 {
+                return;
+            }
+            let pending = self.pending_playtime.entry(game_id.to_owned()).or_default();
+            *pending = pending.saturating_add(seconds);
         }
     }
     impl DatabaseAuth {
@@ -318,5 +329,57 @@ pub mod data {
                 web_token,
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::data::Database;
+
+    #[test]
+    fn pending_playtime_accumulates_per_game() {
+        let mut database = Database::default();
+
+        database.queue_playtime("game-1", 30);
+        database.queue_playtime("game-1", 45);
+        database.queue_playtime("game-2", 60);
+        database.queue_playtime("game-1", 0);
+
+        assert_eq!(database.pending_playtime.get("game-1"), Some(&75));
+        assert_eq!(database.pending_playtime.get("game-2"), Some(&60));
+    }
+
+    #[test]
+    fn pending_playtime_saturates_on_overflow() {
+        let mut database = Database::default();
+
+        database.queue_playtime("game-1", u64::MAX);
+        database.queue_playtime("game-1", 1);
+
+        assert_eq!(database.pending_playtime.get("game-1"), Some(&u64::MAX));
+    }
+
+    #[test]
+    fn pending_playtime_survives_serialization() {
+        let mut database = Database::default();
+        database.queue_playtime("game-1", 90);
+
+        let serialized = ron::to_string(&database).unwrap();
+        let restored: Database = ron::from_str(&serialized).unwrap();
+
+        assert_eq!(restored.pending_playtime.get("game-1"), Some(&90));
+    }
+
+    #[test]
+    fn database_without_pending_playtime_is_supported() {
+        let serialized = ron::to_string(&Database::default()).unwrap();
+        let legacy = serialized
+            .replace("pending_playtime:{},", "")
+            .replace("pending_playtime:{}", "");
+        assert_ne!(serialized, legacy);
+
+        let restored: Database = ron::from_str(&legacy).unwrap();
+
+        assert!(restored.pending_playtime.is_empty());
     }
 }

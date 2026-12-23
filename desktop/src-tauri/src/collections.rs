@@ -1,7 +1,6 @@
 use std::sync::nonpoison::Mutex;
 
 use client::app_state::AppState;
-use database::{GameDownloadStatus, borrow_db_checked, models::data::InstalledGameType};
 use games::collections::collection::Collections;
 use remote::{
     cache::{cache_object, get_cached_object},
@@ -45,25 +44,5 @@ pub async fn fetch_collections_online(
 pub async fn fetch_collections_offline(
     _hard_refresh: Option<bool>,
 ) -> Result<Collections, RemoteAccessError> {
-    let mut cached = get_cached_object::<Collections>("collections")?;
-
-    let db_handle = borrow_db_checked();
-
-    for collection in cached.iter_mut() {
-        collection.entries.retain(|v| {
-            matches!(
-                &db_handle
-                    .applications
-                    .game_statuses
-                    .get(&v.game_id)
-                    .unwrap_or(&GameDownloadStatus::Remote {}),
-                GameDownloadStatus::Installed {
-                    install_type: InstalledGameType::Installed | InstalledGameType::SetupRequired,
-                    ..
-                }
-            )
-        });
-    }
-
-    Ok(cached)
+    get_cached_object::<Collections>("collections")
 }

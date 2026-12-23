@@ -1,10 +1,9 @@
-use std::sync::nonpoison::Mutex;
+use std::{collections::HashSet, sync::nonpoison::Mutex};
 
 use bitcode::{Decode, Encode};
 use database::{
     DownloadableMetadata, GameDownloadStatus, borrow_db_checked, borrow_db_mut_checked,
-    models::data::{InstalledGameType, UserConfiguration},
-    platform::Platform,
+    models::data::UserConfiguration, platform::Platform,
 };
 use games::{
     collections::collection::Collection,
@@ -18,6 +17,7 @@ use remote::{
     auth::generate_authorization_header,
     cache::{cache_object, cache_object_db, get_cached_object},
     error::{DropServerError, RemoteAccessError},
+    fetch_object::fetch_object_by_id,
     offline,
     requests::generate_url,
     utils::DROP_CLIENT_ASYNC,
@@ -52,13 +52,85 @@ pub struct FetchLibraryResponse {
     missing: Vec<Game>,
 }
 
+impl FetchLibraryResponse {
+    fn games(&self) -> impl Iterator<Item = &Game> {
+        self.library
+            .iter()
+            .chain(
+                self.collections
+                    .iter()
+                    .flat_map(|collection| collection.entries.iter().map(|entry| &entry.game)),
+            )
+            .chain(self.other.iter())
+            .chain(self.missing.iter())
+    }
+
+    fn artwork_ids(&self) -> HashSet<&str> {
+        self.games()
+            .flat_map(|game| {
+                [
+                    game.m_icon_object_id.as_str(),
+                    game.m_banner_object_id.as_str(),
+                    game.m_cover_object_id.as_str(),
+                ]
+                .into_iter()
+                .chain(game.m_image_library_object_ids.iter().map(String::as_str))
+                .chain(game.m_image_carousel_object_ids.iter().map(String::as_str))
+            })
+            .filter(|object_id| !object_id.is_empty())
+            .collect()
+    }
+
+    async fn cache_artwork(&self) {
+        let object_ids = self
+            .artwork_ids()
+            .into_iter()
+            .map(str::to_owned)
+            .collect::<Vec<_>>();
+        for chunk in object_ids.chunks(4) {
+            let handles = chunk
+                .iter()
+                .map(|object_id| {
+                    let object_id = object_id.clone();
+                    tauri::async_runtime::spawn(async move {
+                        if let Err(error) = fetch_object_by_id(&object_id).await {
+                            warn!("Failed to cache artwork {object_id}: {error}");
+                        }
+                    })
+                })
+                .collect::<Vec<_>>();
+            for handle in handles {
+                let _ = handle.await;
+            }
+        }
+    }
+}
+
 pub async fn fetch_library_logic(
     state: tauri::State<'_, Mutex<AppState>>,
     app_handle: AppHandle,
     hard_fresh: Option<bool>,
 ) -> Result<FetchLibraryResponse, RemoteAccessError> {
+    match fetch_library_logic_online(state, app_handle, hard_fresh).await {
+        Ok(response) => Ok(response),
+        Err(error) => match get_cached_object("library") {
+            Ok(response) => {
+                warn!("Failed to refresh library, using cached response: {error}");
+                Ok(response)
+            }
+            Err(_) => Err(error),
+        },
+    }
+}
+
+async fn fetch_library_logic_online(
+    state: tauri::State<'_, Mutex<AppState>>,
+    app_handle: AppHandle,
+    hard_fresh: Option<bool>,
+) -> Result<FetchLibraryResponse, RemoteAccessError> {
     let do_hard_refresh = hard_fresh.unwrap_or(false);
-    if !do_hard_refresh && let Ok(library) = get_cached_object("library") {
+    if !do_hard_refresh && let Ok(library) = get_cached_object::<FetchLibraryResponse>("library") {
+        library.cache_artwork().await;
         return Ok(library);
     }
 
@@ -120,7 +192,7 @@ pub async fn fetch_library_logic(
         }
         // We should always have a cache of the object
         // Pass db_handle because otherwise we get a gridlock
-        let game = match get_cached_object::<Game>(&meta.id.clone()) {
+        let game = match get_cached_object::<Game>(&format!("game/{}", meta.id)) {
             Ok(game) => game,
             Err(err) => {
                 warn!(
@@ -149,6 +221,7 @@ pub async fn fetch_library_logic(
         missing,
     };
 
+    response.cache_artwork().await;
     cache_object("library", &response)?;
 
     Ok(response)
@@ -158,35 +231,26 @@ pub async fn fetch_library_logic_offline(
     _app_handle: AppHandle,
     _hard_refresh: Option<bool>,
 ) -> Result<FetchLibraryResponse, RemoteAccessError> {
-    let mut response: FetchLibraryResponse = get_cached_object("library")?;
-
-    let db_handle = borrow_db_checked();
-
-    let retain_filter = |game: &Game| {
-        matches!(
-            &db_handle
-                .applications
-                .game_statuses
-                .get(game.id())
-                .unwrap_or(&GameDownloadStatus::Remote {}),
-            GameDownloadStatus::Installed {
-                install_type: InstalledGameType::Installed | InstalledGameType::SetupRequired,
-                ..
-            }
-        )
-    };
-
-    response.library.retain(retain_filter);
-    response.other.retain(retain_filter);
-    response.missing.retain(retain_filter);
-    response
-        .collections
-        .iter_mut()
-        .for_each(|k| k.entries.retain(|object| retain_filter(&object.game)));
-
-    Ok(response)
+    get_cached_object("library")
 }
+
 pub async fn fetch_game_logic(
+    id: String,
+    state: tauri::State<'_, Mutex<AppState>>,
+) -> Result<FetchGameStruct, RemoteAccessError> {
+    match fetch_game_logic_online(id.clone(), state.clone()).await {
+        Ok(response) => Ok(response),
+        Err(error) => match fetch_game_logic_offline(id, state).await {
+            Ok(response) => {
+                warn!("Failed to refresh game, using cached response: {error}");
+                Ok(response)
+            }
+            Err(_) => Err(error),
+        },
+    }
+}
+
+async fn fetch_game_logic_online(
     id: String,
     state: tauri::State<'_, Mutex<AppState>>,
 ) -> Result<FetchGameStruct, RemoteAccessError> {

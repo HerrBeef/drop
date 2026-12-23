@@ -209,6 +209,8 @@ impl ProcessManager<'_> {
             status,
         );
 
+        drop(db_handle);
+
         let elapsed_seconds = elapsed.as_secs();
         if elapsed_seconds > 2 {
             let playtime_game_id = game_id.clone();
