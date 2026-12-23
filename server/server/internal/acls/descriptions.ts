@@ -105,6 +105,11 @@ export const systemACLDescriptions: ObjectFromList<typeof systemACLs> = {
   "user:read": "Fetch any user's information.",
   "user:delete": "Delete a user.",
 
+  "scim:read":
+    "Read users and groups via the SCIM provisioning API.",
+  "scim:write":
+    "Create, update, and delete users and groups via the SCIM provisioning API.",
+
   "news:read": "Read news articles.",
   "news:create": "Create a new news article.",
   "news:delete": "Delete a news article.",

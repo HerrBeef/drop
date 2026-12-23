@@ -100,6 +100,9 @@ export const systemACLs = [
   "user:read",
   "user:delete",
 
+  "scim:read",
+  "scim:write",
+
   "news:read",
   "news:create",
   "news:delete",
