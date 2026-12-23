@@ -1,8 +1,8 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use database::db::DATA_ROOT_DIR;
 use database::RedistributablePlatformInfo;
+use database::db::DATA_ROOT_DIR;
 use log::{debug, warn};
 
 use super::types::RedistributableDetectionType;

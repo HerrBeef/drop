@@ -1,9 +1,9 @@
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
+use database::RedistributablePlatformInfo;
 use database::db::DATA_ROOT_DIR;
 use database::platform::Platform;
-use database::RedistributablePlatformInfo;
 use log::{debug, error, info};
 
 use super::detect::get_proton_prefix_path;

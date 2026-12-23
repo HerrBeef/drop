@@ -223,7 +223,10 @@ impl RedistributableManager {
             );
         }
 
-        info!("successfully installed redistributable {}", redist.info.name);
+        info!(
+            "successfully installed redistributable {}",
+            redist.info.name
+        );
         Ok(())
     }
 
@@ -318,7 +321,12 @@ impl RedistributableManager {
     }
 
     /// Update the status of a redistributable for a game in the database
-    fn update_status(&self, game_id: &str, redistributable_id: &str, status: RedistributableStatus) {
+    fn update_status(
+        &self,
+        game_id: &str,
+        redistributable_id: &str,
+        status: RedistributableStatus,
+    ) {
         let mut db = borrow_db_mut_checked();
         let states = db
             .applications
