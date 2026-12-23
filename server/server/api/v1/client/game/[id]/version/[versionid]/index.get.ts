@@ -42,6 +42,37 @@ export default defineClientEventHandler(async (h3) => {
       statusMessage: "Game version not found",
     });
 
+  // Fetch game-level redistributables with platform configs
+  const gameRedistributables = await prisma.gameRedistributable.findMany({
+    where: { gameId: id },
+    include: {
+      redistributable: {
+        include: { platforms: true },
+      },
+    },
+  });
+
+  const redistributables = gameRedistributables.map((link) => ({
+    id: link.redistributable.id,
+    name: link.redistributable.name,
+    version: link.redistributable.version,
+    publisher: link.redistributable.publisher,
+    description: link.redistributable.description,
+    required: link.required,
+    platforms: link.redistributable.platforms.map((p) => ({
+      platform: p.platform,
+      sourceType: p.sourceType,
+      downloadUrl: p.downloadUrl,
+      objectId: p.objectId,
+      sha256: p.sha256,
+      size: p.size?.toString() ?? null,
+      installCommand: p.installCommand,
+      installMode: p.installMode,
+      detectionType: p.detectionType,
+      detectionValue: p.detectionValue,
+    })),
+  }));
+
   const gameVersionMapped = {
     ...gameVersion,
     launches: gameVersion.launches.map((launch) => ({
@@ -54,6 +85,7 @@ export default defineClientEventHandler(async (h3) => {
           }
         : undefined,
     })),
+    redistributables,
   };
 
   return gameVersionMapped;

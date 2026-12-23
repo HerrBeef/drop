@@ -22,6 +22,11 @@ pub mod data {
     pub type DownloadType = v1::DownloadType;
     pub type DatabaseApplications = v1::DatabaseApplications;
     pub type UserConfiguration = v1::UserConfiguration;
+    pub type RedistributableStatus = v1::RedistributableStatus;
+    pub type RedistributableBehavior = v1::RedistributableBehavior;
+    pub type GameRedistributableState = v1::GameRedistributableState;
+    pub type RedistributableInfo = v1::RedistributableInfo;
+    pub type RedistributablePlatformInfo = v1::RedistributablePlatformInfo;
 
     use std::collections::HashMap;
 
@@ -123,6 +128,37 @@ pub mod data {
 
             pub launches: Vec<LaunchConfiguration>,
             pub setups: Vec<SetupConfiguration>,
+
+            #[serde(default)]
+            pub redistributables: Vec<RedistributableInfo>,
+        }
+
+        #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+        #[serde(rename_all = "camelCase")]
+        pub struct RedistributableInfo {
+            pub id: String,
+            pub name: String,
+            pub version: String,
+            pub publisher: String,
+            pub description: String,
+            pub required: bool,
+            #[serde(default)]
+            pub platforms: Vec<RedistributablePlatformInfo>,
+        }
+
+        #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+        #[serde(rename_all = "camelCase")]
+        pub struct RedistributablePlatformInfo {
+            pub platform: Platform,
+            pub source_type: String,
+            pub download_url: Option<String>,
+            pub object_id: Option<String>,
+            pub sha256: Option<String>,
+            pub size: Option<String>,
+            pub install_command: String,
+            pub install_mode: String,
+            pub detection_type: String,
+            pub detection_value: String,
         }
 
         #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
@@ -162,6 +198,8 @@ pub mod data {
             pub autostart: bool,
             pub max_download_threads: usize,
             pub force_offline: bool, // ... other settings ...
+            #[serde(default)]
+            pub redistributable_behavior: RedistributableBehavior,
         }
         impl Default for Settings {
             fn default() -> Self {
@@ -169,6 +207,7 @@ pub mod data {
                     autostart: false,
                     max_download_threads: 4,
                     force_offline: false,
+                    redistributable_behavior: RedistributableBehavior::default(),
                 }
             }
         }
@@ -205,6 +244,46 @@ pub mod data {
             Updating { version_id: String },
             Validating { version_id: String },
             Running {},
+            InstallingRedistributable { redistributable_id: String },
+        }
+
+        #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+        #[serde(rename_all = "camelCase")]
+        pub enum RedistributableStatus {
+            NotInstalled,
+            Downloading,
+            Installing,
+            Installed,
+            Failed { reason: String },
+            Skipped,
+            ManualRequired,
+        }
+
+        #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
+        #[serde(rename_all = "camelCase")]
+        pub enum RedistributableBehavior {
+            Auto,
+            #[default]
+            Ask,
+            Never,
+        }
+
+        #[derive(Serialize, Deserialize, Clone, Debug)]
+        #[serde(rename_all = "camelCase")]
+        pub struct GameRedistributableState {
+            pub redistributable_id: String,
+            pub status: RedistributableStatus,
+            pub installed_at: Option<String>,
+        }
+
+        impl GameRedistributableState {
+            pub fn new(redistributable_id: String) -> Self {
+                Self {
+                    redistributable_id,
+                    status: RedistributableStatus::NotInstalled,
+                    installed_at: None,
+                }
+            }
         }
 
         #[derive(serde::Serialize, Clone, Deserialize)]
@@ -263,6 +342,9 @@ pub mod data {
             pub additional_proton_paths: Vec<String>,
             pub default_proton_path: Option<String>,
 
+            #[serde(default)]
+            pub redistributables: HashMap<String, Vec<GameRedistributableState>>,
+
             #[serde(skip)]
             pub transient_statuses: HashMap<DownloadableMetadata, ApplicationTransientStatus>,
         }
@@ -320,6 +402,7 @@ pub mod data {
                     transient_statuses: HashMap::new(),
                     additional_proton_paths: Vec::new(),
                     default_proton_path: None,
+                    redistributables: HashMap::new(),
                 },
                 prev_database,
                 base_url: String::new(),
