@@ -22,6 +22,30 @@
       >
     </p>
 
+    <div class="mt-4 flex items-start gap-x-3">
+      <div class="flex h-6 items-center">
+        <input
+          id="manual-launch-executable"
+          name="manual-launch-executable"
+          type="checkbox"
+          class="size-4 rounded border-zinc-600 bg-zinc-800 text-blue-600 focus:ring-blue-600"
+          v-model="model.manualLaunchExecutable"
+        />
+      </div>
+      <div class="text-sm/6">
+        <label
+          for="manual-launch-executable"
+          class="font-medium text-zinc-100"
+          >Manually choose executable at launch</label
+        >
+        <p class="text-zinc-400">
+          Show a file picker every time this game starts, allowing you to
+          choose any executable from the game folder instead of the configured
+          one.
+        </p>
+      </div>
+    </div>
+
     <ProtonSelector v-model="model" v-if="$props.protonEnabled" />
     <HandlerSelector v-model="model" :game-id="$props.gameId" />
   </div>

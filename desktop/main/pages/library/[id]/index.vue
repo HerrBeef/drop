@@ -677,6 +677,7 @@ import {
   XCircleIcon,
 } from "@heroicons/vue/24/solid";
 import { invoke } from "@tauri-apps/api/core";
+import { open } from "@tauri-apps/plugin-dialog";
 import { micromark } from "micromark";
 import { InstalledType } from "~/types";
 
@@ -798,6 +799,36 @@ async function launch() {
     await launchIndex(0);
     return;
   }
+
+  if (
+    status.value.type == "Installed" &&
+    version.value?.userConfiguration.manualLaunchExecutable
+  ) {
+    try {
+      const selected = await open({
+        multiple: false,
+        directory: false,
+        defaultPath: status.value.install_dir,
+        title: `Choose executable for ${game.mName}`,
+      });
+      if (!selected || typeof selected !== "string") return;
+      await launchIndex(0, selected);
+      return;
+    } catch (e) {
+      createModal(
+        ModalType.Notification,
+        {
+          title: `Couldn't run "${game.mName}"`,
+          description: `Headwater failed to launch "${game.mName}": ${e}`,
+          buttonText: "Close",
+        },
+        (e, c) => c(),
+      );
+      console.error(e);
+      return;
+    }
+  }
+
   try {
     const fetchedLaunchOptions = await invoke<Array<{ name: string }>>(
       "get_launch_options",
@@ -826,12 +857,13 @@ const dependencyRequiredModal = ref<
   { gameId: string; versionId: string } | undefined
 >(undefined);
 
-async function launchIndex(index: number) {
+async function launchIndex(index: number, overrideCommand?: string) {
   launchOptions.value = undefined;
   try {
     const result = await invoke<LaunchResult>("launch_game", {
       id: game.id,
       index,
+      overrideCommand: overrideCommand ?? null,
     });
     if (result.result == "InstallRequired") {
       dependencyRequiredModal.value = {

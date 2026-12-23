@@ -327,6 +327,7 @@ impl ProcessManager<'_> {
         &mut self,
         game_id: String,
         launch_process_index: usize,
+        override_command: Option<String>,
     ) -> Result<(), ProcessError> {
         if self.processes.contains_key(&game_id) {
             return Err(ProcessError::AlreadyRunning);
@@ -412,8 +413,14 @@ impl ProcessManager<'_> {
                     .find(|(i, _)| *i == launch_process_index)
                     .ok_or(ProcessError::NotInstalled)?;
                 (
-                    launch_config.command.clone(),
-                    launch_config.emulator.as_ref(),
+                    override_command
+                        .clone()
+                        .unwrap_or_else(|| launch_config.command.clone()),
+                    if override_command.is_some() {
+                        None
+                    } else {
+                        launch_config.emulator.as_ref()
+                    },
                 )
             }
             GameDownloadStatus::Installed {

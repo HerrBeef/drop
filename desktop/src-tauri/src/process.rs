@@ -29,11 +29,15 @@ pub enum LaunchResult {
 }
 
 #[tauri::command]
-pub fn launch_game(id: String, index: usize) -> Result<LaunchResult, ProcessError> {
+pub fn launch_game(
+    id: String,
+    index: usize,
+    override_command: Option<String>,
+) -> Result<LaunchResult, ProcessError> {
     let result = {
         let mut process_manager_lock = PROCESS_MANAGER.lock();
 
-        process_manager_lock.launch_process(id, index)
+        process_manager_lock.launch_process(id, index, override_command)
     };
 
     if let Err(err) = &result
