@@ -3,6 +3,8 @@ import { Platform } from "~/prisma/client/enums";
 import { readDropValidatedBody, throwingArktype } from "~/server/arktype";
 import aclManager from "~/server/internal/acls";
 import libraryManager from "~/server/internal/library";
+import auditHandler from "~/server/internal/audit";
+import { AuditEvent } from "~/server/internal/audit/events";
 
 export const ImportVersion = type({
   id: "string",
@@ -51,6 +53,15 @@ export default defineEventHandler(async (h3) => {
       statusCode: 400,
       statusMessage: "Invalid options for import",
     });
+
+  auditHandler.logFromRequest(h3, AuditEvent.AdminGameVersionImported, {
+    description: `Game version "${body.version.name}" successfully imported.`,
+    metadata: {
+      gameId: body.id,
+      versionName: body.version.name,
+      taskId,
+    },
+  });
 
   return { taskId: taskId };
 });

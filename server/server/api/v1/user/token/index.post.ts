@@ -3,6 +3,8 @@ import { APITokenMode } from "~/prisma/client/enums";
 import { readDropValidatedBody, throwingArktype } from "~/server/arktype";
 import aclManager, { userACLs } from "~/server/internal/acls";
 import prisma from "~/server/internal/db/database";
+import auditHandler from "~/server/internal/audit";
+import { AuditEvent } from "~/server/internal/audit/events";
 
 const CreateToken = type({
   name: "string",
@@ -33,6 +35,11 @@ export default defineEventHandler(async (h3) => {
       acls: body.acls,
       expiresAt: body.expiry ?? null,
     },
+  });
+
+  auditHandler.logFromRequest(h3, AuditEvent.AccountSettingsTokensCreate, {
+    description: `API Token "${body.name}" was successfully created.`,
+    metadata: { tokenId: token.id, tokenName: body.name },
   });
 
   return token;

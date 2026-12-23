@@ -5,6 +5,8 @@ import prisma from "~/server/internal/db/database";
 import libraryManager from "~/server/internal/library";
 import type { WorkingLibrarySource } from "~/server/api/v1/admin/library/sources/index.get";
 import { libraryConstructors } from "~/server/plugins/05.library-init";
+import auditHandler from "~/server/internal/audit";
+import { AuditEvent } from "~/server/internal/audit/events";
 
 const UpdateLibrarySource = type({
   id: "string",
@@ -65,6 +67,11 @@ export default defineEventHandler<{ body: typeof UpdateLibrarySource.infer }>(
       ...updatedSource,
       working: true,
     };
+
+    auditHandler.logFromRequest(h3, AuditEvent.AdminLibrarySourceEdit, {
+      description: `Library source "${body.name}" successfully edited.`,
+      metadata: { sourceId: source.id, sourceName: body.name },
+    });
 
     return workingSource;
   },

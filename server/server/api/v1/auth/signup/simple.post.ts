@@ -7,6 +7,8 @@ import { type } from "arktype";
 import { randomUUID } from "node:crypto";
 import { throwingArktype } from "~/server/arktype";
 import userStatsManager from "~/server/internal/userstats";
+import auditHandler from "~/server/internal/audit";
+import { AuditEvent } from "~/server/internal/audit/events";
 
 export const SharedRegisterValidator = type({
   username: "string >= 5",
@@ -88,5 +90,13 @@ export default defineEventHandler<{
   ]);
 
   await userStatsManager.addUser();
+
+  auditHandler.logFromRequest(h3, AuditEvent.RegistrationRegister, {
+    description: `User "${user.username}" successfully created.`,
+    success: true,
+    userId: linkMec.user.id,
+    metadata: { username: user.username, userId: linkMec.user.id },
+  });
+
   return linkMec.user;
 });

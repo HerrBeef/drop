@@ -2,6 +2,8 @@ import { type } from "arktype";
 import { readDropValidatedBody, throwingArktype } from "~/server/arktype";
 import aclManager from "~/server/internal/acls";
 import prisma from "~/server/internal/db/database";
+import auditHandler from "~/server/internal/audit";
+import { AuditEvent } from "~/server/internal/audit/events";
 
 const UpdateVersionOrder = type({
   versions: "string[]",
@@ -62,6 +64,11 @@ export default defineEventHandler(async (h3) => {
       }),
     ),
   );
+
+  auditHandler.logFromRequest(h3, AuditEvent.AdminGameVersionReordered, {
+    description: `Game versions successfully re-ordered.`,
+    metadata: { gameId, versionIds: body.versions },
+  });
 
   return versions.map((v) => v.versionId);
 });

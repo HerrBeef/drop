@@ -1,5 +1,7 @@
 import aclManager from "~/server/internal/acls";
 import prisma from "~/server/internal/db/database";
+import auditHandler from "~/server/internal/audit";
+import { AuditEvent } from "~/server/internal/audit/events";
 
 export default defineEventHandler(async (h3) => {
   const userId = await aclManager.getUserIdACL(h3, ["notifications:mark"]);
@@ -37,6 +39,15 @@ export default defineEventHandler(async (h3) => {
       statusCode: 400,
       statusMessage: "Invalid notification ID",
     });
+
+  auditHandler.logFromRequest(
+    h3,
+    AuditEvent.AccountSettingsNotificationsMarkRead,
+    {
+      description: `Notification successfully marked as read.`,
+      metadata: { notificationId },
+    },
+  );
 
   return notification;
 });

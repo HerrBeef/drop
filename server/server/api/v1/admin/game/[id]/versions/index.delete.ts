@@ -2,6 +2,8 @@ import { type } from "arktype";
 import { readDropValidatedBody, throwingArktype } from "~/server/arktype";
 import aclManager from "~/server/internal/acls";
 import libraryManager from "~/server/internal/library";
+import auditHandler from "~/server/internal/audit";
+import { AuditEvent } from "~/server/internal/audit/events";
 
 const DeleteVersion = type({
   version: "string",
@@ -20,6 +22,12 @@ export default defineEventHandler<{ body: typeof DeleteVersion }>(
     const version = body.version.toString();
 
     await libraryManager.deleteGameVersion(gameId, version);
+
+    auditHandler.logFromRequest(h3, AuditEvent.AdminGameVersionDeleted, {
+      description: `Game version ${version} successfully deleted.`,
+      metadata: { gameId, versionId: version },
+    });
+
     return {};
   },
 );

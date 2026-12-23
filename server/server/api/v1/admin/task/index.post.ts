@@ -4,6 +4,8 @@ import aclManager from "~/server/internal/acls";
 import taskHandler from "~/server/internal/tasks";
 import type { TaskGroup } from "~/server/internal/tasks/group";
 import { taskGroups } from "~/server/internal/tasks/group";
+import auditHandler from "~/server/internal/audit";
+import { AuditEvent } from "~/server/internal/audit/events";
 
 const StartTask = type({
   taskGroup: type("string"),
@@ -27,5 +29,11 @@ export default defineEventHandler(async (h3) => {
       statusCode: 500,
       statusMessage: "Could not start task.",
     });
+
+  auditHandler.logFromRequest(h3, AuditEvent.AdminTasksRun, {
+    description: `Task "${taskGroup}" successfully started.`,
+    metadata: { taskGroup, taskId: task },
+  });
+
   return { id: task };
 });
