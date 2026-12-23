@@ -7,6 +7,8 @@ import prisma from "~/server/internal/db/database";
 import libraryManager from "~/server/internal/library";
 import { libraryConstructors } from "~/server/plugins/05.library-init";
 import type { WorkingLibrarySource } from "~/server/api/v1/admin/library/sources/index.get";
+import auditHandler from "~/server/internal/audit";
+import { AuditEvent } from "~/server/internal/audit/events";
 
 const CreateLibrarySource = type({
   name: "string",
@@ -69,8 +71,18 @@ export default defineEventHandler<{ body: typeof CreateLibrarySource.infer }>(
         fsStats: library.fsStats(),
       };
 
+      auditHandler.logFromRequest(h3, AuditEvent.AdminLibrarySourceAdd, {
+        description: `Library source "${body.name}" successfully added.`,
+        metadata: { sourceId: id, sourceName: body.name, backend },
+      });
+
       return workingSource;
     } catch (e) {
+      auditHandler.logFromRequest(h3, AuditEvent.AdminLibrarySourceAdd, {
+        description: `Failed to add library source "${body.name}". Error: ${e}`,
+        success: false,
+        metadata: { sourceName: body.name, error: String(e) },
+      });
       throw createError({
         statusCode: 400,
         statusMessage: `Failed to create source: ${e}`,

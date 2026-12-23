@@ -8,6 +8,8 @@ import authManager, {
   checkHashBcrypt,
 } from "~/server/internal/auth";
 import { logger } from "~/server/internal/logging";
+import auditHandler from "~/server/internal/audit";
+import { AuditEvent } from "~/server/internal/audit/events";
 
 const signinValidator = type({
   username: "string",
@@ -54,17 +56,31 @@ export default defineEventHandler<{
     },
   });
 
-  if (!authMek)
+  if (!authMek) {
+    auditHandler.logFromRequest(h3, AuditEvent.AuthSignin, {
+      description: `Failure to sign-in. User "${body.username}" doesn't exist.`,
+      success: false,
+      userId: null,
+      metadata: { username: body.username, reason: "user_not_found" },
+    });
     throw createError({
       statusCode: 401,
       message: t("errors.auth.invalidUserOrPass"),
     });
+  }
 
-  if (!authMek.user.enabled)
+  if (!authMek.user.enabled) {
+    auditHandler.logFromRequest(h3, AuditEvent.AuthSignin, {
+      description: `Failure to sign-in. User "${body.username}" is disabled.`,
+      success: false,
+      userId: authMek.userId,
+      metadata: { username: body.username, reason: "user_disabled" },
+    });
     throw createError({
       statusCode: 403,
       message: t("errors.auth.disabled"),
     });
+  }
 
   // LEGACY bcrypt
   if (authMek.version == 1) {
@@ -77,11 +93,18 @@ export default defineEventHandler<{
         message: t("errors.auth.invalidPassState"),
       });
 
-    if (!(await checkHashBcrypt(body.password, hash)))
+    if (!(await checkHashBcrypt(body.password, hash))) {
+      auditHandler.logFromRequest(h3, AuditEvent.AuthSignin, {
+        description: `Failure to sign-in. Wrong password for user "${body.username}".`,
+        success: false,
+        userId: authMek.userId,
+        metadata: { username: body.username, reason: "wrong_password" },
+      });
       throw createError({
         statusCode: 401,
         message: t("errors.auth.invalidUserOrPass"),
       });
+    }
 
     // TODO: send user to forgot password screen or something to force them to change their password to new system
     const result = await sessionHandler.signin(h3, authMek.userId, {
@@ -92,6 +115,13 @@ export default defineEventHandler<{
         statusCode: 500,
         message: "Failed to create session",
       });
+
+    auditHandler.logFromRequest(h3, AuditEvent.AuthSignin, {
+      description: `User "${body.username}" successfully signed-in.`,
+      success: true,
+      userId: authMek.userId,
+      metadata: { username: body.username },
+    });
 
     return { result: result, userId: authMek.userId };
   }
@@ -104,16 +134,31 @@ export default defineEventHandler<{
       message: t("errors.auth.invalidPassState"),
     });
 
-  if (!(await checkHashArgon2(body.password, hash)))
+  if (!(await checkHashArgon2(body.password, hash))) {
+    auditHandler.logFromRequest(h3, AuditEvent.AuthSignin, {
+      description: `Failure to sign-in. Wrong password for user "${body.username}".`,
+      success: false,
+      userId: authMek.userId,
+      metadata: { username: body.username, reason: "wrong_password" },
+    });
     throw createError({
       statusCode: 401,
       message: t("errors.auth.invalidUserOrPass"),
     });
+  }
 
   const result = await sessionHandler.signin(h3, authMek.userId, {
     rememberMe: body.rememberMe ?? false,
   });
   if (result == "fail")
     throw createError({ statusCode: 500, message: "Failed to create session" });
+
+  auditHandler.logFromRequest(h3, AuditEvent.AuthSignin, {
+    description: `User "${body.username}" successfully signed-in.`,
+    success: true,
+    userId: authMek.userId,
+    metadata: { username: body.username },
+  });
+
   return { userId: authMek.userId, result };
 });

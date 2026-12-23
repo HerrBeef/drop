@@ -1,0 +1,17 @@
+model AuditLogEntry {
+    id          String   @id @default(uuid())
+    eventName   String
+    description String
+    metadata    Json?
+    success     Boolean
+    ipAddress   String?
+
+    userId String?
+    user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+    createdAt DateTime @default(now())
+
+    @@index([userId, createdAt])
+    @@index([eventName, createdAt])
+    @@index([createdAt])
+}

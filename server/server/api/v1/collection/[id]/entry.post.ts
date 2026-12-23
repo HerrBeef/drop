@@ -2,6 +2,8 @@ import aclManager from "~/server/internal/acls";
 import prisma from "~/server/internal/db/database";
 import userLibraryManager from "~/server/internal/userlibrary";
 import { getGameAccessFilter } from "~/server/internal/utils/ageRestrictions";
+import auditHandler from "~/server/internal/audit";
+import { AuditEvent } from "~/server/internal/audit/events";
 
 export default defineEventHandler(async (h3) => {
   const user = await aclManager.getUserACL(h3, ["collections:add"]);
@@ -32,6 +34,11 @@ export default defineEventHandler(async (h3) => {
   }
 
   const result = await userLibraryManager.collectionAdd(gameId, id, user.id);
+
+  auditHandler.logFromRequest(h3, AuditEvent.LibraryAddGameToCollection, {
+    description: `Game successfully added to collection.`,
+    metadata: { gameId, collectionId: id },
+  });
 
   return result;
 });

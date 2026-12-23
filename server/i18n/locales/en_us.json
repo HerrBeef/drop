@@ -1,5 +1,9 @@
 {
   "account": {
+    "audit": {
+      "subheader": "A record of significant actions on your account.",
+      "title": "Activity"
+    },
     "devices": {
       "capabilities": "Capabilities",
       "currentSession": "Current",
@@ -87,6 +91,36 @@
   "add": "Add",
   "adminTitle": "Admin Dashboard - {0}",
   "adminTitleTemplate": "{0} - Admin - {1}",
+  "audit": {
+    "admin": {
+      "description": "Record of all significant actions on this server.",
+      "title": "Audit Log"
+    },
+    "filter": {
+      "all": "All",
+      "eventName": "Event name",
+      "eventNamePlaceholder": "e.g. admin:game",
+      "failuresOnly": "Failures",
+      "success": "Status",
+      "successOnly": "Success"
+    },
+    "pagination": {
+      "next": "Next",
+      "page": "Page {0} of {1} ({2} events)",
+      "previous": "Previous"
+    },
+    "table": {
+      "description": "Description",
+      "empty": "No audit events found.",
+      "event": "Event",
+      "failed": "Failed",
+      "status": "Status",
+      "success": "Success",
+      "system": "System",
+      "timestamp": "Timestamp",
+      "user": "User"
+    }
+  },
   "auth": {
     "2fa": {
       "backToOptions": "{arrow} Back to options",
@@ -338,6 +372,7 @@
   "header": {
     "admin": {
       "admin": "Admin",
+      "audit": "Audit Log",
       "home": "Home",
       "library": "Library",
       "metadata": "Meta",
@@ -669,6 +704,25 @@
   },
   "settings": {
     "admin": {
+      "auditLogs": {
+        "cleanupEnabled": "Enable automatic cleanup",
+        "cleanupInterval": "Cleanup interval",
+        "description": "Configure automatic cleanup of audit log entries.",
+        "interval12h": "Every 12 hours",
+        "interval1h": "Every hour",
+        "interval24h": "Every 24 hours",
+        "interval6h": "Every 6 hours",
+        "interval7d": "Every 7 days",
+        "intervalDescription": "How often the cleanup task runs.",
+        "retention1y": "1 year",
+        "retention24h": "24 hours",
+        "retention30d": "30 days",
+        "retention7d": "7 days",
+        "retention90d": "90 days",
+        "retentionDescription": "Audit log entries older than this will be automatically deleted.",
+        "retentionPeriod": "Retention period",
+        "title": "Audit Logs"
+      },
       "general": {
         "applicationLogo": "Application logo",
         "customLogo": "Custom logo",
@@ -777,6 +831,8 @@
       "scheduled": {
         "checkUpdateDescription": "Check if Headwater has an update.",
         "checkUpdateName": "Check update.",
+        "cleanupAuditLogsDescription": "Delete audit log entries older than the configured retention period.",
+        "cleanupAuditLogsName": "Cleanup Audit Logs",
         "cleanupInvitationsDescription": "Cleans up expired invitations from the database to save space.",
         "cleanupInvitationsName": "Clean up invitations",
         "cleanupObjectsDescription": "Detects and deletes unreferenced and unused objects to save space.",

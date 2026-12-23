@@ -3,6 +3,8 @@ import { readDropValidatedBody, throwingArktype } from "~/server/arktype";
 import aclManager from "~/server/internal/acls";
 import prisma from "~/server/internal/db/database";
 import libraryManager from "~/server/internal/library";
+import auditHandler from "~/server/internal/audit";
+import { AuditEvent } from "~/server/internal/audit/events";
 
 const DeleteLibrarySource = type({
   id: "string",
@@ -27,5 +29,10 @@ export default defineEventHandler<{ body: typeof DeleteLibrarySource.infer }>(
       throw createError({ statusCode: 404, message: "Library not found." });
 
     libraryManager.removeLibrary(body.id);
+
+    auditHandler.logFromRequest(h3, AuditEvent.AdminLibrarySourceDelete, {
+      description: `Library source "${body.id}" successfully deleted.`,
+      metadata: { sourceId: body.id },
+    });
   },
 );

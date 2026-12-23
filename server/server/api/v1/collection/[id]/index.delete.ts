@@ -1,5 +1,7 @@
 import aclManager from "~/server/internal/acls";
 import userLibraryManager from "~/server/internal/userlibrary";
+import auditHandler from "~/server/internal/audit";
+import { AuditEvent } from "~/server/internal/audit/events";
 
 export default defineEventHandler(async (h3) => {
   const userId = await aclManager.getUserIdACL(h3, ["collections:delete"]);
@@ -32,5 +34,11 @@ export default defineEventHandler(async (h3) => {
     });
 
   await userLibraryManager.deleteCollection(id);
+
+  auditHandler.logFromRequest(h3, AuditEvent.LibraryDeleteCollection, {
+    description: `Collection "${collection.name}" successfully deleted.`,
+    metadata: { collectionId: id, collectionName: collection.name },
+  });
+
   return { success: true };
 });

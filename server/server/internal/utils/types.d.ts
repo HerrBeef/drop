@@ -25,4 +25,9 @@ export type Settings = {
     bindAddress: string;
     port: number;
   };
+  auditLogs: {
+    cleanupEnabled: boolean;
+    retentionDays: number;
+    cleanupIntervalHours: number;
+  };
 };

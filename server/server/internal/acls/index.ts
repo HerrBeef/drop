@@ -35,6 +35,8 @@ export const userACLs = [
   "sessions:read",
   "sessions:revoke",
 
+  "audit:read",
+
   "emoji:read",
 
   "news:read",
@@ -110,6 +112,8 @@ export const systemACLs = [
   "maintenance:read",
 
   "settings:update",
+
+  "audit:read",
 
   "system-data:listen",
 ] as const;

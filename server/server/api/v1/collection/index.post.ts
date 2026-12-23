@@ -2,6 +2,8 @@ import { type } from "arktype";
 import { readDropValidatedBody, throwingArktype } from "~/server/arktype";
 import aclManager from "~/server/internal/acls";
 import userLibraryManager from "~/server/internal/userlibrary";
+import auditHandler from "~/server/internal/audit";
+import { AuditEvent } from "~/server/internal/audit/events";
 
 const CreateCollection = type({
   name: "string",
@@ -21,5 +23,11 @@ export default defineEventHandler(async (h3) => {
     body.name,
     userId,
   );
+
+  auditHandler.logFromRequest(h3, AuditEvent.LibraryAddCollection, {
+    description: `Collection "${body.name}" successfully created.`,
+    metadata: { collectionId: newCollection.id, collectionName: body.name },
+  });
+
   return newCollection;
 });

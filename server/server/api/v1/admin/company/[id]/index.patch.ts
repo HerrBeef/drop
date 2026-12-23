@@ -1,5 +1,7 @@
 import aclManager from "~/server/internal/acls";
 import prisma from "~/server/internal/db/database";
+import auditHandler from "~/server/internal/audit";
+import { AuditEvent } from "~/server/internal/audit/events";
 
 export default defineEventHandler(async (h3) => {
   const allowed = await aclManager.allowSystemACL(h3, ["company:update"]);
@@ -22,6 +24,11 @@ export default defineEventHandler(async (h3) => {
   ).at(0);
   if (!newObj)
     throw createError({ statusCode: 404, message: "Company not found" });
+
+  auditHandler.logFromRequest(h3, AuditEvent.AdminMetaEditCompany, {
+    description: `Company "${newObj.mName}" was successfully edited.`,
+    metadata: { companyId: id, companyName: newObj.mName },
+  });
 
   return newObj;
 });

@@ -3,6 +3,8 @@ import { defineEventHandler, createError } from "h3";
 import aclManager from "~/server/internal/acls";
 import newsManager from "~/server/internal/news";
 import { handleFileUpload } from "~/server/internal/utils/handlefileupload";
+import auditHandler from "~/server/internal/audit";
+import { AuditEvent } from "~/server/internal/audit/events";
 
 const CreateNews = type({
   title: "string",
@@ -56,6 +58,11 @@ export default defineEventHandler(async (h3) => {
   });
 
   await pull();
+
+  auditHandler.logFromRequest(h3, AuditEvent.AdminNewsAddArticle, {
+    description: `Article "${body.title}" was successfully created.`,
+    metadata: { articleId: article.id, title: body.title },
+  });
 
   return article;
 });

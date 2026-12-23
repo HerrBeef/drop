@@ -4,6 +4,8 @@ import { readDropValidatedBody, throwingArktype } from "~/server/arktype";
 import aclManager from "~/server/internal/acls";
 import libraryManager from "~/server/internal/library";
 import metadataHandler from "~/server/internal/metadata";
+import auditHandler from "~/server/internal/audit";
+import { AuditEvent } from "~/server/internal/audit/events";
 
 const ImportGameBody = type({
   library: "string",
@@ -49,6 +51,16 @@ export default defineEventHandler<{ body: typeof ImportGameBody.infer }>(
         statusMessage:
           "Duplicate metadata import. Please chose a different game or metadata provider.",
       });
+
+    auditHandler.logFromRequest(h3, AuditEvent.AdminGameAdded, {
+      description: `Game "${metadata?.name ?? path}" successfully added.`,
+      metadata: {
+        library,
+        path,
+        gameName: metadata?.name,
+        taskId,
+      },
+    });
 
     return { taskId };
   },

@@ -5,6 +5,8 @@ import * as jdenticon from "jdenticon";
 import { ObjectTransactionalHandler } from "~/server/internal/objects/transactional";
 import prisma from "~/server/internal/db/database";
 import { MetadataSource } from "~/prisma/client/enums";
+import auditHandler from "~/server/internal/audit";
+import { AuditEvent } from "~/server/internal/audit/events";
 
 const CompanyCreate = type({
   name: "string",
@@ -42,6 +44,11 @@ export default defineEventHandler(async (h3) => {
   });
 
   await pull();
+
+  auditHandler.logFromRequest(h3, AuditEvent.AdminMetaAddCompany, {
+    description: `Company "${body.name}" was successfully added.`,
+    metadata: { companyId: company.id, companyName: body.name },
+  });
 
   return company;
 });

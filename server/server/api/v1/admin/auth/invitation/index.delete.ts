@@ -2,6 +2,8 @@ import { type } from "arktype";
 import { readDropValidatedBody, throwingArktype } from "~/server/arktype";
 import aclManager from "~/server/internal/acls";
 import prisma from "~/server/internal/db/database";
+import auditHandler from "~/server/internal/audit";
+import { AuditEvent } from "~/server/internal/audit/events";
 
 const DeleteInvite = type({
   id: "string",
@@ -22,5 +24,11 @@ export default defineEventHandler<{
   });
   if (count == 0)
     throw createError({ statusCode: 404, message: "Invitation not found." });
+
+  auditHandler.logFromRequest(h3, AuditEvent.AdminUsersDeleteInvitation, {
+    description: `Invitation "${body.id}" was successfully deleted.`,
+    metadata: { invitationId: body.id },
+  });
+
   return {};
 });

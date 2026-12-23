@@ -46,6 +46,7 @@ import {
   DevicePhoneMobileIcon,
   WrenchScrewdriverIcon,
   CodeBracketIcon,
+  ClipboardDocumentListIcon,
 } from "@heroicons/vue/24/outline";
 import { UserIcon } from "@heroicons/vue/24/solid";
 import type { Component } from "vue";
@@ -73,6 +74,12 @@ const navigation: Ref<
     route: "/account/devices",
     prefix: "/account/devices",
     icon: DevicePhoneMobileIcon,
+  },
+  {
+    label: t("account.audit.title"),
+    route: "/account/audit",
+    prefix: "/account/audit",
+    icon: ClipboardDocumentListIcon,
   },
   {
     label: t("account.token.title"),
