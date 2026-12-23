@@ -71,6 +71,7 @@ const mockRedistributable = {
       id: "plat-1",
       redistributableId: "redist-1",
       platform: "Windows",
+      hostPlatform: "Windows",
       sourceType: "Url",
       objectId: null,
       downloadUrl: "https://aka.ms/vs/17/release/VC_redist.x64.exe",
@@ -160,7 +161,64 @@ describe("POST /api/v1/admin/redistributables", () => {
             create: expect.arrayContaining([
               expect.objectContaining({
                 platform: "Windows",
+                hostPlatform: "Windows",
                 sourceType: "Url",
+              }),
+            ]),
+          }),
+        }),
+      }),
+    );
+  });
+
+  it("creates separate configs for different host platforms", async () => {
+    mocks.redistributableCreate.mockResolvedValue(mockRedistributable);
+
+    await createHandler(
+      makeEvent({
+        body: {
+          name: "VC++ 2015-2022",
+          platforms: [
+            {
+              platform: "windows",
+              hostPlatform: "windows",
+              sourceType: "url",
+              downloadUrl: "https://example.com/vc.exe",
+              installCommand: '"{file}" /quiet',
+              installMode: "native",
+              detectionType: "registry",
+              detectionValue: "HKLM\\Software\\VC",
+            },
+            {
+              platform: "windows",
+              hostPlatform: "linux",
+              sourceType: "url",
+              downloadUrl: "https://example.com/vc.exe",
+              installCommand: '"{file}" /quiet',
+              installMode: "proton-prefix",
+              detectionType: "proton-file",
+              detectionValue: "C:\\windows\\system32\\msvcp140.dll",
+            },
+          ],
+        },
+      }),
+    );
+
+    expect(mocks.redistributableCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          platforms: expect.objectContaining({
+            create: expect.arrayContaining([
+              expect.objectContaining({
+                platform: "Windows",
+                hostPlatform: "Windows",
+                installMode: "Native",
+              }),
+              expect.objectContaining({
+                platform: "Windows",
+                hostPlatform: "Linux",
+                installMode: "ProtonPrefix",
+                detectionType: "ProtonFile",
               }),
             ]),
           }),

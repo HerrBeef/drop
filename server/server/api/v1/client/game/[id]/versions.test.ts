@@ -153,6 +153,95 @@ describe("GET /api/v1/client/game/[id]/versions", () => {
     expect(mocks.getVersionSize).toHaveBeenCalledWith("v1", "v0");
   });
 
+  it("includes all host configs matching the download target", async () => {
+    mocks.gameVersionFindMany.mockResolvedValue([
+      {
+        versionId: "v1",
+        displayName: null,
+        versionPath: "/games/g1/v1",
+        gameId: "g1",
+        launches: [{ platform: "Windows", emulator: null }],
+        setups: [],
+      },
+    ]);
+    mocks.gameRedistributableFindMany.mockResolvedValue([
+      {
+        required: true,
+        redistributable: {
+          id: "r1",
+          name: "Runtime",
+          version: "1",
+          publisher: "Publisher",
+          description: "Description",
+          platforms: [
+            {
+              platform: "Windows",
+              hostPlatform: "Windows",
+              sourceType: "Url",
+              downloadUrl: "https://example.com/runtime.exe",
+              objectId: null,
+              sha256: null,
+              size: null,
+              installCommand: '"{file}" /quiet',
+              installMode: "Native",
+              detectionType: "File",
+              detectionValue: "C:\\runtime.dll",
+            },
+            {
+              platform: "Windows",
+              hostPlatform: "Linux",
+              sourceType: "Url",
+              downloadUrl: "https://example.com/runtime.exe",
+              objectId: null,
+              sha256: null,
+              size: null,
+              installCommand: '"{file}" /quiet',
+              installMode: "ProtonPrefix",
+              detectionType: "ProtonFile",
+              detectionValue: "C:\\runtime.dll",
+            },
+            {
+              platform: "Linux",
+              hostPlatform: "Linux",
+              sourceType: "Url",
+              downloadUrl: "https://example.com/runtime.tar.gz",
+              objectId: null,
+              sha256: null,
+              size: null,
+              installCommand: '"{file}"',
+              installMode: "Native",
+              detectionType: "File",
+              detectionValue: "/usr/lib/runtime.so",
+            },
+          ],
+        },
+      },
+    ]);
+
+    const result = await handler(
+      makeClientEvent({ params: { id: "g1" }, path: "/versions" }),
+    );
+
+    expect(result[0].requiredRedistributables).toHaveLength(1);
+    expect(result[0].requiredRedistributables[0].platform).toMatchObject({
+      platform: "Windows",
+      hostPlatform: "Windows",
+    });
+    expect(result[0].requiredRedistributables[0].platforms).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          platform: "Windows",
+          hostPlatform: "Windows",
+        }),
+        expect.objectContaining({
+          platform: "Windows",
+          hostPlatform: "Linux",
+        }),
+      ]),
+    );
+    expect(result[0].requiredRedistributables[0].platforms).toHaveLength(2);
+  });
+
   it("returns an empty array when the game has no versions", async () => {
     mocks.gameVersionFindMany.mockResolvedValue([]);
     const result = await handler(

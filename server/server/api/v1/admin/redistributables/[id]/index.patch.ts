@@ -12,6 +12,7 @@ const UpdateRedistributable = type({
   "platforms?": type({
     "id?": "string",
     platform: "'windows' | 'linux' | 'macos'",
+    "hostPlatform?": "'windows' | 'linux' | 'macos'",
     sourceType: "'server' | 'url' | 'manual'",
     "objectId?": "string",
     "downloadUrl?": "string",
@@ -79,6 +80,12 @@ export default defineEventHandler(async (h3) => {
         p.platform === "windows"
           ? "Windows"
           : p.platform === "linux"
+            ? "Linux"
+            : "macOS",
+      hostPlatform:
+        (p.hostPlatform ?? p.platform) === "windows"
+          ? "Windows"
+          : (p.hostPlatform ?? p.platform) === "linux"
             ? "Linux"
             : "macOS",
       sourceType:

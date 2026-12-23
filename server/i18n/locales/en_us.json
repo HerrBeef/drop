@@ -629,6 +629,7 @@
         "editTitle": "Edit Redistributable",
         "empty": "No redistributables defined yet. Create one to get started.",
         "formDescription": "Define a redistributable package that can be required by games. Configure platform-specific download and installation details.",
+        "hostPlatform": "Host Platform",
         "installCommand": "Install Command",
         "installCommandHint": "Use {file} as placeholder for the downloaded file path",
         "installMode": "Install Mode",

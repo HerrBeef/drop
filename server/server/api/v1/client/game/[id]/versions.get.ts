@@ -5,6 +5,20 @@ import prisma from "~/server/internal/db/database";
 import type { GameVersionSize } from "~/server/internal/gamesize";
 import gameSizeManager from "~/server/internal/gamesize";
 
+type VersionDownloadOptionRedistributablePlatform = {
+  platform: Platform;
+  hostPlatform: Platform;
+  sourceType: string;
+  downloadUrl: string | null;
+  objectId: string | null;
+  sha256: string | null;
+  size: string | null;
+  installCommand: string;
+  installMode: string;
+  detectionType: string;
+  detectionValue: string;
+};
+
 type VersionDownloadOption = {
   gameId: string;
   versionId: string;
@@ -27,18 +41,8 @@ type VersionDownloadOption = {
     publisher: string;
     description: string;
     required: boolean;
-    platform: {
-      platform: Platform;
-      sourceType: string;
-      downloadUrl: string | null;
-      objectId: string | null;
-      sha256: string | null;
-      size: string | null;
-      installCommand: string;
-      installMode: string;
-      detectionType: string;
-      detectionValue: string;
-    } | null;
+    platform: VersionDownloadOptionRedistributablePlatform | null;
+    platforms: Array<VersionDownloadOptionRedistributablePlatform>;
   }>;
 };
 
@@ -140,12 +144,23 @@ export default defineClientEventHandler(async (h3) => {
         return platformOptions
           .entries()
           .map(([platform, requiredContent]) => {
-            // Find redistributables matching this platform
             const requiredRedistributables = gameRedistributables
               .map((link) => {
-                const platformConfig = link.redistributable.platforms.find(
-                  (p) => p.platform === platform,
-                );
+                const platforms = link.redistributable.platforms
+                  .filter((p) => p.platform === platform)
+                  .map((platformConfig) => ({
+                    platform: platformConfig.platform,
+                    hostPlatform: platformConfig.hostPlatform,
+                    sourceType: platformConfig.sourceType,
+                    downloadUrl: platformConfig.downloadUrl,
+                    objectId: platformConfig.objectId,
+                    sha256: platformConfig.sha256,
+                    size: platformConfig.size?.toString() ?? null,
+                    installCommand: platformConfig.installCommand,
+                    installMode: platformConfig.installMode,
+                    detectionType: platformConfig.detectionType,
+                    detectionValue: platformConfig.detectionValue,
+                  }));
                 return {
                   id: link.redistributable.id,
                   name: link.redistributable.name,
@@ -153,23 +168,11 @@ export default defineClientEventHandler(async (h3) => {
                   publisher: link.redistributable.publisher,
                   description: link.redistributable.description,
                   required: link.required,
-                  platform: platformConfig
-                    ? {
-                        platform: platformConfig.platform,
-                        sourceType: platformConfig.sourceType,
-                        downloadUrl: platformConfig.downloadUrl,
-                        objectId: platformConfig.objectId,
-                        sha256: platformConfig.sha256,
-                        size: platformConfig.size?.toString() ?? null,
-                        installCommand: platformConfig.installCommand,
-                        installMode: platformConfig.installMode,
-                        detectionType: platformConfig.detectionType,
-                        detectionValue: platformConfig.detectionValue,
-                      }
-                    : null,
+                  platform: platforms[0] ?? null,
+                  platforms,
                 };
               })
-              .filter((r) => r.platform !== null);
+              .filter((r) => r.platforms.length > 0);
 
             return {
               gameId: v.gameId,

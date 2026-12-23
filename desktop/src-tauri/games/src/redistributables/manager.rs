@@ -64,7 +64,7 @@ impl RedistributableManager {
         target_platform: Platform,
         redistributables: &[RedistributableInfo],
     ) -> Result<bool, RedistributableError> {
-        let resolved = resolve_for_platform(redistributables, target_platform);
+        let resolved = resolve_for_platform(redistributables, target_platform, Platform::HOST);
         if resolved.is_empty() {
             return Ok(true);
         }
@@ -391,7 +391,7 @@ impl RedistributableManager {
         redistributables: &[RedistributableInfo],
         target_platform: Platform,
     ) -> bool {
-        let resolved = resolve_for_platform(redistributables, target_platform);
+        let resolved = resolve_for_platform(redistributables, target_platform, Platform::HOST);
         let states = Self::get_game_status(game_id);
 
         for redist in &resolved {

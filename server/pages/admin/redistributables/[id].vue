@@ -121,13 +121,25 @@
             </button>
           </div>
 
-          <div class="grid grid-cols-2 gap-3">
+          <div class="grid grid-cols-3 gap-3">
             <div>
               <label class="block text-xs font-medium text-zinc-400">
                 {{ $t("library.admin.redistributables.platform") }}
               </label>
               <select
                 v-model="platform.platform"
+                class="mt-1 block w-full rounded-md bg-zinc-800 px-3 py-1.5 text-sm text-zinc-100 outline outline-1 -outline-offset-1 outline-zinc-700 focus:outline focus:outline-2 focus:-outline-offset-2 focus:outline-blue-600"
+              >
+                <option value="windows">Windows</option>
+                <option value="linux">Linux</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-zinc-400">
+                {{ $t("library.admin.redistributables.hostPlatform") }}
+              </label>
+              <select
+                v-model="platform.hostPlatform"
                 class="mt-1 block w-full rounded-md bg-zinc-800 px-3 py-1.5 text-sm text-zinc-100 outline outline-1 -outline-offset-1 outline-zinc-700 focus:outline focus:outline-2 focus:-outline-offset-2 focus:outline-blue-600"
               >
                 <option value="windows">Windows</option>
@@ -279,6 +291,7 @@ definePageMeta({
 interface PlatformForm {
   id?: string;
   platform: "windows" | "linux";
+  hostPlatform: "windows" | "linux";
   sourceType: "server" | "url" | "manual";
   downloadUrl?: string;
   sha256?: string;
@@ -314,6 +327,7 @@ if (!isNew && redistributableId) {
     platforms: Array<{
       id: string;
       platform: string;
+      hostPlatform: string | null;
       sourceType: string;
       downloadUrl: string | null;
       sha256: string | null;
@@ -333,6 +347,9 @@ if (!isNew && redistributableId) {
     platforms: existing.platforms.map((p) => ({
       id: p.id,
       platform: p.platform.toLowerCase() as "windows" | "linux",
+      hostPlatform: (p.hostPlatform ?? p.platform).toLowerCase() as
+        | "windows"
+        | "linux",
       sourceType: p.sourceType.toLowerCase() as "server" | "url" | "manual",
       downloadUrl: p.downloadUrl ?? undefined,
       sha256: p.sha256 ?? undefined,
@@ -353,6 +370,7 @@ if (!isNew && redistributableId) {
 function addPlatform() {
   form.value.platforms.push({
     platform: "windows",
+    hostPlatform: "windows",
     sourceType: "url",
     installCommand: "",
     installMode: "native",

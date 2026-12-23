@@ -61,6 +61,7 @@ export default defineClientEventHandler(async (h3) => {
     required: link.required,
     platforms: link.redistributable.platforms.map((p) => ({
       platform: p.platform,
+      hostPlatform: p.hostPlatform,
       sourceType: p.sourceType,
       downloadUrl: p.downloadUrl,
       objectId: p.objectId,

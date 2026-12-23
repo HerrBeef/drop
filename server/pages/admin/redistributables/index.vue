@@ -56,7 +56,12 @@
                 <span
                   class="inline-flex items-center rounded-full bg-zinc-800 px-1.5 py-0.5 text-xs"
                 >
-                  {{ p.platform }}
+                  {{ p.platform
+                  }}<span
+                    v-if="p.hostPlatform && p.hostPlatform !== p.platform"
+                  >
+                    → {{ p.hostPlatform }}</span
+                  >
                 </span>
               </template>
             </span>
@@ -106,6 +111,7 @@ interface RedistributableListItem {
   platforms: Array<{
     id: string;
     platform: string;
+    hostPlatform: string | null;
     sourceType: string;
   }>;
   _count?: { games: number };
