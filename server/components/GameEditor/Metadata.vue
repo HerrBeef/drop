@@ -387,6 +387,80 @@
             </div>
           </div>
         </div>
+
+        <!-- redistributables -->
+        <div>
+          <div class="border-b border-zinc-800 pb-3">
+            <div
+              class="flex flex-wrap items-center justify-between sm:flex-nowrap gap-4"
+            >
+              <div>
+                <h3
+                  class="text-base font-semibold font-display leading-6 text-zinc-100"
+                >
+                  {{ $t("library.admin.game.redistributables") }}
+                </h3>
+                <p class="mt-1 text-sm text-zinc-400 max-w-lg">
+                  {{ $t("library.admin.game.redistributablesDescription") }}
+                </p>
+              </div>
+              <div class="flex-shrink-0">
+                <button
+                  type="button"
+                  class="relative inline-flex items-center rounded-md bg-zinc-700 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-zinc-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-600"
+                  @click="() => (showRedistributablesModal = true)"
+                >
+                  {{ $t("library.admin.game.addRedistributable") }}
+                </button>
+              </div>
+            </div>
+          </div>
+          <div class="mt-3 space-y-2">
+            <div
+              v-if="gameRedistributables.length === 0"
+              class="text-zinc-400 text-sm"
+            >
+              {{ $t("library.admin.game.noRedistributables") }}
+            </div>
+            <div
+              v-for="redist in gameRedistributables"
+              :key="redist.id"
+              class="flex items-center justify-between py-2 px-3 bg-zinc-950/30 ring-1 ring-zinc-800 rounded-md"
+            >
+              <div class="flex flex-col">
+                <span class="text-sm font-medium text-zinc-100">
+                  {{ redist.name }}
+                </span>
+                <span class="text-xs text-zinc-400">
+                  {{ redist.version }} · {{ redist.publisher }}
+                </span>
+              </div>
+              <div class="flex items-center gap-x-2">
+                <span
+                  :class="[
+                    redist.required
+                      ? 'bg-red-900 text-red-100'
+                      : 'bg-zinc-800 text-zinc-300',
+                    'inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium',
+                  ]"
+                >
+                  {{
+                    redist.required
+                      ? $t("library.admin.game.requiredRedistributable")
+                      : $t("library.admin.game.optionalRedistributable")
+                  }}
+                </span>
+                <button
+                  type="button"
+                  class="text-red-400 hover:text-red-300 text-sm"
+                  @click="() => removeGameRedistributable(redist.id)"
+                >
+                  {{ $t("library.admin.game.removeRedistributable") }}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
     <ModalUploadFile
@@ -451,6 +525,48 @@
           type="button"
           class="mt-3 inline-flex w-full justify-center rounded-md bg-zinc-900 px-3 py-2 text-sm font-semibold text-zinc-100 shadow-sm ring-1 ring-inset ring-zinc-700 hover:bg-zinc-950 transition-all duration-200 hover:scale-105 hover:shadow-lg active:scale-95 sm:mt-0 sm:w-auto"
           @click="showProviderImagesModal = false"
+        >
+          {{ $t("common.close") }}
+        </button>
+      </template>
+    </ModalTemplate>
+    <ModalTemplate v-model="showRedistributablesModal">
+      <template #default>
+        <div class="p-4 space-y-3">
+          <div
+            v-if="availableRedistributables.length === 0"
+            class="text-zinc-400 text-center py-4"
+          >
+            {{ $t("library.admin.redistributables.empty") }}
+          </div>
+          <div
+            v-for="redist in availableRedistributables"
+            :key="redist.id"
+            class="flex items-center justify-between py-3 px-4 bg-zinc-950 ring-1 ring-zinc-800 rounded-md"
+          >
+            <div class="flex flex-col">
+              <span class="text-sm font-medium text-zinc-100">
+                {{ redist.name }}
+              </span>
+              <span class="text-xs text-zinc-400">
+                {{ redist.version }} · {{ redist.publisher }}
+              </span>
+            </div>
+            <button
+              type="button"
+              class="rounded-md bg-blue-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-blue-500"
+              @click="() => addGameRedistributable(redist.id)"
+            >
+              {{ $t("add") }}
+            </button>
+          </div>
+        </div>
+      </template>
+      <template #buttons>
+        <button
+          type="button"
+          class="mt-3 inline-flex w-full justify-center rounded-md bg-zinc-900 px-3 py-2 text-sm font-semibold text-zinc-100 shadow-sm ring-1 ring-inset ring-zinc-700 hover:bg-zinc-950 transition-all duration-200 hover:scale-105 hover:shadow-lg active:scale-95 sm:mt-0 sm:w-auto"
+          @click="showRedistributablesModal = false"
         >
           {{ $t("common.close") }}
         </button>
@@ -656,6 +772,7 @@ const showAddCarouselModal = ref(false);
 const showAddImageDescriptionModal = ref(false);
 const showEditCoreMetadata = ref(false);
 const showProviderImagesModal = ref(false);
+const showRedistributablesModal = ref(false);
 const providerImages = ref<
   Array<{
     url: string;
@@ -668,6 +785,19 @@ const providerImages = ref<
 const providerImagesLoading = ref(false);
 const importingImageIdx = ref<number | null>(null);
 const mobileShowFinalDescription = ref(true);
+
+interface GameRedistributableItem {
+  id: string;
+  name: string;
+  version: string;
+  publisher: string;
+  required: boolean;
+}
+
+const gameRedistributables = ref<GameRedistributableItem[]>([]);
+const availableRedistributables = ref<
+  Array<{ id: string; name: string; version: string; publisher: string }>
+>([]);
 
 const game = defineModel<SerializeObject<AdminFetchGameType>>({
   required: true,
@@ -1105,6 +1235,78 @@ async function importProviderImage(
   } finally {
     importingImageIdx.value = null;
   }
+}
+
+// Fetch game's redistributables on mount
+gameRedistributables.value = await $headwaterFetch<
+  Array<{
+    id: string;
+    name: string;
+    version: string;
+    publisher: string;
+    required: boolean;
+  }>
+>(`/api/v1/admin/game/:id/redistributables`, {
+  params: { id: game.value.id },
+});
+
+watch(showRedistributablesModal, async (open) => {
+  if (!open || !game.value) return;
+  availableRedistributables.value = await $headwaterFetch<
+    Array<{ id: string; name: string; version: string; publisher: string }>
+  >("/api/v1/admin/redistributables");
+});
+
+async function addGameRedistributable(redistributableId: string) {
+  if (!game.value) return;
+  const updated = await $headwaterFetch<
+    Array<{
+      id: string;
+      name: string;
+      version: string;
+      publisher: string;
+      required: boolean;
+    }>
+  >(`/api/v1/admin/game/:id/redistributables`, {
+    method: "PUT",
+    params: { id: game.value.id },
+    body: {
+      redistributables: [
+        ...gameRedistributables.value.map((r) => ({
+          redistributableId: r.id,
+          required: r.required,
+        })),
+        { redistributableId, required: true },
+      ],
+    },
+  });
+  gameRedistributables.value = updated;
+  showRedistributablesModal.value = false;
+}
+
+async function removeGameRedistributable(redistributableId: string) {
+  if (!game.value) return;
+  const updated = await $headwaterFetch<
+    Array<{
+      id: string;
+      name: string;
+      version: string;
+      publisher: string;
+      required: boolean;
+    }>
+  >(`/api/v1/admin/game/:id/redistributables`, {
+    method: "PUT",
+    params: { id: game.value.id },
+    body: {
+      redistributables: gameRedistributables.value
+        .filter((r) => r.id !== redistributableId)
+        .map((r) => ({
+          redistributableId: r.id,
+          required: r.required,
+        })),
+    },
+  });
+  gameRedistributables.value = updated;
 }
 
 function addImageToCarousel(id: string) {
