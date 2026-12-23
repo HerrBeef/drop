@@ -376,6 +376,7 @@
       "home": "Home",
       "library": "Library",
       "metadata": "Meta",
+      "playtime": "Playtime",
       "settings": {
         "general": "General Settings",
         "store": "Store",
@@ -657,6 +658,14 @@
     "notFound": "Game not found",
     "playtime": "Playtime: {time} hours",
     "search": "Search library…",
+    "statistics": {
+      "description": "See how long you have played each game across your connected clients.",
+      "empty": "No playtime has been recorded yet. Launch a game to start tracking.",
+      "game": "Game",
+      "hours": "hours",
+      "title": "Playtime Statistics",
+      "totalPlaytime": "Total playtime"
+    },
     "subheader": "Organize your games into collections for easy access, and access all your games."
   },
   "news": {
@@ -691,6 +700,18 @@
     "title": "Latest News"
   },
   "options": "Options",
+  "playtime": {
+    "admin": {
+      "description": "Compare total playtime for each game and see individual player totals.",
+      "empty": "No games are available.",
+      "hours": "hours",
+      "noPlayers": "No playtime has been recorded for this game.",
+      "player": "Player",
+      "title": "Playtime",
+      "totalPlaytime": "Total playtime across all players",
+      "username": "Username"
+    }
+  },
   "selectLanguage": "Select language",
   "services": {
     "nginx": {
