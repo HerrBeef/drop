@@ -24,7 +24,7 @@ Headwater is a polyglot monorepo. Here's what each directory contains:
 
 ## Prerequisites
 
-- **Node.js** >= 24.0.0 (LTS recommended)
+- **Node.js** >= 24.0.0 (LTS)
 - **pnpm** 10.33.0 (managed via `packageManager` field)
 - **Rust** (nightly for `libraries/droplet`, stable for other Rust crates)
 - **PostgreSQL** (for server development)

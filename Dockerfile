@@ -3,7 +3,7 @@
 # Pinned to trixie so the glibc here matches the torrential build stage
 # (a bookworm build would not run on trixie and vice versa). The libarchive
 # runtime package is named `libarchive13t64` on trixie (bookworm: libarchive13).
-FROM node:lts-trixie-slim AS base
+FROM node:24-trixie-slim AS base
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
 WORKDIR /app
