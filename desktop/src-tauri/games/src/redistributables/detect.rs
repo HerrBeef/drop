@@ -205,8 +205,11 @@ mod tests {
 
     impl TestDir {
         fn new() -> Self {
-            let path =
-                std::env::temp_dir().join(format!("headwater-detection-{}", uuid::Uuid::new_v4()));
+            Self::new_in(&std::env::temp_dir())
+        }
+
+        fn new_in(parent: &Path) -> Self {
+            let path = parent.join(format!("headwater-detection-{}", uuid::Uuid::new_v4()));
             std::fs::create_dir(&path).unwrap();
             Self { path }
         }
@@ -271,7 +274,8 @@ mod tests {
 
         #[test]
         fn built_in_command_detection_uses_native_executable_paths() {
-            let temp = TestDir::new();
+            let executable = std::env::current_exe().unwrap();
+            let temp = TestDir::new_in(executable.parent().unwrap());
             let install_dir = temp.path.join("game");
             let bin = native_redistributable_root(&install_dir, "runtime").join("bin");
             std::fs::create_dir_all(&bin).unwrap();
