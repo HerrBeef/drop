@@ -1,10 +1,14 @@
 use std::{
+    ffi::OsString,
     fs::create_dir_all,
     path::{Path, PathBuf},
     process::Command,
 };
 
-use client::compat::{COMPAT_INFO, UMU_LAUNCHER_EXECUTABLE};
+use client::{
+    compat::COMPAT_INFO,
+    umu::{UMU_LAUNCHER, UmuLauncher},
+};
 use database::{
     Database, DownloadableMetadata, GameVersion, db::DATA_ROOT_DIR, platform::Platform,
 };
@@ -293,6 +297,17 @@ impl ProcessHandler for LinuxNativeLauncher {
     }
 }
 
+fn create_umu_launch_command(
+    launcher: &UmuLauncher,
+    environment: Vec<(OsString, OsString)>,
+    launch_command: String,
+) -> String {
+    let mut command = launcher.command(environment).into_shell_command();
+    command.push(' ');
+    command.push_str(&launch_command);
+    command
+}
+
 pub struct UMUNativeLauncher;
 impl ProcessHandler for UMUNativeLauncher {
     fn create_launch_process(
@@ -320,16 +335,18 @@ impl ProcessHandler for UMUNativeLauncher {
         let pfx_dir = pfx_dir.join(meta.id.clone());
         create_dir_all(&pfx_dir)?;
 
-        let game_id_env = shell_words::quote(&format!("GAMEID={game_id}")).into_owned();
-        let wineprefix_env =
-            shell_words::quote(&format!("WINEPREFIX={}", pfx_dir.to_string_lossy())).into_owned();
+        let environment = vec![
+            (OsString::from("GAMEID"), OsString::from(game_id)),
+            (OsString::from("UMU_NO_PROTON"), OsString::from("1")),
+            (OsString::from("WINEPREFIX"), pfx_dir.into_os_string()),
+        ];
 
-        Ok(format!(
-            "{game_id_env} UMU_NO_PROTON=1 {wineprefix_env} {umu:?} {launch}",
-            umu = UMU_LAUNCHER_EXECUTABLE
+        Ok(create_umu_launch_command(
+            UMU_LAUNCHER
                 .as_ref()
-                .expect("Failed to get UMU_LAUNCHER_EXECUTABLE as ref"),
-            launch = launch_command,
+                .expect("Failed to get UMU_LAUNCHER as ref"),
+            environment,
+            launch_command,
         ))
     }
 
@@ -400,20 +417,21 @@ impl ProcessHandler for UMUCompatLauncher {
             return Err(ProcessError::NoCompat);
         }
 
-        // Shell-quote the env assignments so values containing spaces (e.g. a
-        // Proton install named "Proton-GE Latest") aren't split into separate
-        // tokens and misinterpreted as the command by the launch parser.
-        let game_id_env = shell_words::quote(&format!("GAMEID={game_id}")).into_owned();
-        let proton_env = shell_words::quote(&format!("PROTONPATH={proton_path}")).into_owned();
-        let wineprefix_env =
-            shell_words::quote(&format!("WINEPREFIX={}", pfx_dir.to_string_lossy())).into_owned();
+        let environment = vec![
+            (OsString::from("GAMEID"), OsString::from(game_id)),
+            (
+                OsString::from("PROTONPATH"),
+                OsString::from(proton_path.as_str()),
+            ),
+            (OsString::from("WINEPREFIX"), pfx_dir.into_os_string()),
+        ];
 
-        Ok(format!(
-            "{game_id_env} {proton_env} {wineprefix_env} {umu:?} {launch}",
-            umu = UMU_LAUNCHER_EXECUTABLE
+        Ok(create_umu_launch_command(
+            UMU_LAUNCHER
                 .as_ref()
-                .expect("Failed to get UMU_LAUNCHER_EXECUTABLE as ref"),
-            launch = launch_command,
+                .expect("Failed to get UMU_LAUNCHER as ref"),
+            environment,
+            launch_command,
         ))
     }
 
@@ -484,6 +502,10 @@ impl ProcessHandler for AsahiMuvmLauncher {
         #[cfg(not(target_arch = "aarch64"))]
         return false;
 
+        if matches!(UMU_LAUNCHER.as_ref(), Some(UmuLauncher::FlatpakHost)) {
+            return false;
+        }
+
         let page_size = page_size::get();
         if page_size != 16384 {
             return false;
@@ -508,5 +530,50 @@ impl ProcessHandler for AsahiMuvmLauncher {
 
     fn description(&self) -> &'static str {
         "Runs through Proton inside a muvm microVM, for Apple Silicon / Asahi Linux."
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn umu_launch_command_preserves_direct_environment_and_launch_arguments() {
+        let command = create_umu_launch_command(
+            &UmuLauncher::Direct(PathBuf::from("/usr/bin/umu-run")),
+            vec![
+                (OsString::from("GAMEID"), OsString::from("umu-default")),
+                (
+                    OsString::from("PROTONPATH"),
+                    OsString::from("/tmp/Proton GE"),
+                ),
+            ],
+            "'/games/My Game/run.sh' --windowed".into(),
+        );
+
+        assert_eq!(
+            command,
+            "'GAMEID=umu-default' 'PROTONPATH=/tmp/Proton GE' '/usr/bin/umu-run' '/games/My Game/run.sh' --windowed"
+        );
+    }
+
+    #[test]
+    fn umu_launch_command_forwards_flatpak_environment_and_launch_arguments() {
+        let command = create_umu_launch_command(
+            &UmuLauncher::FlatpakHost,
+            vec![
+                (OsString::from("GAMEID"), OsString::from("umu-default")),
+                (
+                    OsString::from("WINEPREFIX"),
+                    OsString::from("/tmp/Prefix Space"),
+                ),
+            ],
+            "'/games/My Game/run.sh' --windowed".into(),
+        );
+
+        assert_eq!(
+            command,
+            "'flatpak-spawn' '--host' '--env=GAMEID=umu-default' '--env=WINEPREFIX=/tmp/Prefix Space' 'umu-run' '/games/My Game/run.sh' --windowed"
+        );
     }
 }

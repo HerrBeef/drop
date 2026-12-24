@@ -11,6 +11,7 @@
     "--socket=pulseaudio",
     "--device=dri",
     "--filesystem=home",
+    "--talk-name=org.freedesktop.Flatpak",
     "--talk-name=org.freedesktop.Notifications",
     "--talk-name=org.kde.StatusNotifierWatcher"
   ],
