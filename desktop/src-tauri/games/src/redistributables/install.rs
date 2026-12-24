@@ -7,7 +7,8 @@ use database::platform::Platform;
 use log::{debug, error, info};
 
 use super::detect::get_proton_prefix_path;
-use super::types::RedistributableInstallMode;
+use super::native::install_native_package;
+use super::types::{RedistributableInstallMode, RedistributablePackageFormat};
 
 #[derive(Debug)]
 pub enum InstallError {
@@ -42,10 +43,25 @@ impl From<std::io::Error> for InstallError {
 pub fn execute_install(
     config: &RedistributablePlatformInfo,
     installer_path: &Path,
+    install_dir: &Path,
+    redistributable_id: &str,
     game_id: &str,
     target_platform: Platform,
     proton_path: Option<&str>,
 ) -> Result<(), InstallError> {
+    if let Some(format) = RedistributablePackageFormat::parse(config.package_format.as_deref())
+        .map_err(InstallError::InstallFailed)?
+    {
+        return install_native_package(
+            format,
+            config,
+            installer_path,
+            install_dir,
+            redistributable_id,
+            target_platform,
+        );
+    }
+
     let install_mode = RedistributableInstallMode::from(config.install_mode.as_str());
     info!(
         "Installing redistributable with mode {:?} on {:?}",

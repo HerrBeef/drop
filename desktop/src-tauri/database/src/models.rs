@@ -159,6 +159,8 @@ pub mod data {
             pub size: Option<String>,
             pub install_command: String,
             pub install_mode: String,
+            #[serde(default)]
+            pub package_format: Option<String>,
             pub detection_type: String,
             pub detection_value: String,
         }

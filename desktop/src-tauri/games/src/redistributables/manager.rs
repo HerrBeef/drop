@@ -15,7 +15,11 @@ use tokio::io::AsyncWriteExt;
 
 use super::detect::detect_installed;
 use super::install::{execute_install, get_redistributable_cache_dir};
-use super::types::{RedistributableSourceType, ResolvedRedistributable, resolve_for_platform};
+use super::native::{valid_native_redistributable_id, valid_package_sha256};
+use super::types::{
+    RedistributablePackageFormat, RedistributableSourceType, ResolvedRedistributable,
+    resolve_for_platform,
+};
 
 #[derive(Debug)]
 pub enum RedistributableError {
@@ -85,7 +89,7 @@ impl RedistributableManager {
 
         for redist in &resolved {
             // Check if already detected as installed
-            if detect_installed(&redist.config, game_id, install_dir) {
+            if detect_installed(&redist.config, game_id, install_dir, &redist.info.id) {
                 info!(
                     "redistributable {} already installed, skipping",
                     redist.info.name
@@ -183,6 +187,20 @@ impl RedistributableManager {
         target_platform: Platform,
         redist: &ResolvedRedistributable,
     ) -> Result<(), RedistributableError> {
+        let package_format =
+            RedistributablePackageFormat::parse(redist.config.package_format.as_deref())
+                .map_err(RedistributableError::InstallFailed)?;
+        if package_format.is_some() && !valid_native_redistributable_id(&redist.info.id) {
+            return Err(RedistributableError::InstallFailed(
+                "invalid redistributable ID".into(),
+            ));
+        }
+        if package_format.is_some() && !valid_package_sha256(redist.config.sha256.as_deref()) {
+            return Err(RedistributableError::InstallFailed(
+                "a valid SHA-256 is required for built-in package formats".into(),
+            ));
+        }
+
         info!("downloading redistributable {}", redist.info.name);
         self.update_status(game_id, &redist.info.id, RedistributableStatus::Downloading);
 
@@ -202,13 +220,28 @@ impl RedistributableManager {
         execute_install(
             &redist.config,
             &installer_path,
+            install_dir,
+            &redist.info.id,
             game_id,
             target_platform,
             proton_path.as_deref(),
         )
         .map_err(|e| RedistributableError::InstallFailed(e.to_string()))?;
 
-        if !detect_installed(&redist.config, game_id, install_dir) {
+        if !detect_installed(&redist.config, game_id, install_dir, &redist.info.id) {
+            if package_format.is_some() {
+                if let Err(error) = std::fs::remove_file(&installer_path) {
+                    warn!(
+                        "failed to clean up installer {}: {}",
+                        installer_path.display(),
+                        error
+                    );
+                }
+                return Err(RedistributableError::InstallFailed(format!(
+                    "redistributable {} install completed but detection still fails",
+                    redist.info.name
+                )));
+            }
             warn!(
                 "redistributable {} install completed but detection still fails",
                 redist.info.name
