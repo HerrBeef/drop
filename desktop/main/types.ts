@@ -118,8 +118,11 @@ export type DownloadableMetadata = {
   downloadType: DownloadableType;
 };
 
+export type RedistributableBehavior = "auto" | "ask" | "never";
+
 export type Settings = {
   autostart: boolean;
   maxDownloadThreads: number;
   forceOffline: boolean;
+  redistributableBehavior: RedistributableBehavior;
 };

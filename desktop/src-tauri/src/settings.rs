@@ -106,3 +106,25 @@ pub fn fetch_system_data() -> Result<SystemData, String> {
         std::env::var("RUST_LOG").unwrap_or_else(|_| "info".to_string()),
     ))
 }
+
+#[cfg(test)]
+mod tests {
+    use database::{RedistributableBehavior, Settings};
+    use serde_json::json;
+
+    #[test]
+    fn redistributable_behavior_matches_frontend_contract() {
+        let mut value = serde_json::to_value(Settings::default()).unwrap();
+        assert_eq!(value["redistributableBehavior"], json!("ask"));
+
+        for (serialized, expected) in [
+            ("auto", RedistributableBehavior::Auto),
+            ("ask", RedistributableBehavior::Ask),
+            ("never", RedistributableBehavior::Never),
+        ] {
+            value["redistributableBehavior"] = json!(serialized);
+            let settings: Settings = serde_json::from_value(value.clone()).unwrap();
+            assert_eq!(settings.redistributable_behavior, expected);
+        }
+    }
+}

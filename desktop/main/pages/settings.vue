@@ -113,6 +113,12 @@ const navigation = computed(() => [
     prefix: "/settings/downloads",
     icon: ArrowDownTrayIcon,
   },
+  {
+    label: "Redistributables",
+    route: "/settings/redistributables",
+    prefix: "/settings/redistributables",
+    icon: CubeIcon,
+  },
   ...(appState.value!.umuState !== "NotNeeded"
     ? [
         {
