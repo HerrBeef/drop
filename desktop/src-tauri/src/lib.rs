@@ -25,7 +25,7 @@ use ::client::{
     app_state::{AppState, UmuState},
     app_status::AppStatus,
     autostart::sync_autostart_on_startup,
-    compat::UMU_LAUNCHER_EXECUTABLE,
+    umu::UMU_LAUNCHER,
 };
 use ::download_manager::DownloadManagerWrapper;
 use ::games::{library::sync_pending_playtime, scan::scan_install_dirs};
@@ -130,7 +130,7 @@ async fn setup(handle: AppHandle) -> AppState {
     let umu_state = UmuState::NotNeeded;
 
     #[cfg(target_os = "linux")]
-    let umu_state = match UMU_LAUNCHER_EXECUTABLE.is_some() {
+    let umu_state = match UMU_LAUNCHER.is_some() {
         true => UmuState::Installed,
         false => UmuState::NotInstalled,
     };

@@ -130,16 +130,12 @@ fn install_proton_prefix(
     proton_path: Option<&str>,
     target_platform: Platform,
 ) -> Result<(), InstallError> {
-    use client::compat::UMU_LAUNCHER_EXECUTABLE;
-    use std::fs::create_dir_all;
+    use client::umu::UMU_LAUNCHER;
+    use std::{ffi::OsString, fs::create_dir_all};
 
     if target_platform != Platform::Windows {
         return Err(InstallError::UnsupportedPlatform);
     }
-
-    let umu_run = UMU_LAUNCHER_EXECUTABLE
-        .as_ref()
-        .ok_or(InstallError::NoProtonPath)?;
 
     let proton = proton_path.ok_or(InstallError::NoProtonPath)?;
 
@@ -150,14 +146,18 @@ fn install_proton_prefix(
         .install_command
         .replace("{file}", &installer_path.to_string_lossy());
 
-    let game_id_env = format!("GAMEID=umu-default");
-    let proton_env = format!("PROTONPATH={}", proton);
-    let wineprefix_env = format!("WINEPREFIX={}", pfx_dir.to_string_lossy());
-
-    let full_command = format!(
-        "{} {} {} {:?} {}",
-        game_id_env, proton_env, wineprefix_env, umu_run, command_template
-    );
+    let environment = vec![
+        (OsString::from("GAMEID"), OsString::from("umu-default")),
+        (OsString::from("PROTONPATH"), OsString::from(proton)),
+        (OsString::from("WINEPREFIX"), pfx_dir.into_os_string()),
+    ];
+    let mut full_command = UMU_LAUNCHER
+        .as_ref()
+        .ok_or(InstallError::NoProtonPath)?
+        .command(environment)
+        .into_shell_command();
+    full_command.push(' ');
+    full_command.push_str(&command_template);
 
     info!("proton prefix install command: {}", full_command);
 
