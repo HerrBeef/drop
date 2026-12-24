@@ -9,6 +9,7 @@ use std::{
     time::{Duration, SystemTime},
 };
 
+use client::appimage::sanitize_appimage_command;
 use database::{
     ApplicationTransientStatus, Database, DownloadableMetadata, GameDownloadStatus, GameVersion,
     borrow_db_checked, borrow_db_mut_checked, db::DATA_ROOT_DIR, models::data::InstalledGameType,
@@ -586,6 +587,7 @@ impl ProcessManager<'_> {
             .env_remove("RUST_LOG")
             .current_dir(launch_working_dir);
 
+        sanitize_appimage_command(&mut command);
         process_handler.modify_command(&mut command);
         apply_native_launch_environment(&mut command, target_platform, Path::new(install_dir));
 
