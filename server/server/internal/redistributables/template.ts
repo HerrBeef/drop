@@ -1,6 +1,9 @@
 import { type } from "arktype";
 import { throwingArktype } from "~/server/arktype";
-import { mapPlatformConfig } from "~/server/internal/redistributables/shared";
+import {
+  mapPlatformConfig,
+  validatePlatformConfig,
+} from "~/server/internal/redistributables/shared";
 
 export const communityTemplateSchema = type({
   schemaVersion: "number",
@@ -19,8 +22,9 @@ export const communityTemplateSchema = type({
     "downloadUrl?": "string",
     "sha256?": "string",
     "size?": "number",
-    installCommand: "string",
+    "installCommand?": "string",
     installMode: "'native' | 'proton-prefix'",
+    "packageFormat?": "'tar' | 'deb' | 'rpm' | 'appimage'",
     detectionType: "'file' | 'registry' | 'command' | 'proton-file'",
     detectionValue: "string",
   }).array(),
@@ -95,8 +99,8 @@ export function validateCommunityTemplate(
 ): string[] {
   const errors: string[] = [];
 
-  if (template.schemaVersion !== 1) {
-    errors.push("schemaVersion must be 1");
+  if (![1, 2].includes(template.schemaVersion)) {
+    errors.push("schemaVersion must be 1 or 2");
   }
   if (!/^[a-z0-9][a-z0-9-]{1,62}[a-z0-9]$/.test(template.id)) {
     errors.push("id must be 3-64 lowercase alphanumeric or hyphen characters");
@@ -123,19 +127,20 @@ export function validateCommunityTemplate(
       );
     }
     seenPlatforms.add(key);
+    errors.push(...validatePlatformConfig(platform, path));
 
-    validateRequiredString(
-      errors,
-      platform.installCommand,
-      `${path}.installCommand`,
-      2000,
-    );
-    if (/[\r\n]/.test(platform.installCommand)) {
-      errors.push(`${path}.installCommand must not contain newlines`);
+    if (template.schemaVersion === 1 && platform.packageFormat) {
+      errors.push(`${path}.packageFormat requires schemaVersion 2`);
     }
-    const placeholderCount = platform.installCommand.split("{file}").length - 1;
-    if (placeholderCount !== 1) {
-      errors.push(`${path}.installCommand must contain {file} exactly once`);
+    const installCommand = platform.installCommand ?? "";
+    if (!platform.packageFormat && installCommand) {
+      if (/[\r\n]/.test(installCommand)) {
+        errors.push(`${path}.installCommand must not contain newlines`);
+      }
+      const placeholderCount = installCommand.split("{file}").length - 1;
+      if (placeholderCount !== 1) {
+        errors.push(`${path}.installCommand must contain {file} exactly once`);
+      }
     }
     validateRequiredString(
       errors,
@@ -151,6 +156,7 @@ export function validateCommunityTemplate(
       errors.push(`${path}.size must be a positive safe integer`);
     }
     if (
+      !platform.packageFormat &&
       platform.sha256 !== undefined &&
       !/^[a-fA-F0-9]{64}$/.test(platform.sha256)
     ) {

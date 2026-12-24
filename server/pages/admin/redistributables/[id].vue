@@ -140,6 +140,7 @@
               <select
                 v-model="platform.platform"
                 class="mt-1 block w-full rounded-md bg-zinc-800 px-3 py-1.5 text-sm text-zinc-100 outline outline-1 -outline-offset-1 outline-zinc-700 focus:outline focus:outline-2 focus:-outline-offset-2 focus:outline-blue-600"
+                @change="platform.packageFormat = ''"
               >
                 <option value="windows">
                   {{ $t("library.admin.redistributables.windows") }}
@@ -156,6 +157,7 @@
               <select
                 v-model="platform.hostPlatform"
                 class="mt-1 block w-full rounded-md bg-zinc-800 px-3 py-1.5 text-sm text-zinc-100 outline outline-1 -outline-offset-1 outline-zinc-700 focus:outline focus:outline-2 focus:-outline-offset-2 focus:outline-blue-600"
+                @change="platform.packageFormat = ''"
               >
                 <option value="windows">
                   {{ $t("library.admin.redistributables.windows") }}
@@ -172,6 +174,7 @@
               <select
                 v-model="platform.sourceType"
                 class="mt-1 block w-full rounded-md bg-zinc-800 px-3 py-1.5 text-sm text-zinc-100 outline outline-1 -outline-offset-1 outline-zinc-700 focus:outline focus:outline-2 focus:-outline-offset-2 focus:outline-blue-600"
+                @change="handleSourceTypeChange(platform)"
               >
                 <option value="url">
                   {{ $t("library.admin.redistributables.sourceUrl") }}
@@ -216,6 +219,7 @@
             <input
               v-model="platform.sha256"
               type="text"
+              :required="Boolean(platform.packageFormat)"
               class="mt-1 block w-full rounded-md bg-zinc-800 px-3 py-1.5 text-sm text-zinc-100 outline outline-1 -outline-offset-1 outline-zinc-700 placeholder:text-zinc-400 focus:outline focus:outline-2 focus:-outline-offset-2 focus:outline-blue-600"
               placeholder="e3b0c442..."
             />
@@ -233,7 +237,43 @@
             />
           </div>
 
-          <div>
+          <div
+            v-if="
+              platform.platform === 'linux' &&
+              platform.hostPlatform === 'linux' &&
+              platform.installMode === 'native'
+            "
+          >
+            <label class="block text-xs font-medium text-zinc-400">
+              {{ $t("library.admin.redistributables.packageFormat") }}
+            </label>
+            <select
+              v-model="platform.packageFormat"
+              class="mt-1 block w-full rounded-md bg-zinc-800 px-3 py-1.5 text-sm text-zinc-100 outline outline-1 -outline-offset-1 outline-zinc-700 focus:outline focus:outline-2 focus:-outline-offset-2 focus:outline-blue-600"
+              @change="platform.installCommand = ''"
+            >
+              <option value="">
+                {{ $t("library.admin.redistributables.formatCustom") }}
+              </option>
+              <option value="tar">
+                {{ $t("library.admin.redistributables.formatTar") }}
+              </option>
+              <option value="deb">
+                {{ $t("library.admin.redistributables.formatDeb") }}
+              </option>
+              <option value="rpm">
+                {{ $t("library.admin.redistributables.formatRpm") }}
+              </option>
+              <option value="appimage">
+                {{ $t("library.admin.redistributables.formatAppImage") }}
+              </option>
+            </select>
+            <p class="mt-1 text-xs text-zinc-500">
+              {{ $t("library.admin.redistributables.packageFormatHint") }}
+            </p>
+          </div>
+
+          <div v-if="!platform.packageFormat">
             <label class="block text-xs font-medium text-zinc-400">
               {{ $t("library.admin.redistributables.installCommand") }}
             </label>
@@ -257,6 +297,7 @@
               <select
                 v-model="platform.installMode"
                 class="mt-1 block w-full rounded-md bg-zinc-800 px-3 py-1.5 text-sm text-zinc-100 outline outline-1 -outline-offset-1 outline-zinc-700 focus:outline focus:outline-2 focus:-outline-offset-2 focus:outline-blue-600"
+                @change="platform.packageFormat = ''"
               >
                 <option value="native">
                   {{ $t("library.admin.redistributables.modeNative") }}
@@ -273,6 +314,7 @@
               <select
                 v-model="platform.detectionType"
                 class="mt-1 block w-full rounded-md bg-zinc-800 px-3 py-1.5 text-sm text-zinc-100 outline outline-1 -outline-offset-1 outline-zinc-700 focus:outline focus:outline-2 focus:-outline-offset-2 focus:outline-blue-600"
+                @change="handleDetectionTypeChange(platform)"
               >
                 <option value="file">
                   {{ $t("library.admin.redistributables.detectFile") }}
@@ -301,6 +343,11 @@
               class="mt-1 block w-full rounded-md bg-zinc-800 px-3 py-1.5 text-sm text-zinc-100 outline outline-1 -outline-offset-1 outline-zinc-700 placeholder:text-zinc-400 focus:outline focus:outline-2 focus:-outline-offset-2 focus:outline-blue-600"
               placeholder="C:\Windows\System32\msvcp140.dll"
             />
+            <p v-if="platform.packageFormat" class="mt-1 text-xs text-zinc-500">
+              {{
+                $t("library.admin.redistributables.detectionValueNativeHint")
+              }}
+            </p>
           </div>
         </div>
       </div>
@@ -341,6 +388,7 @@ interface PlatformForm {
   size?: number | string;
   installCommand: string;
   installMode: "native" | "proton-prefix";
+  packageFormat: "" | "tar" | "deb" | "rpm" | "appimage";
   detectionType: "file" | "registry" | "command" | "proton-file";
   detectionValue: string;
 }
@@ -381,6 +429,7 @@ if (!isNew && redistributableId) {
       size: number | string | null;
       installCommand: string;
       installMode: string;
+      packageFormat: string | null;
       detectionType: string;
       detectionValue: string;
     }>;
@@ -408,6 +457,8 @@ if (!isNew && redistributableId) {
       installMode: (p.installMode === "ProtonPrefix"
         ? "proton-prefix"
         : "native") as "native" | "proton-prefix",
+      packageFormat: (p.packageFormat?.toLowerCase() ??
+        "") as PlatformForm["packageFormat"],
       detectionType: p.detectionType.toLowerCase() as
         | "file"
         | "registry"
@@ -425,6 +476,7 @@ function addPlatform() {
     sourceType: "url",
     installCommand: "",
     installMode: "native",
+    packageFormat: "",
     detectionType: "file",
     detectionValue: "",
   });
@@ -434,12 +486,25 @@ function removePlatform(idx: number) {
   form.value.platforms.splice(idx, 1);
 }
 
+function handleSourceTypeChange(platform: PlatformForm) {
+  if (platform.sourceType === "manual") {
+    platform.packageFormat = "";
+  }
+}
+
+function handleDetectionTypeChange(platform: PlatformForm) {
+  if (!["file", "command"].includes(platform.detectionType)) {
+    platform.packageFormat = "";
+  }
+}
+
 async function save() {
   saving.value = true;
   const body = {
     ...form.value,
     platforms: form.value.platforms.map((platform) => ({
       ...platform,
+      packageFormat: platform.packageFormat || undefined,
       size:
         platform.size === undefined || platform.size === ""
           ? undefined

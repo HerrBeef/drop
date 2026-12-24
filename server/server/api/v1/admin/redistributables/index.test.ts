@@ -173,6 +173,95 @@ describe("POST /api/v1/admin/redistributables", () => {
     );
   });
 
+  it("creates a built-in native Linux package config", async () => {
+    mocks.redistributableCreate.mockResolvedValue(mockRedistributable);
+
+    await createHandler(
+      makeEvent({
+        body: {
+          name: "Native runtime",
+          platforms: [
+            {
+              platform: "linux",
+              hostPlatform: "linux",
+              sourceType: "url",
+              downloadUrl: "https://example.com/runtime.tar.gz",
+              sha256: "a".repeat(64),
+              packageFormat: "tar",
+              detectionType: "file",
+              detectionValue: "{redist_dir}/usr/lib/libruntime.so",
+            },
+          ],
+        },
+      }),
+    );
+
+    expect(mocks.redistributableCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          platforms: expect.objectContaining({
+            create: expect.arrayContaining([
+              expect.objectContaining({
+                platform: "Linux",
+                hostPlatform: "Linux",
+                packageFormat: "Tar",
+                installCommand: "",
+              }),
+            ]),
+          }),
+        }),
+      }),
+    );
+  });
+
+  it("requires a hash for built-in package formats", async () => {
+    await expect(
+      createHandler(
+        makeEvent({
+          body: {
+            name: "Native runtime",
+            platforms: [
+              {
+                platform: "linux",
+                hostPlatform: "linux",
+                sourceType: "url",
+                downloadUrl: "https://example.com/runtime.tar.gz",
+                packageFormat: "tar",
+                detectionType: "file",
+                detectionValue: "{redist_dir}/usr/lib/libruntime.so",
+              },
+            ],
+          },
+        }),
+      ),
+    ).rejects.toMatchObject({ statusCode: 400 });
+    expect(mocks.redistributableCreate).not.toHaveBeenCalled();
+  });
+
+  it("requires a download location for built-in package formats", async () => {
+    await expect(
+      createHandler(
+        makeEvent({
+          body: {
+            name: "Native runtime",
+            platforms: [
+              {
+                platform: "linux",
+                hostPlatform: "linux",
+                sourceType: "url",
+                sha256: "a".repeat(64),
+                packageFormat: "tar",
+                detectionType: "file",
+                detectionValue: "{redist_dir}/usr/lib/libruntime.so",
+              },
+            ],
+          },
+        }),
+      ),
+    ).rejects.toMatchObject({ statusCode: 400 });
+    expect(mocks.redistributableCreate).not.toHaveBeenCalled();
+  });
+
   it("creates separate configs for different host platforms", async () => {
     mocks.redistributableCreate.mockResolvedValue(mockRedistributable);
 

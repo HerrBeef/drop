@@ -15,6 +15,7 @@ type VersionDownloadOptionRedistributablePlatform = {
   size: string | null;
   installCommand: string;
   installMode: string;
+  packageFormat: string | null;
   detectionType: string;
   detectionValue: string;
 };
@@ -158,6 +159,7 @@ export default defineClientEventHandler(async (h3) => {
                     size: platformConfig.size?.toString() ?? null,
                     installCommand: platformConfig.installCommand,
                     installMode: platformConfig.installMode,
+                    packageFormat: platformConfig.packageFormat,
                     detectionType: platformConfig.detectionType,
                     detectionValue: platformConfig.detectionValue,
                   }));
