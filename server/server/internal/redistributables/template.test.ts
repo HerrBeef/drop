@@ -117,13 +117,89 @@ describe("community template validation", () => {
     expect(errors).toContain("exactly once");
   });
 
+  it.each(["tar", "deb", "rpm", "appimage"] as const)(
+    "accepts schema v2 %s packages without a custom command",
+    (packageFormat) => {
+      const template: CommunityTemplate = {
+        ...makeTemplate(),
+        schemaVersion: 2,
+        platforms: [
+          {
+            platform: "linux",
+            hostPlatform: "linux",
+            sourceType: "url",
+            downloadUrl: `https://example.com/runtime.${packageFormat}`,
+            sha256: "a".repeat(64),
+            installMode: "native",
+            packageFormat,
+            detectionType: "file",
+            detectionValue: "{redist_dir}/usr/lib/libruntime.so",
+          },
+        ],
+      };
+
+      expect(communityTemplateSchema(template)).toEqual(template);
+      expect(validateCommunityTemplate(template)).toEqual([]);
+    },
+  );
+
+  it("rejects incomplete or ambiguous built-in package configs", () => {
+    const template: CommunityTemplate = {
+      ...makeTemplate(),
+      schemaVersion: 2,
+      platforms: [
+        {
+          platform: "linux",
+          hostPlatform: "linux",
+          sourceType: "url",
+          downloadUrl: "https://example.com/runtime.tar.gz",
+          installCommand: "tar -xf {file}",
+          installMode: "native",
+          packageFormat: "tar",
+          detectionType: "file",
+          detectionValue: "{redist_dir}/usr/lib/libruntime.so",
+        },
+      ],
+    };
+
+    const errors = validateCommunityTemplate(template).join(" ");
+    expect(errors).toContain("sha256 is required");
+    expect(errors).toContain("installCommand must be empty");
+  });
+
+  it("rejects package formats on incompatible platforms and schema versions", () => {
+    const template: CommunityTemplate = {
+      ...makeTemplate(),
+      schemaVersion: 1,
+      platforms: [
+        {
+          platform: "windows",
+          hostPlatform: "windows",
+          sourceType: "manual",
+          sha256: "a".repeat(64),
+          installMode: "proton-prefix",
+          packageFormat: "deb",
+          detectionType: "registry",
+          detectionValue: "HKLM\\Software\\Runtime",
+        },
+      ],
+    };
+
+    const errors = validateCommunityTemplate(template).join(" ");
+    expect(errors).toContain("packageFormat requires schemaVersion 2");
+    expect(errors).toContain("requires Linux target and host platforms");
+    expect(errors).toContain("requires native install mode");
+    expect(errors).toContain("requires a URL or server source");
+    expect(errors).toContain("supports file or command detection");
+  });
+
   it("rejects unsupported schema versions and IDs", () => {
     const template = makeTemplate();
-    template.schemaVersion = 2;
+    template.schemaVersion = 3;
     template.id = "Invalid_ID";
 
     const errors = validateCommunityTemplate(template).join(" ");
-    expect(errors).toContain("schemaVersion must be 1");
+    expect(errors).toContain("schemaVersion must be 1 or 2");
     expect(errors).toContain("id must be 3-64");
   });
 

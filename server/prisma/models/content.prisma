@@ -312,6 +312,13 @@ enum RedistributableInstallMode {
   ProtonPrefix @map("proton-prefix")
 }
 
+enum RedistributablePackageFormat {
+  Tar      @map("tar")
+  Deb      @map("deb")
+  Rpm      @map("rpm")
+  AppImage @map("appimage")
+}
+
 enum RedistributableDetectionType {
   File        @map("file")
   Registry    @map("registry")
@@ -365,8 +372,9 @@ model RedistributablePlatform {
   size       BigInt?
 
   // Install configuration
-  installCommand String // Command template, {file} is replaced with the local file path
+  installCommand String // Command template, {file} is replaced with the local file path; empty for built-in formats
   installMode    RedistributableInstallMode @default(Native)
+  packageFormat  RedistributablePackageFormat?
 
   // Detection configuration
   detectionType  RedistributableDetectionType @default(File)

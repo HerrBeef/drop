@@ -69,6 +69,7 @@ export default defineClientEventHandler(async (h3) => {
       size: p.size?.toString() ?? null,
       installCommand: p.installCommand,
       installMode: p.installMode,
+      packageFormat: p.packageFormat,
       detectionType: p.detectionType,
       detectionValue: p.detectionValue,
     })),

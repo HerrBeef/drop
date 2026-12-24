@@ -35,6 +35,27 @@ impl From<&str> for RedistributableInstallMode {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RedistributablePackageFormat {
+    Tar,
+    Deb,
+    Rpm,
+    AppImage,
+}
+
+impl RedistributablePackageFormat {
+    pub fn parse(value: Option<&str>) -> Result<Option<Self>, String> {
+        match value.map(|value| value.to_lowercase()) {
+            None => Ok(None),
+            Some(value) if value == "tar" => Ok(Some(Self::Tar)),
+            Some(value) if value == "deb" => Ok(Some(Self::Deb)),
+            Some(value) if value == "rpm" => Ok(Some(Self::Rpm)),
+            Some(value) if value == "appimage" => Ok(Some(Self::AppImage)),
+            Some(value) => Err(format!("unsupported package format: {value}")),
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum RedistributableDetectionType {
     File,
@@ -120,6 +141,7 @@ mod tests {
             size: None,
             install_command: "\"{file}\" /quiet".into(),
             install_mode: "native".into(),
+            package_format: None,
             detection_type: "file".into(),
             detection_value: detection_value.into(),
         }

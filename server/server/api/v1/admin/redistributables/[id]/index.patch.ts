@@ -2,7 +2,10 @@ import { type } from "arktype";
 import { readDropValidatedBody, throwingArktype } from "~/server/arktype";
 import aclManager from "~/server/internal/acls";
 import prisma from "~/server/internal/db/database";
-import { mapPlatformConfig } from "~/server/internal/redistributables/shared";
+import {
+  mapPlatformConfig,
+  validatePlatformConfig,
+} from "~/server/internal/redistributables/shared";
 
 const UpdateRedistributable = type({
   "name?": "string > 0",
@@ -20,8 +23,9 @@ const UpdateRedistributable = type({
     "downloadUrl?": "string",
     "sha256?": "string",
     "size?": "number",
-    installCommand: "string > 0",
+    "installCommand?": "string",
     "installMode?": "'native' | 'proton-prefix'",
+    "packageFormat?": "'tar' | 'deb' | 'rpm' | 'appimage'",
     "detectionType?": "'file' | 'registry' | 'command' | 'proton-file'",
     detectionValue: "string > 0",
   }).array(),
@@ -46,6 +50,12 @@ export default defineEventHandler(async (h3) => {
   }
 
   const body = await readDropValidatedBody(h3, UpdateRedistributable);
+  const errors = (body.platforms ?? []).flatMap((platform, index) =>
+    validatePlatformConfig(platform, `platforms[${index}]`),
+  );
+  if (errors.length > 0) {
+    throw createError({ statusCode: 400, statusMessage: errors.join("; ") });
+  }
 
   // Update scalar fields
   // SAFETY: existence verified above via findUnique

@@ -249,4 +249,56 @@ describe("GET /api/v1/client/game/[id]/versions", () => {
     );
     expect(result).toEqual([]);
   });
+
+  it("includes native package format metadata in download options", async () => {
+    mocks.gameVersionFindMany.mockResolvedValue([
+      {
+        versionId: "v1",
+        displayName: null,
+        versionPath: null,
+        gameId: "g1",
+        launches: [{ platform: "Linux", emulator: null }],
+        setups: [],
+      },
+    ]);
+    mocks.gameRedistributableFindMany.mockResolvedValue([
+      {
+        required: true,
+        redistributable: {
+          id: "r1",
+          name: "Runtime",
+          version: "1",
+          publisher: "Publisher",
+          description: "Description",
+          platforms: [
+            {
+              platform: "Linux",
+              hostPlatform: "Linux",
+              sourceType: "Url",
+              downloadUrl: "https://example.com/runtime.tar.gz",
+              objectId: null,
+              sha256: "a".repeat(64),
+              size: null,
+              installCommand: "",
+              installMode: "Native",
+              packageFormat: "Tar",
+              detectionType: "File",
+              detectionValue: "{redist_dir}/lib/runtime.so",
+            },
+          ],
+        },
+      },
+    ]);
+
+    const result = await handler(
+      makeClientEvent({ params: { id: "g1" }, path: "/versions" }),
+    );
+
+    expect(result[0].requiredRedistributables[0].platform).toMatchObject({
+      installCommand: "",
+      installMode: "Native",
+      packageFormat: "Tar",
+      detectionValue: "{redist_dir}/lib/runtime.so",
+    });
+  });
 });

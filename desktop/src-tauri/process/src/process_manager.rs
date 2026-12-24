@@ -2,7 +2,7 @@ use std::{
     collections::HashMap,
     fs::{OpenOptions, create_dir_all},
     io,
-    path::PathBuf,
+    path::{Path, PathBuf},
     process::{Command, ExitStatus},
     sync::Arc,
     thread::spawn,
@@ -18,6 +18,7 @@ use dynfmt::Format;
 use dynfmt::SimpleCurlyFormat;
 use games::{
     library::{push_game_update, report_playtime},
+    redistributables::native::apply_native_launch_environment,
     state::GameStatusManager,
 };
 use log::{debug, info, warn};
@@ -586,6 +587,7 @@ impl ProcessManager<'_> {
             .current_dir(launch_working_dir);
 
         process_handler.modify_command(&mut command);
+        apply_native_launch_environment(&mut command, target_platform, Path::new(install_dir));
 
         let child = command.spawn()?;
 
