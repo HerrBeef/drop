@@ -2,10 +2,12 @@ import { type } from "arktype";
 import { readDropValidatedBody, throwingArktype } from "~/server/arktype";
 import aclManager from "~/server/internal/acls";
 import prisma from "~/server/internal/db/database";
+import { mapPlatformConfig } from "~/server/internal/redistributables/shared";
 
 const CreateRedistributable = type({
   name: "string > 0",
   "description?": "string",
+  "notes?": "string",
   "version?": "string",
   "publisher?": "string",
   "category?": "string",
@@ -13,6 +15,7 @@ const CreateRedistributable = type({
   "templateVersion?": "string",
   "platforms?": type({
     platform: "'windows' | 'linux' | 'macos'",
+    "hostPlatform?": "'windows' | 'linux' | 'macos'",
     sourceType: "'server' | 'url' | 'manual'",
     "objectId?": "string",
     "downloadUrl?": "string",
@@ -35,42 +38,14 @@ export default defineEventHandler(async (h3) => {
     data: {
       name: body.name,
       description: body.description ?? "",
+      notes: body.notes ?? "",
       version: body.version ?? "",
       publisher: body.publisher ?? "",
       category: body.category ?? "runtime",
       templateId: body.templateId,
       templateVersion: body.templateVersion,
       platforms: {
-        create: (body.platforms ?? []).map((p) => ({
-          platform:
-            p.platform === "windows"
-              ? "Windows"
-              : p.platform === "linux"
-                ? "Linux"
-                : "macOS",
-          sourceType:
-            p.sourceType === "server"
-              ? "Server"
-              : p.sourceType === "url"
-                ? "Url"
-                : "Manual",
-          objectId: p.objectId,
-          downloadUrl: p.downloadUrl,
-          sha256: p.sha256,
-          size: p.size,
-          installCommand: p.installCommand,
-          installMode:
-            p.installMode === "proton-prefix" ? "ProtonPrefix" : "Native",
-          detectionType:
-            p.detectionType === "registry"
-              ? "Registry"
-              : p.detectionType === "command"
-                ? "Command"
-                : p.detectionType === "proton-file"
-                  ? "ProtonFile"
-                  : "File",
-          detectionValue: p.detectionValue,
-        })),
+        create: (body.platforms ?? []).map(mapPlatformConfig),
       },
     },
     include: { platforms: true },

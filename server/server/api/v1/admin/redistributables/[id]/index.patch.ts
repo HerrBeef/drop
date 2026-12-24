@@ -2,16 +2,19 @@ import { type } from "arktype";
 import { readDropValidatedBody, throwingArktype } from "~/server/arktype";
 import aclManager from "~/server/internal/acls";
 import prisma from "~/server/internal/db/database";
+import { mapPlatformConfig } from "~/server/internal/redistributables/shared";
 
 const UpdateRedistributable = type({
   "name?": "string > 0",
   "description?": "string",
+  "notes?": "string",
   "version?": "string",
   "publisher?": "string",
   "category?": "string",
   "platforms?": type({
     "id?": "string",
     platform: "'windows' | 'linux' | 'macos'",
+    "hostPlatform?": "'windows' | 'linux' | 'macos'",
     sourceType: "'server' | 'url' | 'manual'",
     "objectId?": "string",
     "downloadUrl?": "string",
@@ -52,6 +55,7 @@ export default defineEventHandler(async (h3) => {
     data: {
       ...(body.name !== undefined && { name: body.name }),
       ...(body.description !== undefined && { description: body.description }),
+      ...(body.notes !== undefined && { notes: body.notes }),
       ...(body.version !== undefined && { version: body.version }),
       ...(body.publisher !== undefined && { publisher: body.publisher }),
       ...(body.category !== undefined && { category: body.category }),
@@ -74,36 +78,7 @@ export default defineEventHandler(async (h3) => {
 
   // Upsert platforms
   for (const p of platforms) {
-    const platformData = {
-      platform:
-        p.platform === "windows"
-          ? "Windows"
-          : p.platform === "linux"
-            ? "Linux"
-            : "macOS",
-      sourceType:
-        p.sourceType === "server"
-          ? "Server"
-          : p.sourceType === "url"
-            ? "Url"
-            : "Manual",
-      objectId: p.objectId,
-      downloadUrl: p.downloadUrl,
-      sha256: p.sha256,
-      size: p.size,
-      installCommand: p.installCommand,
-      installMode:
-        p.installMode === "proton-prefix" ? "ProtonPrefix" : "Native",
-      detectionType:
-        p.detectionType === "registry"
-          ? "Registry"
-          : p.detectionType === "command"
-            ? "Command"
-            : p.detectionType === "proton-file"
-              ? "ProtonFile"
-              : "File",
-      detectionValue: p.detectionValue,
-    } as const;
+    const platformData = mapPlatformConfig(p);
 
     if (p.id && existingPlatformIds.includes(p.id)) {
       // eslint-disable-next-line drop/no-prisma-delete

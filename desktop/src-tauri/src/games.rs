@@ -344,13 +344,18 @@ struct VersionDownloadOptionRedistributable {
     publisher: String,
     description: String,
     required: bool,
+    #[serde(default)]
     platform: Option<VersionDownloadOptionRedistributablePlatform>,
+    #[serde(default)]
+    platforms: Vec<VersionDownloadOptionRedistributablePlatform>,
 }
 
 #[derive(Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct VersionDownloadOptionRedistributablePlatform {
     platform: Platform,
+    #[serde(default)]
+    host_platform: Option<Platform>,
     source_type: String,
     download_url: Option<String>,
     object_id: Option<String>,

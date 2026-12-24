@@ -150,6 +150,8 @@ pub mod data {
         #[serde(rename_all = "camelCase")]
         pub struct RedistributablePlatformInfo {
             pub platform: Platform,
+            #[serde(default)]
+            pub host_platform: Option<Platform>,
             pub source_type: String,
             pub download_url: Option<String>,
             pub object_id: Option<String>,

@@ -327,8 +327,10 @@ model Redistributable {
   publisher   String   @default("")
   category    String   @default("runtime")
 
-  templateId    String? // Reference to community template, if imported
+  notes          String   @default("")
+  templateId     String?  @unique // Reference to community template, if imported
   templateVersion String? // Version of the template used
+  templateUrl    String? // HTTPS URL used to import and synchronize the template
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -345,7 +347,8 @@ model RedistributablePlatform {
   redistributableId String
   redistributable   Redistributable @relation(fields: [redistributableId], references: [id], onDelete: Cascade, onUpdate: Cascade)
 
-  platform   Platform
+  platform     Platform
+  hostPlatform Platform
 
   sourceType RedistributableSourceType @default(Url)
 
@@ -369,7 +372,7 @@ model RedistributablePlatform {
   detectionType  RedistributableDetectionType @default(File)
   detectionValue String // File path, registry key, or command depending on detectionType
 
-  @@unique([redistributableId, platform], name: "redistributablePlatformKey")
+  @@unique([redistributableId, platform, hostPlatform], name: "redistributablePlatformKey")
   @@index([redistributableId])
 }
 
