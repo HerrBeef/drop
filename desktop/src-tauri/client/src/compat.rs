@@ -7,6 +7,8 @@ use std::{
 
 use log::info;
 
+use crate::appimage::sanitize_appimage_command;
+
 pub static COMPAT_INFO: LazyLock<Option<CompatInfo>> = LazyLock::new(create_new_compat_info);
 
 pub static UMU_LAUNCHER_EXECUTABLE: LazyLock<Option<PathBuf>> = LazyLock::new(|| {
@@ -47,6 +49,8 @@ fn get_umu_executable() -> Option<PathBuf> {
     None
 }
 fn check_executable_exists<P: AsRef<OsStr>>(exec: P) -> bool {
-    let has_umu_installed = Command::new(exec).stdout(Stdio::null()).output();
+    let mut command = Command::new(exec);
+    sanitize_appimage_command(&mut command);
+    let has_umu_installed = command.stdout(Stdio::null()).output();
     has_umu_installed.is_ok()
 }
