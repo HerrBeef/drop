@@ -3,7 +3,7 @@
 # Pinned to trixie so the glibc here matches the torrential build stage
 # (a bookworm build would not run on trixie and vice versa). The libarchive
 # runtime package is named `libarchive13t64` on trixie (bookworm: libarchive13).
-FROM node:24-trixie-slim AS base
+FROM node:26-trixie-slim AS base
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
 WORKDIR /app
@@ -83,7 +83,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     openssl \
     ca-certificates \
     && rm -rf /var/lib/apt/lists/*
-RUN pnpm install prisma@7.7.0 --global
+RUN pnpm install prisma@7.10.1 --global
 # init prisma to download all required files
 RUN pnpm prisma init
 
