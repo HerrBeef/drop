@@ -155,9 +155,10 @@ model GameVersion {
 
   created DateTime @default(now())
 
-  launches           LaunchConfiguration[]
-  setups             SetupConfiguration[]
-  postInstallScripts PostInstallScript[]
+  launches                LaunchConfiguration[]
+  setups                  SetupConfiguration[]
+  postInstallScripts      PostInstallScript[]
+  uninstallConfigurations UninstallConfiguration[]
 
   onlySetup Boolean @default(false)
 
@@ -203,6 +204,19 @@ model PostInstallScript {
   gameVersion GameVersion @relation(fields: [versionId], references: [versionId], onDelete: Cascade, onUpdate: Cascade)
 
   @@index([versionId])
+}
+
+model UninstallConfiguration {
+  uninstallId  String          @id @default(uuid())
+  command      String
+  platform     Platform
+  hostPlatform Platform
+  installMode  PostInstallMode @default(Native)
+
+  versionId   String
+  gameVersion GameVersion @relation(fields: [versionId], references: [versionId], onDelete: Cascade, onUpdate: Cascade)
+
+  @@unique([versionId, platform])
 }
 
 model LaunchConfiguration {

@@ -39,6 +39,15 @@ export const ImportVersion = type({
     .array()
     .default(() => []),
 
+  uninstallConfigurations: type({
+    command: "string > 0",
+    platform: type.valueOf(Platform),
+    hostPlatform: type.valueOf(Platform),
+    installMode: type.valueOf(PostInstallMode),
+  })
+    .array()
+    .default(() => []),
+
   onlySetup: "boolean = false",
   delta: "boolean = false",
 
@@ -72,6 +81,38 @@ export default defineEventHandler(async (h3) => {
         statusCode: 400,
         statusMessage:
           "ProtonPrefix post-install scripts require a Windows target on Linux",
+      });
+    }
+  }
+
+  const uninstallPlatforms = new Set<Platform>();
+  for (const configuration of body.uninstallConfigurations) {
+    if (uninstallPlatforms.has(configuration.platform)) {
+      throw createError({
+        statusCode: 400,
+        statusMessage:
+          "Only one uninstaller is allowed per version and target platform",
+      });
+    }
+    uninstallPlatforms.add(configuration.platform);
+    if (
+      configuration.installMode === PostInstallMode.Native &&
+      configuration.platform !== configuration.hostPlatform
+    ) {
+      throw createError({
+        statusCode: 400,
+        statusMessage: "Native uninstallation requires matching platforms",
+      });
+    }
+    if (
+      configuration.installMode === PostInstallMode.ProtonPrefix &&
+      (configuration.platform !== Platform.Windows ||
+        configuration.hostPlatform !== Platform.Linux)
+    ) {
+      throw createError({
+        statusCode: 400,
+        statusMessage:
+          "ProtonPrefix uninstallation requires a Windows target on Linux",
       });
     }
   }

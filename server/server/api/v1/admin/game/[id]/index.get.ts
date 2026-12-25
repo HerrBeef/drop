@@ -19,6 +19,7 @@ export type AdminFetchGameType = Prisma.GameGetPayload<{
       include: {
         setups: true;
         postInstallScripts: { orderBy: { position: "asc" } };
+        uninstallConfigurations: true;
         launches: {
           include: {
             emulator: {
@@ -78,6 +79,7 @@ export default defineEventHandler<
         include: {
           setups: true,
           postInstallScripts: { orderBy: { position: "asc" } },
+          uninstallConfigurations: true,
           launches: {
             include: {
               emulator: {

@@ -31,6 +31,7 @@ pub mod data {
     pub type PostInstallScriptState = v1::PostInstallScriptState;
     pub type PostInstallScriptStatus = v1::PostInstallScriptStatus;
     pub type PostInstallBehavior = v1::PostInstallBehavior;
+    pub type UninstallConfiguration = v1::UninstallConfiguration;
 
     use std::collections::HashMap;
 
@@ -138,6 +139,9 @@ pub mod data {
 
             #[serde(default)]
             pub post_install_scripts: Vec<PostInstallScript>,
+
+            #[serde(default)]
+            pub uninstall_configurations: Vec<UninstallConfiguration>,
         }
 
         #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
@@ -213,6 +217,16 @@ pub mod data {
             pub install_mode: String,
             pub position: usize,
             pub required: bool,
+        }
+
+        #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+        #[serde(rename_all = "camelCase")]
+        pub struct UninstallConfiguration {
+            pub uninstall_id: String,
+            pub command: String,
+            pub platform: Platform,
+            pub host_platform: Platform,
+            pub install_mode: String,
         }
 
         #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
@@ -505,7 +519,25 @@ pub mod data {
 
 #[cfg(test)]
 mod tests {
-    use super::data::{Database, PendingPlaytimeSession};
+    use super::data::{Database, GameVersion, PendingPlaytimeSession};
+
+    fn version() -> GameVersion {
+        GameVersion {
+            game_id: "game".into(),
+            version_id: "version".into(),
+            display_name: None,
+            version_path: String::new(),
+            only_setup: false,
+            version_index: 0,
+            delta: false,
+            user_configuration: Default::default(),
+            launches: Vec::new(),
+            setups: Vec::new(),
+            redistributables: Vec::new(),
+            post_install_scripts: Vec::new(),
+            uninstall_configurations: Vec::new(),
+        }
+    }
 
     fn session(id: &str, seconds: u64) -> PendingPlaytimeSession {
         PendingPlaytimeSession::new(
@@ -514,6 +546,20 @@ mod tests {
             "client-1".to_owned(),
             seconds,
         )
+    }
+
+    #[test]
+    fn legacy_versions_default_to_no_uninstallers() {
+        let serialized = ron::to_string(&version()).unwrap();
+        let legacy = serialized
+            .replace("uninstall_configurations:[],", "")
+            .replace("uninstall_configurations:[]", "")
+            .replace("uninstallConfigurations:[],", "")
+            .replace("uninstallConfigurations:[]", "");
+        assert_ne!(serialized, legacy);
+
+        let restored: GameVersion = ron::from_str(&legacy).unwrap();
+        assert!(restored.uninstall_configurations.is_empty());
     }
 
     #[test]

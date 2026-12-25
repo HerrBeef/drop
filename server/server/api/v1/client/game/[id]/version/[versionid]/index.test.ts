@@ -76,6 +76,7 @@ describe("GET /api/v1/client/game/[id]/version/[versionid]", () => {
 
     expect(result).toMatchObject({ versionId: "v1", gameId: "g1" });
     expect(result.launches).toHaveLength(1);
+    expect(result.uninstallConfigurations).toEqual([]);
     expect(mocks.gameVersionFindUnique).toHaveBeenCalledWith(
       expect.objectContaining({ where: { versionId: "v1" } }),
     );
@@ -201,6 +202,37 @@ describe("GET /api/v1/client/game/[id]/version/[versionid]", () => {
         include: expect.objectContaining({
           postInstallScripts: { orderBy: { position: "asc" } },
         }),
+      }),
+    );
+  });
+
+  it("includes uninstall configurations", async () => {
+    const uninstallConfigurations = [
+      {
+        uninstallId: "uninstall-1",
+        command: '"uninstall.exe" /S',
+        platform: "Windows",
+        hostPlatform: "Linux",
+        installMode: "ProtonPrefix",
+        versionId: "v1",
+      },
+    ];
+    mocks.gameVersionFindUnique.mockResolvedValue({
+      versionId: "v1",
+      gameId: "g1",
+      launches: [],
+      setups: [],
+      uninstallConfigurations,
+    });
+
+    const result = await handler(
+      makeClientEvent({ params: { id: "g1", versionid: "v1" } }),
+    );
+
+    expect(result.uninstallConfigurations).toEqual(uninstallConfigurations);
+    expect(mocks.gameVersionFindUnique).toHaveBeenCalledWith(
+      expect.objectContaining({
+        include: expect.objectContaining({ uninstallConfigurations: true }),
       }),
     );
   });

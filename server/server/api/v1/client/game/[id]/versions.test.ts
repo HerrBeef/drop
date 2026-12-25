@@ -97,6 +97,7 @@ describe("GET /api/v1/client/game/[id]/versions", () => {
         platform: "Windows",
         requiredContent: [],
         requiredRedistributables: [],
+        uninstallConfigurations: [],
         size: { total: 1024 },
       },
     ]);
@@ -264,6 +265,68 @@ describe("GET /api/v1/client/game/[id]/versions", () => {
 
     expect(result).toHaveLength(1);
     expect(result[0].platform).toBe("Linux");
+  });
+
+  it("exposes uninstallers without creating uninstall-only download options", async () => {
+    mocks.gameVersionFindMany.mockResolvedValue([
+      {
+        versionId: "v1",
+        displayName: null,
+        versionPath: null,
+        gameId: "g1",
+        launches: [{ platform: "Linux", emulator: null }],
+        setups: [],
+        postInstallScripts: [],
+        uninstallConfigurations: [
+          {
+            uninstallId: "u1",
+            command: "./uninstall.sh",
+            platform: "Linux",
+            hostPlatform: "Linux",
+            installMode: "Native",
+            versionId: "v1",
+          },
+          {
+            uninstallId: "u2",
+            command: '"uninstall.exe" /S',
+            platform: "Windows",
+            hostPlatform: "Linux",
+            installMode: "ProtonPrefix",
+            versionId: "v1",
+          },
+        ],
+      },
+      {
+        versionId: "v2",
+        displayName: null,
+        versionPath: null,
+        gameId: "g1",
+        launches: [],
+        setups: [],
+        postInstallScripts: [],
+        uninstallConfigurations: [
+          {
+            uninstallId: "u3",
+            command: "exit 0",
+            platform: "Windows",
+            hostPlatform: "Windows",
+            installMode: "Native",
+            versionId: "v2",
+          },
+        ],
+      },
+    ]);
+
+    const result = await handler(
+      makeClientEvent({ params: { id: "g1" }, path: "/versions" }),
+    );
+
+    expect(result).toHaveLength(1);
+    expect(result[0].versionId).toBe("v1");
+    expect(result[0].platform).toBe("Linux");
+    expect(result[0].uninstallConfigurations).toEqual([
+      expect.objectContaining({ uninstallId: "u1", platform: "Linux" }),
+    ]);
   });
 
   it("returns an empty array when the game has no versions", async () => {

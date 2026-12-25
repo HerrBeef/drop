@@ -87,6 +87,7 @@ export default defineEventHandler(async (h3) => {
             launches,
             setups,
             postInstallScripts: [],
+            uninstallConfigurations: [],
             onlySetup: version.setupMode,
             delta: false,
             requiredContent: [],

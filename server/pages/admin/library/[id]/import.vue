@@ -188,6 +188,62 @@
           {{ $t("common.add") }}
         </LoadingButton>
       </div>
+      <div class="bg-zinc-800 p-4 rounded-xl relative flex flex-col gap-y-2">
+        <div>
+          <label class="block text-sm font-medium leading-6 text-zinc-100">{{
+            $t("library.admin.import.version.uninstallCmd")
+          }}</label>
+          <p class="text-zinc-400 text-xs">
+            {{ $t("library.admin.import.version.uninstallDesc") }}
+          </p>
+        </div>
+        <ol
+          v-if="versionSettings.uninstallConfigurations.length > 0"
+          class="divide-y-1 divide-zinc-700"
+        >
+          <li
+            v-for="(
+              configuration, configurationIdx
+            ) in versionSettings.uninstallConfigurations"
+            :key="configurationIdx"
+            class="py-2 inline-flex items-start gap-x-1 w-full"
+          >
+            <ImportVersionUninstallRow
+              v-model="
+                versionSettings.uninstallConfigurations[configurationIdx]
+              "
+            />
+            <button
+              class="transition rounded p-1 bg-zinc-900/30 group hover:bg-red-600/30"
+              @click="
+                () =>
+                  versionSettings.uninstallConfigurations.splice(
+                    configurationIdx,
+                    1,
+                  )
+              "
+            >
+              <TrashIcon
+                class="transition size-5 text-zinc-700 group-hover:fill-red-700"
+              />
+            </button>
+          </li>
+        </ol>
+        <span
+          v-else
+          class="text-sm text-zinc-700 uppercase font-display font-bold"
+          >{{
+            $t("library.admin.import.version.noUninstallConfigurations")
+          }}</span
+        >
+        <LoadingButton
+          :loading="false"
+          class="w-fit"
+          @click="addUninstallConfiguration"
+        >
+          {{ $t("common.add") }}
+        </LoadingButton>
+      </div>
       <!-- setup mode -->
       <div class="relative">
         <SwitchGroup
@@ -433,6 +489,7 @@ const versionSettings = ref<Omit<typeof ImportVersion.infer, "version" | "id">>(
     launches: [],
     setups: [],
     postInstallScripts: [],
+    uninstallConfigurations: [],
     requiredContent: [],
   },
 );
@@ -471,6 +528,15 @@ function addPostInstallScript() {
     hostPlatform: Platform.Windows,
     installMode: PostInstallMode.Native,
     required: true,
+  });
+}
+
+function addUninstallConfiguration() {
+  versionSettings.value.uninstallConfigurations.push({
+    command: "",
+    platform: Platform.Windows,
+    hostPlatform: Platform.Windows,
+    installMode: PostInstallMode.Native,
   });
 }
 

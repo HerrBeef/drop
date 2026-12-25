@@ -1,23 +1,22 @@
-use std::{
-    ffi::OsString,
-    path::{Component, Path, PathBuf},
-    process::{Command, Stdio},
-};
+use std::path::{Path, PathBuf};
 
 use database::{
     Database, DownloadableMetadata, GameDownloadStatus, GameVersion, PostInstallBehavior,
     PostInstallScript, PostInstallScriptState, PostInstallScriptStatus, borrow_db_checked,
     borrow_db_mut_checked, db::DATA_ROOT_DIR, models::data::InstalledGameType, platform::Platform,
 };
-use log::{error, info, warn};
+use log::{error, info};
 use serde::Serialize;
 use sha2::{Digest, Sha256};
 use tauri::{AppHandle, Emitter as _};
 use tokio::sync::Mutex;
 
 use crate::{
+    command_executor::{
+        CommandContext, CommandOperation, CommandSpec, execute_command, platform_name,
+    },
     library::push_game_update,
-    redistributables::{RedistributableManager, detect::get_proton_prefix_path},
+    redistributables::RedistributableManager,
     state::GameStatusManager,
 };
 
@@ -39,24 +38,6 @@ impl std::fmt::Display for PostInstallError {
 }
 
 impl std::error::Error for PostInstallError {}
-
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-enum PostInstallMode {
-    Native,
-    ProtonPrefix,
-}
-
-impl PostInstallMode {
-    fn parse(value: &str) -> Result<Self, PostInstallError> {
-        match value.to_lowercase().as_str() {
-            "native" => Ok(Self::Native),
-            "proton-prefix" | "protonprefix" => Ok(Self::ProtonPrefix),
-            _ => Err(PostInstallError::new(format!(
-                "unsupported post-install mode: {value}"
-            ))),
-        }
-    }
-}
 
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -454,42 +435,6 @@ fn record_result(
     }
 }
 
-fn platform_name(platform: Platform) -> String {
-    format!("{platform:?}").to_lowercase()
-}
-
-fn context_environment(
-    script: &PostInstallScript,
-    game_id: &str,
-    version_id: &str,
-    install_dir: &Path,
-    target_platform: Platform,
-) -> Vec<(OsString, OsString)> {
-    vec![
-        (OsString::from("HEADWATER_GAME_ID"), OsString::from(game_id)),
-        (
-            OsString::from("HEADWATER_VERSION_ID"),
-            OsString::from(version_id),
-        ),
-        (
-            OsString::from("HEADWATER_INSTALL_DIR"),
-            install_dir.as_os_str().to_os_string(),
-        ),
-        (
-            OsString::from("HEADWATER_TARGET_PLATFORM"),
-            OsString::from(platform_name(target_platform)),
-        ),
-        (
-            OsString::from("HEADWATER_HOST_PLATFORM"),
-            OsString::from(platform_name(Platform::HOST)),
-        ),
-        (
-            OsString::from("HEADWATER_SCRIPT_ID"),
-            OsString::from(&script.script_id),
-        ),
-    ]
-}
-
 fn execute_script(
     script: &PostInstallScript,
     game_id: &str,
@@ -499,165 +444,26 @@ fn execute_script(
     proton_path: Option<&str>,
     log_root: &Path,
 ) -> Result<(), String> {
-    let mode = PostInstallMode::parse(&script.install_mode).map_err(|error| error.to_string())?;
-    let environment =
-        context_environment(script, game_id, version_id, install_dir, target_platform);
-    let mut command = match mode {
-        PostInstallMode::Native => native_command(script)?,
-        PostInstallMode::ProtonPrefix => proton_command(
-            script,
-            game_id,
-            target_platform,
-            proton_path,
-            environment.clone(),
-        )?,
-    };
-    command
-        .envs(environment)
-        .current_dir(install_dir)
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped());
-
     let fingerprint = script_fingerprint(version_id, script);
-    match command.output() {
-        Ok(output) => {
-            let reason = (!output.status.success()).then(|| output_reason(&output));
-            write_script_log(
-                log_root,
-                game_id,
-                &fingerprint,
-                &format!(
-                    "status: {}\nstdout:\n{}\nstderr:\n{}\n",
-                    output.status,
-                    String::from_utf8_lossy(&output.stdout),
-                    String::from_utf8_lossy(&output.stderr)
-                ),
-            );
-            match reason {
-                Some(reason) => Err(reason),
-                None => Ok(()),
-            }
-        }
-        Err(error) => {
-            let reason = format!("failed to start post-install script: {error}");
-            write_script_log(log_root, game_id, &fingerprint, &reason);
-            Err(reason)
-        }
-    }
-}
-
-#[cfg(target_os = "windows")]
-fn native_command(script: &PostInstallScript) -> Result<Command, String> {
-    if script.platform != Platform::HOST || script.host_platform != Platform::HOST {
-        return Err(
-            "native post-install scripts require matching target and host platforms".into(),
-        );
-    }
-    let mut command = Command::new("cmd");
-    command.args(["/C", &script.command]);
-    Ok(command)
-}
-
-#[cfg(unix)]
-fn native_command(script: &PostInstallScript) -> Result<Command, String> {
-    if script.platform != Platform::HOST || script.host_platform != Platform::HOST {
-        return Err(
-            "native post-install scripts require matching target and host platforms".into(),
-        );
-    }
-    let mut command = Command::new("sh");
-    command.args(["-c", &script.command]);
-    Ok(command)
-}
-
-#[cfg(target_os = "linux")]
-fn proton_command(
-    script: &PostInstallScript,
-    game_id: &str,
-    target_platform: Platform,
-    proton_path: Option<&str>,
-    mut environment: Vec<(OsString, OsString)>,
-) -> Result<Command, String> {
-    use client::umu::UMU_LAUNCHER;
-
-    if script.platform != Platform::Windows
-        || script.host_platform != Platform::Linux
-        || target_platform != Platform::Windows
-    {
-        return Err("ProtonPrefix post-install scripts require a Windows target on Linux".into());
-    }
-    let proton_path = proton_path.ok_or_else(|| "no Proton path is configured".to_owned())?;
-    let prefix = get_proton_prefix_path(game_id);
-    std::fs::create_dir_all(&prefix).map_err(|error| error.to_string())?;
-    let mut umu_environment = vec![
-        (OsString::from("GAMEID"), OsString::from("umu-default")),
-        (OsString::from("PROTONPATH"), OsString::from(proton_path)),
-        (OsString::from("WINEPREFIX"), prefix.into_os_string()),
-    ];
-    umu_environment.append(&mut environment);
-    let mut full_command = UMU_LAUNCHER
-        .as_ref()
-        .ok_or_else(|| "UMU Launcher is unavailable".to_owned())?
-        .command(umu_environment)
-        .into_shell_command();
-    full_command.push(' ');
-    full_command.push_str(&script.command);
-    let mut command = Command::new("sh");
-    command.args(["-c", &full_command]);
-    Ok(command)
-}
-
-#[cfg(not(target_os = "linux"))]
-fn proton_command(
-    _script: &PostInstallScript,
-    _game_id: &str,
-    _target_platform: Platform,
-    _proton_path: Option<&str>,
-    _environment: Vec<(OsString, OsString)>,
-) -> Result<Command, String> {
-    Err("ProtonPrefix post-install scripts are only supported on Linux".into())
-}
-
-fn output_reason(output: &std::process::Output) -> String {
-    let stderr = String::from_utf8_lossy(&output.stderr);
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    let details = if stderr.trim().is_empty() {
-        stdout.trim()
-    } else {
-        stderr.trim()
-    };
-    format!(
-        "exit code {:?}: {}",
-        output.status.code(),
-        details.chars().take(4000).collect::<String>()
+    execute_command(
+        &CommandSpec {
+            command: &script.command,
+            platform: script.platform,
+            host_platform: script.host_platform,
+            install_mode: &script.install_mode,
+        },
+        &CommandContext {
+            operation: CommandOperation::PostInstall,
+            command_id: &script.script_id,
+            game_id,
+            version_id,
+            target_platform,
+            install_dir,
+        },
+        proton_path,
+        log_root,
+        &fingerprint,
     )
-}
-
-fn valid_log_component(value: &str) -> bool {
-    if value.is_empty() || value.contains('/') || value.contains('\\') {
-        return false;
-    }
-    let mut components = Path::new(value).components();
-    matches!(components.next(), Some(Component::Normal(_))) && components.next().is_none()
-}
-
-fn write_script_log(log_root: &Path, game_id: &str, fingerprint: &str, contents: &str) {
-    if !valid_log_component(game_id) {
-        warn!("refusing to write a post-install log for an invalid game ID");
-        return;
-    }
-    let directory = log_root.join(game_id);
-    if let Err(error) = std::fs::create_dir_all(&directory) {
-        warn!("failed to create post-install log directory: {error}");
-        return;
-    }
-    let path = directory.join(format!("post-install-{fingerprint}.log"));
-    if let Err(error) = std::fs::write(&path, contents) {
-        warn!(
-            "failed to write post-install log {}: {error}",
-            path.display()
-        );
-    }
 }
 
 #[cfg(test)]
@@ -697,6 +503,7 @@ mod tests {
             setups: Vec::new(),
             redistributables: Vec::new(),
             post_install_scripts: scripts,
+            uninstall_configurations: Vec::new(),
         }
     }
 
@@ -755,33 +562,6 @@ mod tests {
         let windows_reviews = pending_scripts(&database, "game", &version, Platform::Windows);
         assert_eq!(windows_reviews.len(), 1);
         assert_eq!(windows_reviews[0].script_id, wrong_target.script_id);
-    }
-
-    #[test]
-    fn log_components_reject_path_traversal() {
-        for valid in ["game", "game-123", "game_123"] {
-            assert!(valid_log_component(valid));
-        }
-        for invalid in ["", ".", "..", "../game", "game/other", "/game", "a\\b"] {
-            assert!(!valid_log_component(invalid), "{invalid}");
-        }
-    }
-
-    #[test]
-    fn mode_parser_accepts_server_values_and_rejects_unknown_values() {
-        assert_eq!(
-            PostInstallMode::parse("Native").unwrap(),
-            PostInstallMode::Native
-        );
-        assert_eq!(
-            PostInstallMode::parse("ProtonPrefix").unwrap(),
-            PostInstallMode::ProtonPrefix
-        );
-        assert_eq!(
-            PostInstallMode::parse("proton-prefix").unwrap(),
-            PostInstallMode::ProtonPrefix
-        );
-        assert!(PostInstallMode::parse("shell").is_err());
     }
 
     #[cfg(target_os = "linux")]
