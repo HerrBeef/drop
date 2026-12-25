@@ -114,7 +114,7 @@ const navigation = computed(() => [
     icon: ArrowDownTrayIcon,
   },
   {
-    label: "Redistributables",
+    label: "Install Automation",
     route: "/settings/redistributables",
     prefix: "/settings/redistributables",
     icon: CubeIcon,
