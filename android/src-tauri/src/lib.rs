@@ -7,9 +7,13 @@ use tauri::Manager;
 mod android;
 mod commands;
 mod download_manager;
+mod game_library;
+mod playtime_tracker;
 mod settings;
 
 use download_manager::DownloadManager;
+use game_library::GameLibrary;
+use playtime_tracker::PlaytimeTracker;
 use settings::{ManagedSettings, SettingsStore};
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -29,6 +33,10 @@ pub fn run() {
             app.manage(ManagedSettings(std::sync::Mutex::new(settings)));
             app.manage(commands::downloads::ManagedDownloadManager(
                 DownloadManager::new(),
+            ));
+            app.manage(commands::library::ManagedGameLibrary(GameLibrary::new()));
+            app.manage(commands::library::ManagedPlaytimeTracker(
+                PlaytimeTracker::new(),
             ));
             Ok(())
         })
@@ -63,6 +71,29 @@ pub fn run() {
             commands::downloads::get_download_progress_percent,
             commands::downloads::fail_download,
             commands::downloads::get_known_abis,
+            commands::library::library_add_entry,
+            commands::library::library_remove_entry,
+            commands::library::library_get_entry,
+            commands::library::library_list_entries,
+            commands::library::library_list_recent,
+            commands::library::library_contains,
+            commands::library::library_count,
+            commands::library::library_update_version,
+            commands::library::library_set_launch_config,
+            commands::library::launch_game,
+            commands::library::launch_game_with_config,
+            commands::library::stop_game,
+            commands::library::playtime_start_session,
+            commands::library::playtime_end_session,
+            commands::library::playtime_get_active_session,
+            commands::library::playtime_is_active,
+            commands::library::playtime_get_summary,
+            commands::library::playtime_list_active_sessions,
+            commands::library::playtime_end_all_sessions,
+            commands::library::playtime_cleanup_old_sessions,
+            commands::library::library_get_by_game_id,
+            commands::library::library_total_playtime,
+            commands::library::library_check_update,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Headwater Android");
