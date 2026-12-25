@@ -10,9 +10,13 @@
 
 </div>
 
+## Current Status
+
+Very early alpha stage, do not use yet in production. 
+
 ## What is Headwater
 
-Headwater is an open-source game distribution platform, similar to GameVault or Steam. It's designed to distribute and share DRM-free games quickly, all while being incredibly flexible, beautiful, and fast.
+Headwater is an open-source game distribution platform. It's designed to distribute and share DRM-free games quickly, all while being incredibly flexible, beautiful, and fast
 
 Headwater is a fork and rebrand of [Drop](https://github.com/Drop-OSS/drop) by the Drop-OSS contributors. See [CREDITS.md](CREDITS.md) for full attribution.
 
