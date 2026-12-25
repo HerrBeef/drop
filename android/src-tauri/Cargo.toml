@@ -1,0 +1,36 @@
+[package]
+name = "headwater-android"
+version = "0.1.0"
+description = "Android client for the open-source, self-hosted game distribution platform Headwater"
+authors = ["Headwater OSS"]
+edition = "2024"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+name = "headwater_android_lib"
+
+[dependencies]
+anyhow = "1.0.101"
+fern = { version = "0.7", features = ["colored"] }
+log = "0.4.22"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri = { version = "2.9.5", features = ["protocol-asset"] }
+tokio = { version = "1.40.0", features = ["rt", "tokio-macros"] }
+url = "2.5.2"
+
+# Android-specific dependencies
+[target.'cfg(target_os = "android")'.dependencies]
+jni = "0.21"
+ndk-context = "0.1"
+
+[build-dependencies]
+tauri-build = { version = "*", features = [] }
+
+[profile.release]
+lto = true
+panic = "abort"
+codegen-units = 1
+
+[profile.dev]
+opt-level = 1

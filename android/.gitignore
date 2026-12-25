@@ -1,0 +1,13 @@
+/gen/
+/src-tauri/gen/
+/src-tauri/target/
+/main/.nuxt/
+/main/.output/
+/main/dist/
+/node_modules/
+/main/node_modules/
+*.apk
+*.aab
+*.keystore
+*.jks
+local.properties

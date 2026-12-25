@@ -3,6 +3,7 @@ packages:
   - "libraries/base/"
   - "sites/*"
   - "desktop/"
+  - "android/"
 
 onlyBuiltDependencies:
   - "@bufbuild/buf"
