@@ -155,7 +155,7 @@ interface SteamTagsPackage {
 }
 
 interface SteamRatingEntry {
-  rating: string;
+  rating?: string;
   descriptors?: string;
   required_age?: string;
 }
@@ -876,9 +876,12 @@ export class SteamProvider implements MetadataProvider {
       const org = STEAM_RATING_KEY_TO_ORG[key];
       if (!org) continue;
 
+      if (typeof entry.rating !== "string") continue;
+      const rating = entry.rating.trim();
+      if (!rating) continue;
+
       const normalized =
-        STEAM_RATING_NORMALIZE[key]?.[entry.rating] ??
-        entry.rating.toUpperCase();
+        STEAM_RATING_NORMALIZE[key]?.[rating] ?? rating.toUpperCase();
       results.push({ organization: org, rating: normalized });
     }
     return results;
