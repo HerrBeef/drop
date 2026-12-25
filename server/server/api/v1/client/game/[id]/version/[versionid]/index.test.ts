@@ -170,6 +170,41 @@ describe("GET /api/v1/client/game/[id]/version/[versionid]", () => {
     );
   });
 
+  it("includes ordered post-install scripts", async () => {
+    const postInstallScripts = [
+      {
+        scriptId: "script-1",
+        command: "reg add HKCU\\Software\\Example /v Enabled /d 1 /f",
+        platform: "Windows",
+        hostPlatform: "Linux",
+        installMode: "ProtonPrefix",
+        position: 0,
+        required: true,
+        versionId: "v1",
+      },
+    ];
+    mocks.gameVersionFindUnique.mockResolvedValue({
+      versionId: "v1",
+      gameId: "g1",
+      launches: [],
+      setups: [],
+      postInstallScripts,
+    });
+
+    const result = await handler(
+      makeClientEvent({ params: { id: "g1", versionid: "v1" } }),
+    );
+
+    expect(result.postInstallScripts).toEqual(postInstallScripts);
+    expect(mocks.gameVersionFindUnique).toHaveBeenCalledWith(
+      expect.objectContaining({
+        include: expect.objectContaining({
+          postInstallScripts: { orderBy: { position: "asc" } },
+        }),
+      }),
+    );
+  });
+
   it("includes native package format metadata", async () => {
     mocks.gameVersionFindUnique.mockResolvedValue({
       versionId: "v1",

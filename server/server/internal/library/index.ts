@@ -580,6 +580,19 @@ class LibraryManager {
                 },
               },
 
+              postInstallScripts: {
+                createMany: {
+                  data: metadata.postInstallScripts.map((script, position) => ({
+                    command: script.command,
+                    platform: script.platform,
+                    hostPlatform: script.hostPlatform,
+                    installMode: script.installMode,
+                    required: script.required,
+                    position,
+                  })),
+                },
+              },
+
               launches: {
                 createMany: !metadata.onlySetup
                   ? {

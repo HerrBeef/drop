@@ -136,8 +136,54 @@ describe("admin import version endpoints", () => {
         expect.objectContaining({
           onlySetup: false,
           delta: false,
+          postInstallScripts: [],
           requiredContent: [],
         }),
+      );
+    });
+
+    it("rejects native post-install scripts with mismatched platforms", async () => {
+      await expect(
+        postHandler(
+          makeEvent({
+            body: {
+              ...validBody,
+              postInstallScripts: [
+                {
+                  command: "exit 0",
+                  platform: "Windows",
+                  hostPlatform: "Linux",
+                  installMode: "Native",
+                  required: true,
+                },
+              ],
+            },
+          }),
+        ),
+      ).rejects.toMatchObject({ statusCode: 400 });
+      expect(mocks.importVersion).not.toHaveBeenCalled();
+    });
+
+    it("accepts post-install scripts", async () => {
+      mocks.importVersion.mockResolvedValue("task-1");
+      const postInstallScripts = [
+        {
+          command: "reg add HKCU\\Software\\Example /v Enabled /d 1 /f",
+          platform: "Windows",
+          hostPlatform: "Linux",
+          installMode: "ProtonPrefix",
+          required: true,
+        },
+      ];
+
+      await postHandler(
+        makeEvent({ body: { ...validBody, postInstallScripts } }),
+      );
+
+      expect(mocks.importVersion).toHaveBeenCalledWith(
+        "g1",
+        validBody.version,
+        expect.objectContaining({ postInstallScripts }),
       );
     });
   });

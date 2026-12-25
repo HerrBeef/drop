@@ -142,6 +142,52 @@
           >{{ $t("common.add") }}</LoadingButton
         >
       </div>
+      <div class="bg-zinc-800 p-4 rounded-xl relative flex flex-col gap-y-2">
+        <div>
+          <label class="block text-sm font-medium leading-6 text-zinc-100">{{
+            $t("library.admin.import.version.postInstallCmd")
+          }}</label>
+          <p class="text-zinc-400 text-xs">
+            {{ $t("library.admin.import.version.postInstallDesc") }}
+          </p>
+        </div>
+        <ol
+          v-if="versionSettings.postInstallScripts.length > 0"
+          class="divide-y-1 divide-zinc-700"
+        >
+          <li
+            v-for="(script, scriptIdx) in versionSettings.postInstallScripts"
+            :key="scriptIdx"
+            class="py-2 inline-flex items-start gap-x-1 w-full"
+          >
+            <ImportVersionPostInstallRow
+              v-model="versionSettings.postInstallScripts[scriptIdx]"
+            />
+            <button
+              class="transition rounded p-1 bg-zinc-900/30 group hover:bg-red-600/30"
+              @click="
+                () => versionSettings.postInstallScripts.splice(scriptIdx, 1)
+              "
+            >
+              <TrashIcon
+                class="transition size-5 text-zinc-700 group-hover:fill-red-700"
+              />
+            </button>
+          </li>
+        </ol>
+        <span
+          v-else
+          class="text-sm text-zinc-700 uppercase font-display font-bold"
+          >{{ $t("library.admin.import.version.noPostInstallScripts") }}</span
+        >
+        <LoadingButton
+          :loading="false"
+          class="w-fit"
+          @click="addPostInstallScript"
+        >
+          {{ $t("common.add") }}
+        </LoadingButton>
+      </div>
       <!-- setup mode -->
       <div class="relative">
         <SwitchGroup
@@ -364,7 +410,7 @@ import {
   PlusIcon,
 } from "@heroicons/vue/20/solid";
 import { FetchError } from "ofetch";
-import { GameType } from "~/prisma/client/enums";
+import { GameType, Platform, PostInstallMode } from "~/prisma/client/enums";
 import type { ImportVersion } from "~/server/api/v1/admin/import/version/index.post";
 import type { VersionGuess } from "~/server/internal/library";
 
@@ -386,6 +432,7 @@ const versionSettings = ref<Omit<typeof ImportVersion.infer, "version" | "id">>(
     onlySetup: type === GameType.Dependency,
     launches: [],
     setups: [],
+    postInstallScripts: [],
     requiredContent: [],
   },
 );
@@ -415,6 +462,16 @@ async function updateCurrentlySelectedVersion(value: number) {
   } catch {
     currentlySelectedVersion.value = -1;
   }
+}
+
+function addPostInstallScript() {
+  versionSettings.value.postInstallScripts.push({
+    command: "",
+    platform: Platform.Windows,
+    hostPlatform: Platform.Windows,
+    installMode: PostInstallMode.Native,
+    required: true,
+  });
 }
 
 async function startImport() {

@@ -108,6 +108,7 @@ export default defineClientEventHandler(async (h3) => {
         },
       },
       setups: true,
+      postInstallScripts: { select: { platform: true } },
     },
   });
 
@@ -119,11 +120,17 @@ export default defineClientEventHandler(async (h3) => {
           VersionDownloadOption["requiredContent"]
         > = new Map();
 
-        for (const launch of [...v.launches, ...v.setups]) {
+        for (const launch of [
+          ...v.launches,
+          ...v.setups,
+          ...v.postInstallScripts,
+        ]) {
           if (!platformOptions.has(launch.platform))
             platformOptions.set(launch.platform, []);
+        }
 
-          if ("emulator" in launch && launch.emulator) {
+        for (const launch of v.launches) {
+          if (launch.emulator) {
             const old = platformOptions.get(launch.platform)!;
             const gv = launch.emulator.gameVersion;
             old.push({

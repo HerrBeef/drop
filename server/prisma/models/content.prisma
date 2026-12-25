@@ -155,8 +155,9 @@ model GameVersion {
 
   created DateTime @default(now())
 
-  launches LaunchConfiguration[]
-  setups   SetupConfiguration[]
+  launches           LaunchConfiguration[]
+  setups             SetupConfiguration[]
+  postInstallScripts PostInstallScript[]
 
   onlySetup Boolean @default(false)
 
@@ -182,6 +183,26 @@ model SetupConfiguration {
 
   versionId   String
   gameVersion GameVersion @relation(fields: [versionId], references: [versionId], onDelete: Cascade, onUpdate: Cascade)
+}
+
+enum PostInstallMode {
+  Native       @map("native")
+  ProtonPrefix @map("proton-prefix")
+}
+
+model PostInstallScript {
+  scriptId     String          @id @default(uuid())
+  command      String
+  platform     Platform
+  hostPlatform Platform
+  installMode  PostInstallMode @default(Native)
+  position     Int             @default(0)
+  required     Boolean         @default(true)
+
+  versionId   String
+  gameVersion GameVersion @relation(fields: [versionId], references: [versionId], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([versionId])
 }
 
 model LaunchConfiguration {
