@@ -17,7 +17,14 @@ vi.mock("~/server/internal/clients/capabilities", () => ({
   default: {
     validateCapabilityConfiguration: mocks.validateCapabilityConfiguration,
   },
-  validCapabilities: ["peerAPI", "userStatus", "cloudSaves", "trackPlaytime"],
+  validCapabilities: [
+    "peerAPI",
+    "userStatus",
+    "cloudSaves",
+    "trackPlaytime",
+    "apkInstall",
+    "intentLaunch",
+  ],
 }));
 
 vi.mock("~/server/internal/utils/parseplatform", () => ({
@@ -33,6 +40,7 @@ describe("POST /api/v1/client/auth/initiate", () => {
         windows: "Windows",
         mac: "macOS",
         macos: "macOS",
+        android: "Android",
       };
       return platforms[p.toLowerCase()];
     });
@@ -90,6 +98,28 @@ describe("POST /api/v1/client/auth/initiate", () => {
       name: "My PC",
       platform: "Windows",
       capabilities: {},
+      mode: "callback",
+    });
+  });
+
+  it("initiates client auth for Android platform with APK capabilities", async () => {
+    mocks.initiate.mockResolvedValue({ id: "c1", mode: "callback" });
+
+    const result = await handler(
+      makeEvent({
+        body: {
+          name: "My Android Phone",
+          platform: "android",
+          capabilities: { apkInstall: {}, intentLaunch: {} },
+        },
+      }),
+    );
+
+    expect(result).toEqual({ id: "c1", mode: "callback" });
+    expect(mocks.initiate).toHaveBeenCalledWith({
+      name: "My Android Phone",
+      platform: "Android",
+      capabilities: { apkInstall: {}, intentLaunch: {} },
       mode: "callback",
     });
   });

@@ -3,6 +3,8 @@ enum ClientCapabilities {
   UserStatus    @map("userStatus") // this client can report this user's status (playing, online, etc etc)
   CloudSaves    @map("cloudSaves") // ability to save to save slots
   TrackPlaytime @map("trackPlaytime") // ability to track user playtime
+  ApkInstall    @map("apkInstall") // ability to install APKs via PackageInstaller
+  IntentLaunch  @map("intentLaunch") // ability to launch apps via Android intents
 }
 
 // References a device

@@ -35,6 +35,18 @@ describe("parsePlatform", () => {
     expect(parsePlatform("macOS")).toBe(Platform.macOS);
   });
 
+  it("parses 'android' to Platform.Android", () => {
+    expect(parsePlatform("android")).toBe(Platform.Android);
+  });
+
+  it("parses 'Android' (case-insensitive) to Platform.Android", () => {
+    expect(parsePlatform("Android")).toBe(Platform.Android);
+  });
+
+  it("parses 'ANDROID' (uppercase) to Platform.Android", () => {
+    expect(parsePlatform("ANDROID")).toBe(Platform.Android);
+  });
+
   it("returns undefined for unknown platform", () => {
     expect(parsePlatform("freebsd")).toBeUndefined();
   });

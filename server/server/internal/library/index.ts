@@ -314,6 +314,7 @@ class LibraryManager {
         // App files
         ".app",
       ],
+      Android: [".apk", ".xapk", ".apkm", ".apks"],
     };
 
     const emulators = await prisma.launchConfiguration.findMany({

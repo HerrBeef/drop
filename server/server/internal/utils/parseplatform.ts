@@ -9,6 +9,8 @@ export function parsePlatform(platform: string) {
     case "mac":
     case "macos":
       return Platform.macOS;
+    case "android":
+      return Platform.Android;
   }
 
   return undefined;
