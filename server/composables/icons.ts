@@ -1,4 +1,9 @@
-import { IconsLinuxLogo, IconsWindowsLogo, IconsMacLogo, IconsAndroidLogo } from "#components";
+import {
+  IconsLinuxLogo,
+  IconsWindowsLogo,
+  IconsMacLogo,
+  IconsAndroidLogo,
+} from "#components";
 import { Platform } from "~/prisma/client/enums";
 
 export const PLATFORM_ICONS = {
