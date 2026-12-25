@@ -7,6 +7,33 @@
       </span>
     </div>
 
+    <!-- Update banner -->
+    <div
+      v-if="availableUpdates.length > 0"
+      class="bg-blue-900/30 border border-blue-800 rounded-lg p-4 mb-4"
+    >
+      <div class="flex items-center justify-between">
+        <div>
+          <p class="font-medium text-blue-300">
+            {{ availableUpdates.length }} update{{
+              availableUpdates.length > 1 ? "s" : ""
+            }}
+            available
+          </p>
+          <p class="text-xs text-blue-400 mt-0.5">
+            {{ formatBytes(totalUpdateSize) }} total download
+          </p>
+        </div>
+        <button
+          @click="updateAll"
+          :disabled="updatingAll"
+          class="py-2 px-4 bg-blue-600 hover:bg-blue-500 disabled:opacity-50 rounded-lg text-sm font-medium transition-colors"
+        >
+          {{ updatingAll ? "Updating..." : "Update All" }}
+        </button>
+      </div>
+    </div>
+
     <!-- Empty state -->
     <div
       v-if="entries.length === 0"
@@ -67,9 +94,20 @@
               <PlayIcon class="h-7 w-7 text-zinc-600" />
             </div>
             <div class="flex-1 min-w-0">
-              <h3 class="font-medium truncate">{{ entry.name }}</h3>
+              <div class="flex items-center gap-2">
+                <h3 class="font-medium truncate">{{ entry.name }}</h3>
+                <span
+                  v-if="hasUpdate(entry.packageName)"
+                  class="text-xs px-2 py-0.5 bg-blue-900/50 text-blue-400 rounded-full flex-shrink-0"
+                >
+                  Update
+                </span>
+              </div>
               <p class="text-xs text-zinc-500 mt-0.5">
                 v{{ entry.versionName }} ({{ entry.versionCode }})
+                <span v-if="hasUpdate(entry.packageName)" class="text-blue-400">
+                  → {{ getAvailableVersion(entry.packageName) }}
+                </span>
               </p>
               <p
                 v-if="entry.totalPlaytimeSeconds > 0"
@@ -79,6 +117,14 @@
               </p>
             </div>
             <div class="flex flex-col gap-2 flex-shrink-0">
+              <button
+                v-if="hasUpdate(entry.packageName)"
+                @click="updateGame(entry.packageName)"
+                :disabled="updating === entry.packageName"
+                class="py-2 px-4 bg-blue-600 hover:bg-blue-500 disabled:opacity-50 rounded-lg text-sm font-medium transition-colors"
+              >
+                {{ updating === entry.packageName ? "..." : "Update" }}
+              </button>
               <button
                 @click="launchGame(entry)"
                 :disabled="launching === entry.packageName"
@@ -132,6 +178,18 @@ interface LaunchResult {
   errorMessage: string | null;
 }
 
+interface AvailableUpdate {
+  packageName: string;
+  gameId: string;
+  gameName: string;
+  currentVersionCode: number;
+  availableVersionCode: number;
+  availableVersionName: string;
+  downloadUrl: string;
+  sizeBytes: number;
+  changelog: string | null;
+}
+
 type Invoke = <T>(cmd: string, args?: Record<string, unknown>) => Promise<T>;
 
 async function getInvoke(): Promise<Invoke> {
@@ -141,8 +199,26 @@ async function getInvoke(): Promise<Invoke> {
 
 const entries = ref<LibraryEntry[]>([]);
 const launching = ref<string | null>(null);
+const updating = ref<string | null>(null);
+const updatingAll = ref(false);
 const activeSessions = ref<Set<string>>(new Set());
 const activeElapsed = ref<Record<string, number>>({});
+const availableUpdates = ref<AvailableUpdate[]>([]);
+
+const totalUpdateSize = computed(() =>
+  availableUpdates.value.reduce((sum, u) => sum + u.sizeBytes, 0),
+);
+
+function hasUpdate(packageName: string): boolean {
+  return availableUpdates.value.some((u) => u.packageName === packageName);
+}
+
+function getAvailableVersion(packageName: string): string {
+  const update = availableUpdates.value.find(
+    (u) => u.packageName === packageName,
+  );
+  return update?.availableVersionName || "";
+}
 
 const recentEntries = computed(() =>
   [...entries.value]
@@ -158,6 +234,9 @@ async function refresh() {
   try {
     const invoke = await getInvoke();
     entries.value = await invoke<LibraryEntry[]>("library_list_games");
+    availableUpdates.value = await invoke<AvailableUpdate[]>(
+      "updates_list_available",
+    );
 
     // Check active sessions
     const active = await invoke<{ packageName: string }[]>(
@@ -167,6 +246,37 @@ async function refresh() {
   } catch {
     // Tauri not available (browser dev mode)
     entries.value = [];
+    availableUpdates.value = [];
+  }
+}
+
+async function updateGame(packageName: string) {
+  updating.value = packageName;
+  try {
+    const invoke = await getInvoke();
+    await invoke("updates_create_task", { packageName });
+    // In a real implementation, this would trigger the download
+    // and installation pipeline
+  } catch {
+    // Ignore errors in dev mode
+  } finally {
+    updating.value = null;
+    await refresh();
+  }
+}
+
+async function updateAll() {
+  updatingAll.value = true;
+  try {
+    const invoke = await getInvoke();
+    await invoke("updates_create_all_tasks");
+    // In a real implementation, this would trigger the download
+    // and installation pipeline for all updates
+  } catch {
+    // Ignore errors in dev mode
+  } finally {
+    updatingAll.value = false;
+    await refresh();
   }
 }
 
@@ -198,6 +308,13 @@ async function stopGame(packageName: string) {
     // Ignore errors in dev mode
   }
   await refresh();
+}
+
+function formatBytes(bytes: number): string {
+  if (bytes === 0) return "0 B";
+  const units = ["B", "KB", "MB", "GB"];
+  const i = Math.floor(Math.log(bytes) / Math.log(1024));
+  return `${(bytes / Math.pow(1024, i)).toFixed(1)} ${units[i]}`;
 }
 
 function formatPlaytime(seconds: number): string {
