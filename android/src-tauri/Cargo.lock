@@ -1152,7 +1152,9 @@ name = "headwater-android"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "bytes",
  "fern",
+ "futures-util",
  "jni",
  "log",
  "ndk-context",
@@ -1162,6 +1164,7 @@ dependencies = [
  "tauri-build",
  "tokio",
  "url",
+ "uuid",
 ]
 
 [[package]]

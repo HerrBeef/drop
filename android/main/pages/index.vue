@@ -1,5 +1,7 @@
 <template>
-  <div class="flex flex-col items-center justify-center min-h-[calc(100vh-4rem)] p-6 pb-20">
+  <div
+    class="flex flex-col items-center justify-center min-h-[calc(100vh-4rem)] p-6 pb-20"
+  >
     <img src="/headwater.svg" alt="Headwater" class="h-24 w-24 mb-6" />
     <h1 class="text-2xl font-bold mb-2">Headwater</h1>
     <p class="text-zinc-400 text-center mb-8">
@@ -36,7 +38,21 @@
 </template>
 
 <script setup lang="ts">
-const { data: status } = await useFetch("/api/server-status");
+interface ServerStatus {
+  configured: boolean;
+  serverUrl: string | null;
+}
 
-const isConfigured = computed(() => status.value?.configured ?? false);
+const isConfigured = ref(false);
+
+onMounted(async () => {
+  try {
+    const { invoke } = await import("@tauri-apps/api/core");
+    const status = await invoke<ServerStatus>("get_server_status");
+    isConfigured.value = status.configured;
+  } catch {
+    // Tauri not available (browser dev mode)
+    isConfigured.value = false;
+  }
+});
 </script>
