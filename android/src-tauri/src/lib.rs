@@ -10,6 +10,7 @@ mod cloud_save_manager;
 mod commands;
 mod device_compat;
 mod download_manager;
+mod downloaded_apk_store;
 mod game_library;
 mod lifecycle_handler;
 mod notification_manager;
@@ -19,6 +20,7 @@ mod update_manager;
 
 use cloud_save_manager::CloudSaveManager;
 use download_manager::DownloadManager;
+use downloaded_apk_store::DownloadedApkStore;
 use game_library::GameLibrary;
 use lifecycle_handler::LifecycleHandler;
 use notification_manager::NotificationManager;
@@ -58,6 +60,9 @@ pub fn run() {
                 NotificationManager::new(),
             ));
             app.manage(commands::updates::ManagedUpdateManager(UpdateManager::new()));
+            app.manage(commands::offline::ManagedDownloadedApkStore(
+                DownloadedApkStore::new(0),
+            ));
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -167,6 +172,19 @@ pub fn run() {
             commands::updates::updates_clear_all,
             commands::compat::get_device_compatibility_info_command,
             commands::compat::check_device_compatibility,
+            commands::offline::downloaded_apks_add,
+            commands::offline::downloaded_apks_list,
+            commands::offline::downloaded_apks_get,
+            commands::offline::downloaded_apks_get_by_package,
+            commands::offline::downloaded_apks_remove,
+            commands::offline::downloaded_apks_remove_by_package,
+            commands::offline::downloaded_apks_count,
+            commands::offline::downloaded_apks_total_size,
+            commands::offline::downloaded_apks_summary,
+            commands::offline::downloaded_apks_clear_all,
+            commands::offline::downloaded_apks_cleanup_old,
+            commands::offline::downloaded_apks_set_checksum,
+            commands::offline::downloaded_apks_parse_file_type,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Headwater Android");
