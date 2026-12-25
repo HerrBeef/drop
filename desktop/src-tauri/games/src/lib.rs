@@ -2,6 +2,7 @@
 #![feature(lock_value_accessors)]
 
 pub mod collections;
+pub mod command_executor;
 pub mod downloads;
 pub mod library;
 pub mod post_install;
