@@ -151,7 +151,7 @@ mod tests {
         let info = get_device_info();
         assert_eq!(info.manufacturer, "Unknown");
         assert_eq!(info.sdk_int, 34);
-        assert!(info.supported_abis.contains(&"arm64-v8a".to_string()));
+        assert!(info.supported_abis.iter().any(|abi| abi == "arm64-v8a"));
     }
 
     #[test]
@@ -169,8 +169,7 @@ mod tests {
         assert!(json.contains(" Pixel 8") || json.contains("Pixel 8"));
         assert!(json.contains("arm64-v8a"));
 
-        let deserialized: DeviceInfo =
-            serde_json::from_str(&json).expect("Failed to deserialize");
+        let deserialized: DeviceInfo = serde_json::from_str(&json).expect("Failed to deserialize");
         assert_eq!(deserialized.manufacturer, "Google");
         assert_eq!(deserialized.sdk_int, 34);
         assert_eq!(deserialized.supported_abis.len(), 2);

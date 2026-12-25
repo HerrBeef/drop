@@ -88,7 +88,9 @@ mod tests {
     fn test_validate_server_url_valid() {
         assert!(SettingsStore::validate_server_url("https://example.com").is_ok());
         assert!(SettingsStore::validate_server_url("http://localhost:3000").is_ok());
-        assert!(SettingsStore::validate_server_url("https://headwater.example.com:8443/api").is_ok());
+        assert!(
+            SettingsStore::validate_server_url("https://headwater.example.com:8443/api").is_ok()
+        );
     }
 
     #[test]

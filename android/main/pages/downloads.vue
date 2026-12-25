@@ -21,7 +21,10 @@
           {{ summary.downloading }} active · {{ summary.queued }} queued ·
           {{ summary.paused }} paused
         </span>
-        <span>{{ formatBytes(summary.downloadedBytes) }} / {{ formatBytes(summary.totalBytes) }}</span>
+        <span
+          >{{ formatBytes(summary.downloadedBytes) }} /
+          {{ formatBytes(summary.totalBytes) }}</span
+        >
       </div>
       <div class="mt-2 h-1.5 bg-zinc-800 rounded-full overflow-hidden">
         <div
@@ -52,8 +55,9 @@
           <div class="flex-1 min-w-0">
             <h3 class="font-medium truncate">{{ task.gameName }}</h3>
             <p class="text-xs text-zinc-500 mt-0.5">
-              {{ formatBytes(task.downloadedBytes) }} / {{ formatBytes(task.totalBytes) }}
-              · {{ task.progressPercent?.toFixed(1) }}%
+              {{ formatBytes(task.downloadedBytes) }} /
+              {{ formatBytes(task.totalBytes) }} ·
+              {{ task.progressPercent?.toFixed(1) }}%
             </p>
           </div>
           <span
@@ -102,7 +106,11 @@
             Cancel
           </button>
           <button
-            v-if="task.status === 'completed' || task.status === 'failed' || task.status === 'cancelled'"
+            v-if="
+              task.status === 'completed' ||
+              task.status === 'failed' ||
+              task.status === 'cancelled'
+            "
             @click="removeDownload(task.id)"
             class="flex-1 py-1.5 px-3 text-xs bg-zinc-800 hover:bg-zinc-700 rounded-lg transition-colors"
           >
@@ -123,7 +131,13 @@
 
 <script setup lang="ts">
 import { ArrowDownTrayIcon } from "@heroicons/vue/24/outline";
-import { invoke } from "@tauri-apps/api/core";
+
+type Invoke = <T>(cmd: string, args?: Record<string, unknown>) => Promise<T>;
+
+async function getInvoke(): Promise<Invoke> {
+  const { invoke } = await import("@tauri-apps/api/core");
+  return invoke;
+}
 
 interface DownloadTask {
   id: string;
@@ -132,7 +146,8 @@ interface DownloadTask {
   versionId: string;
   url: string;
   destinationPath: string;
-  status: "queued" | "downloading" | "paused" | "completed" | "failed" | "cancelled";
+  status:
+    "queued" | "downloading" | "paused" | "completed" | "failed" | "cancelled";
   totalBytes: number;
   downloadedBytes: number;
   errorMessage: string | null;
@@ -166,6 +181,7 @@ const overallProgress = computed(() => {
 
 async function refresh() {
   try {
+    const invoke = await getInvoke();
     const [tasks, sum] = await Promise.all([
       invoke<DownloadTask[]>("list_downloads"),
       invoke<DownloadSummary>("get_download_summary"),
@@ -173,7 +189,7 @@ async function refresh() {
 
     // Fetch progress percent for each task
     downloads.value = await Promise.all(
-      tasks.map(async (t) => ({
+      tasks.map(async (t: DownloadTask) => ({
         ...t,
         progressPercent: await invoke<number>("get_download_progress_percent", {
           id: t.id,
@@ -189,31 +205,37 @@ async function refresh() {
 }
 
 async function pauseDownload(id: string) {
+  const invoke = await getInvoke();
   await invoke("pause_download", { id }).catch(() => {});
   await refresh();
 }
 
 async function resumeDownload(id: string) {
+  const invoke = await getInvoke();
   await invoke("resume_download", { id }).catch(() => {});
   await refresh();
 }
 
 async function cancelDownload(id: string) {
+  const invoke = await getInvoke();
   await invoke("cancel_download", { id }).catch(() => {});
   await refresh();
 }
 
 async function removeDownload(id: string) {
+  const invoke = await getInvoke();
   await invoke("remove_download", { id }).catch(() => {});
   await refresh();
 }
 
 async function clearFinished() {
+  const invoke = await getInvoke();
   await invoke("clear_finished_downloads").catch(() => {});
   await refresh();
 }
 
 async function installDownload(task: DownloadTask) {
+  const invoke = await getInvoke();
   // Package name would be extracted from APK metadata in a real implementation
   await invoke("install_apk_command", {
     apkPath: task.destinationPath,

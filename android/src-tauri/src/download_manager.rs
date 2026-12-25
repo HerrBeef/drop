@@ -72,7 +72,10 @@ impl DownloadTask {
 
     /// Returns true if the download can be paused.
     pub fn can_pause(&self) -> bool {
-        matches!(self.status, DownloadStatus::Downloading | DownloadStatus::Queued)
+        matches!(
+            self.status,
+            DownloadStatus::Downloading | DownloadStatus::Queued
+        )
     }
 
     /// Returns true if the download can be resumed.
@@ -151,7 +154,10 @@ impl DownloadManager {
             Err(_) => return Vec::new(),
         };
 
-        order.iter().filter_map(|id| tasks.get(id).cloned()).collect()
+        order
+            .iter()
+            .filter_map(|id| tasks.get(id).cloned())
+            .collect()
     }
 
     /// Updates the status of a download task.
@@ -184,7 +190,10 @@ impl DownloadManager {
         let mut tasks = self.tasks.lock().map_err(|e| format!("Lock error: {e}"))?;
         let task = tasks.get_mut(id).ok_or(format!("Task {id} not found"))?;
         if !task.can_pause() {
-            return Err(format!("Task {id} cannot be paused (status: {:?})", task.status));
+            return Err(format!(
+                "Task {id} cannot be paused (status: {:?})",
+                task.status
+            ));
         }
         task.status = DownloadStatus::Paused;
         Ok(())
@@ -195,7 +204,10 @@ impl DownloadManager {
         let mut tasks = self.tasks.lock().map_err(|e| format!("Lock error: {e}"))?;
         let task = tasks.get_mut(id).ok_or(format!("Task {id} not found"))?;
         if !task.can_resume() {
-            return Err(format!("Task {id} cannot be resumed (status: {:?})", task.status));
+            return Err(format!(
+                "Task {id} cannot be resumed (status: {:?})",
+                task.status
+            ));
         }
         task.status = DownloadStatus::Queued;
         Ok(())
@@ -206,7 +218,10 @@ impl DownloadManager {
         let mut tasks = self.tasks.lock().map_err(|e| format!("Lock error: {e}"))?;
         let task = tasks.get_mut(id).ok_or(format!("Task {id} not found"))?;
         if !task.can_cancel() {
-            return Err(format!("Task {id} cannot be cancelled (status: {:?})", task.status));
+            return Err(format!(
+                "Task {id} cannot be cancelled (status: {:?})",
+                task.status
+            ));
         }
         task.status = DownloadStatus::Cancelled;
         Ok(())
@@ -433,7 +448,9 @@ mod tests {
         let manager = DownloadManager::new();
         manager.enqueue(make_task("t1")).unwrap();
 
-        manager.set_progress("t1", 750).expect("Failed to set progress");
+        manager
+            .set_progress("t1", 750)
+            .expect("Failed to set progress");
         let task = manager.get("t1").unwrap();
         assert_eq!(task.downloaded_bytes, 750);
         assert_eq!(task.progress_percent(), 75.0);
@@ -443,7 +460,9 @@ mod tests {
     fn test_manager_pause_resume() {
         let manager = DownloadManager::new();
         manager.enqueue(make_task("t1")).unwrap();
-        manager.set_status("t1", DownloadStatus::Downloading).unwrap();
+        manager
+            .set_status("t1", DownloadStatus::Downloading)
+            .unwrap();
 
         manager.pause("t1").expect("Failed to pause");
         assert_eq!(manager.get("t1").unwrap().status, DownloadStatus::Paused);
@@ -528,7 +547,9 @@ mod tests {
         manager.enqueue(make_task("t2")).unwrap();
         manager.enqueue(make_task("t3")).unwrap();
 
-        manager.set_status("t1", DownloadStatus::Downloading).unwrap();
+        manager
+            .set_status("t1", DownloadStatus::Downloading)
+            .unwrap();
         manager.set_progress("t1", 500).unwrap();
         manager.set_status("t2", DownloadStatus::Completed).unwrap();
         manager.set_progress("t2", 1000).unwrap();
@@ -547,7 +568,11 @@ mod tests {
     fn test_manager_not_found() {
         let manager = DownloadManager::new();
         assert!(manager.get("nonexistent").is_none());
-        assert!(manager.set_status("nonexistent", DownloadStatus::Failed).is_err());
+        assert!(
+            manager
+                .set_status("nonexistent", DownloadStatus::Failed)
+                .is_err()
+        );
         assert!(manager.pause("nonexistent").is_err());
         assert!(manager.remove("nonexistent").is_err());
     }

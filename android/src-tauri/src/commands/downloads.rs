@@ -5,7 +5,9 @@ use crate::android::apk_parser::{
     is_valid_package_name, parse_apk,
 };
 use crate::android::package_installer::{InstallResult, install_apk, uninstall_package};
-use crate::download_manager::{DownloadManager, DownloadQueueSummary, DownloadStatus, DownloadTask};
+use crate::download_manager::{
+    DownloadManager, DownloadQueueSummary, DownloadStatus, DownloadTask,
+};
 
 /// Managed download manager state.
 pub struct ManagedDownloadManager(pub DownloadManager);
@@ -73,9 +75,7 @@ pub fn clear_finished_downloads(manager: State<ManagedDownloadManager>) -> usize
 }
 
 #[tauri::command]
-pub fn get_download_summary(
-    manager: State<ManagedDownloadManager>,
-) -> DownloadQueueSummary {
+pub fn get_download_summary(manager: State<ManagedDownloadManager>) -> DownloadQueueSummary {
     manager.0.summary()
 }
 
@@ -215,12 +215,8 @@ mod tests {
 
     #[test]
     fn test_check_apk_compatibility() {
-        let result = check_apk_compatibility(
-            24,
-            vec!["arm64-v8a".into()],
-            34,
-            vec!["arm64-v8a".into()],
-        );
+        let result =
+            check_apk_compatibility(24, vec!["arm64-v8a".into()], 34, vec!["arm64-v8a".into()]);
         assert!(result.compatible);
         assert_eq!(result.matched_abi, Some("arm64-v8a".into()));
 
@@ -232,13 +228,19 @@ mod tests {
     #[test]
     fn test_install_apk_command_non_android() {
         let result = install_apk_command("/tmp/app.apk".into(), "com.example.app".into());
-        assert_eq!(result.status, crate::android::package_installer::InstallStatus::Failed);
+        assert_eq!(
+            result.status,
+            crate::android::package_installer::InstallStatus::Failed
+        );
     }
 
     #[cfg(not(target_os = "android"))]
     #[test]
     fn test_uninstall_package_command_non_android() {
         let result = uninstall_package_command("com.example.app".into());
-        assert_eq!(result.status, crate::android::package_installer::InstallStatus::Failed);
+        assert_eq!(
+            result.status,
+            crate::android::package_installer::InstallStatus::Failed
+        );
     }
 }

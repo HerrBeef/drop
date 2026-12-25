@@ -268,8 +268,7 @@ mod tests {
         assert!(json.contains("nativeAbis"));
         assert!(json.contains("hasNativeCode"));
 
-        let deserialized: ApkMetadata =
-            serde_json::from_str(&json).expect("Failed to deserialize");
+        let deserialized: ApkMetadata = serde_json::from_str(&json).expect("Failed to deserialize");
         assert_eq!(deserialized.package_name, "com.example.game");
         assert_eq!(deserialized.version_code, 42);
         assert_eq!(deserialized.min_sdk, 24);

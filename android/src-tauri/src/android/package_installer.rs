@@ -72,7 +72,10 @@ pub fn install_apk(_apk_path: &str, _package_name: &str) -> InstallResult {
 
     #[cfg(not(target_os = "android"))]
     {
-        InstallResult::failed(_package_name, "APK installation is only available on Android")
+        InstallResult::failed(
+            _package_name,
+            "APK installation is only available on Android",
+        )
     }
 }
 
@@ -101,7 +104,9 @@ fn install_apk_android(apk_path: &str, package_name: &str) -> InstallResult {
     let ctx = ndk_context::android_context();
     let vm = match unsafe { jni::JavaVM::from_raw(ctx.vm().cast()) } {
         Ok(vm) => vm,
-        Err(e) => return InstallResult::failed(package_name, &format!("Failed to get JavaVM: {e}")),
+        Err(e) => {
+            return InstallResult::failed(package_name, &format!("Failed to get JavaVM: {e}"));
+        }
     };
     let mut env = match vm.attach_current_thread() {
         Ok(env) => env,
@@ -169,10 +174,7 @@ fn install_apk_android(apk_path: &str, package_name: &str) -> InstallResult {
         "(Ljava/lang/String;)V",
         &[JValue::Object(&pkg_name)],
     ) {
-        return InstallResult::failed(
-            package_name,
-            &format!("Failed to set package name: {e}"),
-        );
+        return InstallResult::failed(package_name, &format!("Failed to set package name: {e}"));
     }
 
     // Create the session
@@ -243,12 +245,9 @@ fn install_apk_android(apk_path: &str, package_name: &str) -> InstallResult {
                     }
                 };
 
-                if let Err(e) = env.call_method(
-                    &stream,
-                    "write",
-                    "([B)V",
-                    &[JValue::Object(&byte_array)],
-                ) {
+                if let Err(e) =
+                    env.call_method(&stream, "write", "([B)V", &[JValue::Object(&byte_array)])
+                {
                     return InstallResult::failed(
                         package_name,
                         &format!("Failed to write to stream: {e}"),
@@ -351,7 +350,9 @@ fn uninstall_package_android(package_name: &str) -> InstallResult {
     let ctx = ndk_context::android_context();
     let vm = match unsafe { jni::JavaVM::from_raw(ctx.vm().cast()) } {
         Ok(vm) => vm,
-        Err(e) => return InstallResult::failed(package_name, &format!("Failed to get JavaVM: {e}")),
+        Err(e) => {
+            return InstallResult::failed(package_name, &format!("Failed to get JavaVM: {e}"));
+        }
     };
     let mut env = match vm.attach_current_thread() {
         Ok(env) => env,
@@ -435,9 +436,7 @@ fn uninstall_package_android(package_name: &str) -> InstallResult {
             error_message: None,
             session_id: None,
         },
-        Err(e) => {
-            InstallResult::failed(package_name, &format!("Failed to start activity: {e}"))
-        }
+        Err(e) => InstallResult::failed(package_name, &format!("Failed to start activity: {e}")),
     }
 }
 
@@ -523,7 +522,12 @@ mod tests {
     fn test_install_apk_non_android() {
         let result = install_apk("/tmp/app.apk", "com.example.app");
         assert_eq!(result.status, InstallStatus::Failed);
-        assert!(result.error_message.unwrap().contains("only available on Android"));
+        assert!(
+            result
+                .error_message
+                .unwrap()
+                .contains("only available on Android")
+        );
     }
 
     #[cfg(not(target_os = "android"))]
@@ -531,6 +535,11 @@ mod tests {
     fn test_uninstall_package_non_android() {
         let result = uninstall_package("com.example.app");
         assert_eq!(result.status, InstallStatus::Failed);
-        assert!(result.error_message.unwrap().contains("only available on Android"));
+        assert!(
+            result
+                .error_message
+                .unwrap()
+                .contains("only available on Android")
+        );
     }
 }

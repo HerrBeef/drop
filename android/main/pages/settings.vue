@@ -4,7 +4,9 @@
 
     <div class="space-y-6">
       <section>
-        <h2 class="text-sm font-semibold text-zinc-400 uppercase tracking-wider mb-3">
+        <h2
+          class="text-sm font-semibold text-zinc-400 uppercase tracking-wider mb-3"
+        >
           Server
         </h2>
         <div class="bg-zinc-900 rounded-lg p-4 space-y-4">
@@ -24,14 +26,20 @@
           >
             {{ saving ? "Saving..." : "Save Server URL" }}
           </button>
-          <p v-if="message" class="text-sm" :class="messageError ? 'text-red-400' : 'text-green-400'">
+          <p
+            v-if="message"
+            class="text-sm"
+            :class="messageError ? 'text-red-400' : 'text-green-400'"
+          >
             {{ message }}
           </p>
         </div>
       </section>
 
       <section>
-        <h2 class="text-sm font-semibold text-zinc-400 uppercase tracking-wider mb-3">
+        <h2
+          class="text-sm font-semibold text-zinc-400 uppercase tracking-wider mb-3"
+        >
           Device
         </h2>
         <div class="bg-zinc-900 rounded-lg p-4 space-y-2 text-sm">
@@ -59,7 +67,9 @@
       </section>
 
       <section>
-        <h2 class="text-sm font-semibold text-zinc-400 uppercase tracking-wider mb-3">
+        <h2
+          class="text-sm font-semibold text-zinc-400 uppercase tracking-wider mb-3"
+        >
           Downloads
         </h2>
         <div class="bg-zinc-900 rounded-lg p-4">
@@ -78,12 +88,29 @@
 </template>
 
 <script setup lang="ts">
+interface DeviceInfo {
+  manufacturer: string;
+  model: string;
+  device: string;
+  androidVersion: string;
+  sdkInt: number;
+  supportedAbis: string[];
+}
+
 const serverUrl = ref("");
 const saving = ref(false);
 const message = ref("");
 const messageError = ref(false);
+const deviceInfo = ref<DeviceInfo | null>(null);
 
-const { data: deviceInfo } = await useFetch("/api/device-info");
+onMounted(async () => {
+  try {
+    const { invoke } = await import("@tauri-apps/api/core");
+    deviceInfo.value = await invoke<DeviceInfo>("get_device_info_command");
+  } catch {
+    // Tauri not available (browser dev mode)
+  }
+});
 
 async function saveServerUrl() {
   saving.value = true;
@@ -91,13 +118,12 @@ async function saveServerUrl() {
   messageError.value = false;
 
   try {
-    await $fetch("/api/settings/server-url", {
-      method: "POST",
-      body: { url: serverUrl.value },
-    });
+    const { invoke } = await import("@tauri-apps/api/core");
+    await invoke("set_server_url", { url: serverUrl.value });
     message.value = "Server URL saved";
-  } catch (e: any) {
-    message.value = e?.data?.message || "Failed to save server URL";
+  } catch (e: unknown) {
+    message.value =
+      e instanceof Error ? e.message : "Failed to save server URL";
     messageError.value = true;
   } finally {
     saving.value = false;

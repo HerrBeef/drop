@@ -27,7 +27,9 @@ pub fn run() {
                 }
             };
             app.manage(ManagedSettings(std::sync::Mutex::new(settings)));
-            app.manage(commands::downloads::ManagedDownloadManager(DownloadManager::new()));
+            app.manage(commands::downloads::ManagedDownloadManager(
+                DownloadManager::new(),
+            ));
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
