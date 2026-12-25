@@ -20,7 +20,10 @@ use tokio::sync::Mutex;
 use utils::app_emit;
 use uuid::Uuid;
 
-use crate::state::{GameStatusManager, GameStatusWithTransient};
+use crate::{
+    post_install::PostInstallManager,
+    state::{GameStatusManager, GameStatusWithTransient},
+};
 
 #[derive(Serialize, Deserialize, Debug)]
 pub struct FetchGameStruct {
@@ -193,6 +196,7 @@ pub fn uninstall_game_logic(meta: DownloadableMetadata, app_handle: &AppHandle) 
                 .applications
                 .installed_game_version
                 .remove(&meta.id);
+            db_handle.applications.post_install_scripts.remove(&meta.id);
             db_handle
                 .applications
                 .game_statuses
@@ -276,6 +280,14 @@ pub async fn on_game_complete(
             })
     };
 
+    let post_install_satisfied = if redistributables_satisfied {
+        PostInstallManager::new(app_handle.clone())
+            .process_for_game(meta, std::path::Path::new(&install_dir), &game_version)
+            .await
+    } else {
+        PostInstallManager::required_satisfied(&meta.id, &game_version, meta.target_platform)
+    };
+
     let setup_configuration = game_version
         .setups
         .iter()
@@ -284,7 +296,10 @@ pub async fn on_game_complete(
     let status = GameDownloadStatus::Installed {
         version_id: meta.version.clone(),
         install_dir,
-        install_type: if setup_configuration.is_none() && redistributables_satisfied {
+        install_type: if setup_configuration.is_none()
+            && redistributables_satisfied
+            && post_install_satisfied
+        {
             InstalledGameType::Installed
         } else {
             InstalledGameType::SetupRequired

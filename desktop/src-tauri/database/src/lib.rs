@@ -11,6 +11,7 @@ pub use interface::{borrow_db_checked, borrow_db_mut_checked};
 pub use models::data::{
     ApplicationTransientStatus, Database, DatabaseApplications, DatabaseAuth, DownloadType,
     DownloadableMetadata, GameDownloadStatus, GameRedistributableState, GameVersion,
-    PendingPlaytimeSession, RedistributableBehavior, RedistributableInfo,
+    PendingPlaytimeSession, PostInstallBehavior, PostInstallScript, PostInstallScriptState,
+    PostInstallScriptStatus, RedistributableBehavior, RedistributableInfo,
     RedistributablePlatformInfo, RedistributableStatus, Settings,
 };

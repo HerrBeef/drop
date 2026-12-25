@@ -27,6 +27,10 @@ pub mod data {
     pub type GameRedistributableState = v1::GameRedistributableState;
     pub type RedistributableInfo = v1::RedistributableInfo;
     pub type RedistributablePlatformInfo = v1::RedistributablePlatformInfo;
+    pub type PostInstallScript = v1::PostInstallScript;
+    pub type PostInstallScriptState = v1::PostInstallScriptState;
+    pub type PostInstallScriptStatus = v1::PostInstallScriptStatus;
+    pub type PostInstallBehavior = v1::PostInstallBehavior;
 
     use std::collections::HashMap;
 
@@ -131,6 +135,9 @@ pub mod data {
 
             #[serde(default)]
             pub redistributables: Vec<RedistributableInfo>,
+
+            #[serde(default)]
+            pub post_install_scripts: Vec<PostInstallScript>,
         }
 
         #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
@@ -196,6 +203,34 @@ pub mod data {
             pub platform: Platform,
         }
 
+        #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+        #[serde(rename_all = "camelCase")]
+        pub struct PostInstallScript {
+            pub script_id: String,
+            pub command: String,
+            pub platform: Platform,
+            pub host_platform: Platform,
+            pub install_mode: String,
+            pub position: usize,
+            pub required: bool,
+        }
+
+        #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+        #[serde(rename_all = "camelCase")]
+        pub struct PostInstallScriptState {
+            pub script_id: String,
+            pub version_id: String,
+            pub fingerprint: String,
+            pub status: PostInstallScriptStatus,
+        }
+
+        #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+        #[serde(rename_all = "camelCase")]
+        pub enum PostInstallScriptStatus {
+            Completed,
+            Failed { reason: String },
+        }
+
         #[derive(Serialize, Deserialize, Clone, Debug)]
         #[serde(rename_all = "camelCase")]
         pub struct Settings {
@@ -204,6 +239,8 @@ pub mod data {
             pub force_offline: bool, // ... other settings ...
             #[serde(default)]
             pub redistributable_behavior: RedistributableBehavior,
+            #[serde(default)]
+            pub post_install_behavior: PostInstallBehavior,
         }
         impl Default for Settings {
             fn default() -> Self {
@@ -212,6 +249,7 @@ pub mod data {
                     max_download_threads: 4,
                     force_offline: false,
                     redistributable_behavior: RedistributableBehavior::default(),
+                    post_install_behavior: PostInstallBehavior::default(),
                 }
             }
         }
@@ -266,6 +304,15 @@ pub mod data {
         #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
         #[serde(rename_all = "camelCase")]
         pub enum RedistributableBehavior {
+            Auto,
+            #[default]
+            Ask,
+            Never,
+        }
+
+        #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
+        #[serde(rename_all = "camelCase")]
+        pub enum PostInstallBehavior {
             Auto,
             #[default]
             Ask,
@@ -349,6 +396,9 @@ pub mod data {
             #[serde(default)]
             pub redistributables: HashMap<String, Vec<GameRedistributableState>>,
 
+            #[serde(default)]
+            pub post_install_scripts: HashMap<String, Vec<PostInstallScriptState>>,
+
             #[serde(skip)]
             pub transient_statuses: HashMap<DownloadableMetadata, ApplicationTransientStatus>,
         }
@@ -407,6 +457,7 @@ pub mod data {
                     additional_proton_paths: Vec::new(),
                     default_proton_path: None,
                     redistributables: HashMap::new(),
+                    post_install_scripts: HashMap::new(),
                 },
                 prev_database,
                 base_url: String::new(),
