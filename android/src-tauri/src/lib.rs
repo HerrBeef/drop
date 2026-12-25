@@ -5,6 +5,7 @@ use log::{LevelFilter, info};
 use tauri::Manager;
 
 mod android;
+mod app_category;
 mod cloud_save_manager;
 mod commands;
 mod download_manager;
@@ -109,6 +110,15 @@ pub fn run() {
             commands::library::library_get_by_game_id,
             commands::library::library_total_playtime,
             commands::library::library_check_update,
+            commands::library::library_list_games,
+            commands::library::library_list_apps,
+            commands::library::library_list_by_category,
+            commands::library::library_set_content_type,
+            commands::library::library_set_category,
+            commands::library::library_set_permissions,
+            commands::library::get_app_categories,
+            commands::library::get_category_display_name,
+            commands::library::get_permission_groups,
             commands::system::saves_create_slot,
             commands::system::saves_get_slot,
             commands::system::saves_list_slots,

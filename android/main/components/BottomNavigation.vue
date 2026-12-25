@@ -27,13 +27,17 @@ import {
   Squares2X2Icon,
   ArrowDownTrayIcon,
   Cog6ToothIcon,
+  BuildingStorefrontIcon,
+  CubeIcon,
 } from "@heroicons/vue/24/outline";
 
 const route = useRoute();
 
 const navItems = [
   { path: "/", label: "Home", icon: HomeIcon },
-  { path: "/library", label: "Library", icon: Squares2X2Icon },
+  { path: "/library", label: "Games", icon: Squares2X2Icon },
+  { path: "/apps", label: "Apps", icon: CubeIcon },
+  { path: "/store", label: "Store", icon: BuildingStorefrontIcon },
   { path: "/downloads", label: "Downloads", icon: ArrowDownTrayIcon },
   { path: "/settings", label: "Settings", icon: Cog6ToothIcon },
 ];

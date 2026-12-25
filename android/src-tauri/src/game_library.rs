@@ -2,6 +2,8 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
+use crate::app_category::{AppCategory, ContentType};
+
 /// An installed game/app in the user's library.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -16,6 +18,12 @@ pub struct LibraryEntry {
     pub last_launched_at: Option<i64>,
     pub total_playtime_seconds: u64,
     pub launch_config: Option<crate::android::intent_launcher::LaunchConfig>,
+    #[serde(default)]
+    pub content_type: Option<ContentType>,
+    #[serde(default)]
+    pub category: Option<AppCategory>,
+    #[serde(default)]
+    pub android_permissions: Vec<String>,
 }
 
 impl LibraryEntry {
@@ -38,6 +46,9 @@ impl LibraryEntry {
             last_launched_at: None,
             total_playtime_seconds: 0,
             launch_config: None,
+            content_type: None,
+            category: None,
+            android_permissions: Vec::new(),
         }
     }
 
@@ -232,6 +243,77 @@ impl GameLibrary {
             .lock()
             .map(|e| e.values().map(|entry| entry.total_playtime_seconds).sum())
             .unwrap_or(0)
+    }
+
+    /// Lists only game entries (Game or Emulator content type).
+    pub fn list_games(&self) -> Vec<LibraryEntry> {
+        self.list()
+            .into_iter()
+            .filter(|e| e.content_type.map(|t| t.is_game_section()).unwrap_or(true))
+            .collect()
+    }
+
+    /// Lists only application entries (Application content type).
+    pub fn list_apps(&self) -> Vec<LibraryEntry> {
+        self.list()
+            .into_iter()
+            .filter(|e| e.content_type.map(|t| t.is_app_section()).unwrap_or(false))
+            .collect()
+    }
+
+    /// Lists entries by category.
+    pub fn list_by_category(&self, category: AppCategory) -> Vec<LibraryEntry> {
+        self.list()
+            .into_iter()
+            .filter(|e| e.category == Some(category))
+            .collect()
+    }
+
+    /// Sets the content type for an entry.
+    pub fn set_content_type(
+        &self,
+        package_name: &str,
+        content_type: ContentType,
+    ) -> Result<(), String> {
+        let mut entries = self
+            .entries
+            .lock()
+            .map_err(|e| format!("Lock error: {e}"))?;
+        let entry = entries
+            .get_mut(package_name)
+            .ok_or(format!("Package {package_name} not in library"))?;
+        entry.content_type = Some(content_type);
+        Ok(())
+    }
+
+    /// Sets the category for an entry.
+    pub fn set_category(&self, package_name: &str, category: AppCategory) -> Result<(), String> {
+        let mut entries = self
+            .entries
+            .lock()
+            .map_err(|e| format!("Lock error: {e}"))?;
+        let entry = entries
+            .get_mut(package_name)
+            .ok_or(format!("Package {package_name} not in library"))?;
+        entry.category = Some(category);
+        Ok(())
+    }
+
+    /// Sets the Android permissions for an entry.
+    pub fn set_permissions(
+        &self,
+        package_name: &str,
+        permissions: Vec<String>,
+    ) -> Result<(), String> {
+        let mut entries = self
+            .entries
+            .lock()
+            .map_err(|e| format!("Lock error: {e}"))?;
+        let entry = entries
+            .get_mut(package_name)
+            .ok_or(format!("Package {package_name} not in library"))?;
+        entry.android_permissions = permissions;
+        Ok(())
     }
 }
 
@@ -467,6 +549,111 @@ mod tests {
         let deserialized: LibraryEntry =
             serde_json::from_str(&json).expect("Failed to deserialize");
         assert_eq!(deserialized.package_name, "com.example.game");
+    }
+
+    #[test]
+    fn test_library_list_games() {
+        let lib = GameLibrary::new();
+
+        let mut game = make_entry("com.example.game");
+        game.content_type = Some(ContentType::Game);
+        let mut app = make_entry("com.example.app");
+        app.content_type = Some(ContentType::Application);
+        let mut emulator = make_entry("com.example.emu");
+        emulator.content_type = Some(ContentType::Emulator);
+        let default_entry = make_entry("com.example.default"); // No content type = game
+
+        lib.add(game).unwrap();
+        lib.add(app).unwrap();
+        lib.add(emulator).unwrap();
+        lib.add(default_entry).unwrap();
+
+        let games = lib.list_games();
+        assert_eq!(games.len(), 3); // game, emulator, default
+        assert!(!games.iter().any(|e| e.package_name == "com.example.app"));
+    }
+
+    #[test]
+    fn test_library_list_apps() {
+        let lib = GameLibrary::new();
+
+        let mut game = make_entry("com.example.game");
+        game.content_type = Some(ContentType::Game);
+        let mut app = make_entry("com.example.app");
+        app.content_type = Some(ContentType::Application);
+        let mut tool = make_entry("com.example.tool");
+        tool.content_type = Some(ContentType::Application);
+
+        lib.add(game).unwrap();
+        lib.add(app).unwrap();
+        lib.add(tool).unwrap();
+
+        let apps = lib.list_apps();
+        assert_eq!(apps.len(), 2);
+        assert!(
+            apps.iter()
+                .all(|e| e.content_type == Some(ContentType::Application))
+        );
+    }
+
+    #[test]
+    fn test_library_list_by_category() {
+        let lib = GameLibrary::new();
+
+        let mut tool = make_entry("com.example.tool");
+        tool.category = Some(AppCategory::Tool);
+        let mut game = make_entry("com.example.game");
+        game.category = Some(AppCategory::Game);
+        let mut utility = make_entry("com.example.util");
+        utility.category = Some(AppCategory::Utility);
+
+        lib.add(tool).unwrap();
+        lib.add(game).unwrap();
+        lib.add(utility).unwrap();
+
+        let tools = lib.list_by_category(AppCategory::Tool);
+        assert_eq!(tools.len(), 1);
+        assert_eq!(tools[0].package_name, "com.example.tool");
+
+        let games = lib.list_by_category(AppCategory::Game);
+        assert_eq!(games.len(), 1);
+    }
+
+    #[test]
+    fn test_library_set_content_type() {
+        let lib = GameLibrary::new();
+        lib.add(make_entry("com.example.app")).unwrap();
+
+        lib.set_content_type("com.example.app", ContentType::Application)
+            .expect("Failed to set");
+        let entry = lib.get("com.example.app").unwrap();
+        assert_eq!(entry.content_type, Some(ContentType::Application));
+    }
+
+    #[test]
+    fn test_library_set_category() {
+        let lib = GameLibrary::new();
+        lib.add(make_entry("com.example.app")).unwrap();
+
+        lib.set_category("com.example.app", AppCategory::Productivity)
+            .expect("Failed to set");
+        let entry = lib.get("com.example.app").unwrap();
+        assert_eq!(entry.category, Some(AppCategory::Productivity));
+    }
+
+    #[test]
+    fn test_library_set_permissions() {
+        let lib = GameLibrary::new();
+        lib.add(make_entry("com.example.app")).unwrap();
+
+        let perms = vec![
+            "android.permission.INTERNET".to_string(),
+            "android.permission.CAMERA".to_string(),
+        ];
+        lib.set_permissions("com.example.app", perms.clone())
+            .expect("Failed to set");
+        let entry = lib.get("com.example.app").unwrap();
+        assert_eq!(entry.android_permissions, perms);
     }
 
     #[test]
