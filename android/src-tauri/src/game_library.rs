@@ -392,17 +392,39 @@ mod tests {
     #[test]
     fn test_library_list_recent() {
         let lib = GameLibrary::new();
-        lib.add(make_entry("com.example.a")).unwrap();
-        lib.add(make_entry("com.example.b")).unwrap();
 
-        // Launch b first, then a (a is more recent)
-        lib.record_launch("com.example.b").unwrap();
-        lib.record_launch("com.example.a").unwrap();
+        // Create entries with explicit timestamps to avoid race conditions
+        let mut entry_a = make_entry("com.example.a");
+        entry_a.last_launched_at = Some(2000);
+        let mut entry_b = make_entry("com.example.b");
+        entry_b.last_launched_at = Some(1000);
+
+        lib.add(entry_a).unwrap();
+        lib.add(entry_b).unwrap();
 
         let recent = lib.list_recent();
         assert_eq!(recent.len(), 2);
-        // Most recently launched should be first
+        // Most recently launched (higher timestamp) should be first
         assert_eq!(recent[0].package_name, "com.example.a");
+        assert_eq!(recent[1].package_name, "com.example.b");
+    }
+
+    #[test]
+    fn test_library_list_recent_never_launched_last() {
+        let lib = GameLibrary::new();
+
+        let mut entry_a = make_entry("com.example.a");
+        entry_a.last_launched_at = Some(1000);
+        let entry_b = make_entry("com.example.b"); // never launched
+
+        lib.add(entry_a).unwrap();
+        lib.add(entry_b).unwrap();
+
+        let recent = lib.list_recent();
+        assert_eq!(recent.len(), 2);
+        // Previously launched should come before never-launched
+        assert_eq!(recent[0].package_name, "com.example.a");
+        assert_eq!(recent[1].package_name, "com.example.b");
     }
 
     #[test]
