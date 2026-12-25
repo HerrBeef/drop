@@ -137,6 +137,7 @@ describe("admin import version endpoints", () => {
           onlySetup: false,
           delta: false,
           postInstallScripts: [],
+          uninstallConfigurations: [],
           requiredContent: [],
         }),
       );
@@ -185,6 +186,76 @@ describe("admin import version endpoints", () => {
         validBody.version,
         expect.objectContaining({ postInstallScripts }),
       );
+    });
+
+    it("accepts uninstall configurations", async () => {
+      mocks.importVersion.mockResolvedValue("task-1");
+      const uninstallConfigurations = [
+        {
+          command: '"uninstall.exe" /S',
+          platform: "Windows",
+          hostPlatform: "Linux",
+          installMode: "ProtonPrefix",
+        },
+      ];
+
+      await postHandler(
+        makeEvent({ body: { ...validBody, uninstallConfigurations } }),
+      );
+
+      expect(mocks.importVersion).toHaveBeenCalledWith(
+        "g1",
+        validBody.version,
+        expect.objectContaining({ uninstallConfigurations }),
+      );
+    });
+
+    it("rejects native uninstallation with mismatched platforms", async () => {
+      await expect(
+        postHandler(
+          makeEvent({
+            body: {
+              ...validBody,
+              uninstallConfigurations: [
+                {
+                  command: "exit 0",
+                  platform: "Windows",
+                  hostPlatform: "Linux",
+                  installMode: "Native",
+                },
+              ],
+            },
+          }),
+        ),
+      ).rejects.toMatchObject({ statusCode: 400 });
+      expect(mocks.importVersion).not.toHaveBeenCalled();
+    });
+
+    it("rejects duplicate uninstallers for a target platform", async () => {
+      await expect(
+        postHandler(
+          makeEvent({
+            body: {
+              ...validBody,
+              uninstallConfigurations: [
+                {
+                  command: "exit 0",
+                  platform: "Linux",
+                  hostPlatform: "Linux",
+                  installMode: "Native",
+                },
+                {
+                  command: "exit 1",
+                  platform: "Linux",
+                  hostPlatform: "Linux",
+                  installMode: "Native",
+                },
+              ],
+            },
+          }),
+        ),
+      ).rejects.toMatchObject({ statusCode: 400 });
+      expect(mocks.importVersion).not.toHaveBeenCalled();
     });
   });
 

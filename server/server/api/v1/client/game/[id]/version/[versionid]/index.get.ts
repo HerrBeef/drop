@@ -34,6 +34,7 @@ export default defineClientEventHandler(async (h3) => {
       },
       setups: true,
       postInstallScripts: { orderBy: { position: "asc" } },
+      uninstallConfigurations: true,
     },
   });
 
@@ -89,6 +90,7 @@ export default defineClientEventHandler(async (h3) => {
         : undefined,
     })),
     redistributables,
+    uninstallConfigurations: gameVersion.uninstallConfigurations ?? [],
   };
 
   return gameVersionMapped;

@@ -20,6 +20,15 @@ type VersionDownloadOptionRedistributablePlatform = {
   detectionValue: string;
 };
 
+type VersionDownloadOptionUninstallConfiguration = {
+  uninstallId: string;
+  command: string;
+  platform: Platform;
+  hostPlatform: Platform;
+  installMode: string;
+  versionId: string;
+};
+
 type VersionDownloadOption = {
   gameId: string;
   versionId: string;
@@ -35,6 +44,7 @@ type VersionDownloadOption = {
     shortDescription: string;
     size: GameVersionSize;
   }>;
+  uninstallConfigurations: Array<VersionDownloadOptionUninstallConfiguration>;
   requiredRedistributables: Array<{
     id: string;
     name: string;
@@ -109,6 +119,7 @@ export default defineClientEventHandler(async (h3) => {
       },
       setups: true,
       postInstallScripts: { select: { platform: true } },
+      uninstallConfigurations: true,
     },
   });
 
@@ -191,6 +202,9 @@ export default defineClientEventHandler(async (h3) => {
               platform,
               requiredContent,
               requiredRedistributables,
+              uninstallConfigurations: (v.uninstallConfigurations ?? []).filter(
+                (configuration) => configuration.platform === platform,
+              ),
               size: size!,
             } satisfies VersionDownloadOption;
           })

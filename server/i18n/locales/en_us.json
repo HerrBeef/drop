@@ -502,6 +502,7 @@
           "noNameProvided": "No name provided.",
           "noPostInstallScripts": "No post-install scripts added.",
           "noSetups": "No setup configurations added.",
+          "noUninstallConfigurations": "No uninstallers added.",
           "noVersions": "No versions to import",
           "platform": "Version platform",
           "postInstallCmd": "Post-install scripts",
@@ -513,6 +514,9 @@
           "setupDesc": "Ran once when the game is installed",
           "setupMode": "Setup mode",
           "setupModeDesc": "When enabled, this version does not have a launch command, and simply runs the executable on the user's computer. Useful for games that only distribute installer and not portable files.",
+          "uninstallCmd": "Uninstaller command",
+          "uninstallDesc": "An optional publisher uninstaller that clients always ask you to review before running. Headwater files are deleted only after it succeeds, or when you choose deletion only.",
+          "uninstallPlaceholder": "\"uninstall.exe\" /S",
           "updateMode": "Update mode",
           "updateModeDesc": "When enabled, these files will be installed on top of (overwriting) the previous version's. If multiple \"update modes\" are chained together, they are applied in order.",
           "version": "Select version to import"

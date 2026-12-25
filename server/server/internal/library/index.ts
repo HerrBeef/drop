@@ -593,6 +593,19 @@ class LibraryManager {
                 },
               },
 
+              uninstallConfigurations: {
+                createMany: {
+                  data: metadata.uninstallConfigurations.map(
+                    (configuration) => ({
+                      command: configuration.command,
+                      platform: configuration.platform,
+                      hostPlatform: configuration.hostPlatform,
+                      installMode: configuration.installMode,
+                    }),
+                  ),
+                },
+              },
+
               launches: {
                 createMany: !metadata.onlySetup
                   ? {
