@@ -5,14 +5,20 @@ use log::{LevelFilter, info};
 use tauri::Manager;
 
 mod android;
+mod cloud_save_manager;
 mod commands;
 mod download_manager;
 mod game_library;
+mod lifecycle_handler;
+mod notification_manager;
 mod playtime_tracker;
 mod settings;
 
+use cloud_save_manager::CloudSaveManager;
 use download_manager::DownloadManager;
 use game_library::GameLibrary;
+use lifecycle_handler::LifecycleHandler;
+use notification_manager::NotificationManager;
 use playtime_tracker::PlaytimeTracker;
 use settings::{ManagedSettings, SettingsStore};
 
@@ -37,6 +43,15 @@ pub fn run() {
             app.manage(commands::library::ManagedGameLibrary(GameLibrary::new()));
             app.manage(commands::library::ManagedPlaytimeTracker(
                 PlaytimeTracker::new(),
+            ));
+            app.manage(commands::system::ManagedCloudSaveManager(
+                CloudSaveManager::new(5, 10),
+            ));
+            app.manage(commands::system::ManagedLifecycleHandler(
+                LifecycleHandler::new(),
+            ));
+            app.manage(commands::system::ManagedNotificationManager(
+                NotificationManager::new(),
             ));
             Ok(())
         })
@@ -94,6 +109,31 @@ pub fn run() {
             commands::library::library_get_by_game_id,
             commands::library::library_total_playtime,
             commands::library::library_check_update,
+            commands::system::saves_create_slot,
+            commands::system::saves_get_slot,
+            commands::system::saves_list_slots,
+            commands::system::saves_list_all,
+            commands::system::saves_delete_slot,
+            commands::system::saves_update_local_file,
+            commands::system::saves_mark_synced,
+            commands::system::saves_mark_conflict,
+            commands::system::saves_resolve_conflict,
+            commands::system::saves_pending_uploads,
+            commands::system::saves_conflicts,
+            commands::system::saves_total_size,
+            commands::system::saves_slot_count,
+            commands::system::lifecycle_get_state,
+            commands::system::lifecycle_is_foreground,
+            commands::system::lifecycle_transition,
+            commands::system::notifications_list,
+            commands::system::notifications_list_unread,
+            commands::system::notifications_unread_count,
+            commands::system::notifications_mark_read,
+            commands::system::notifications_mark_all_read,
+            commands::system::notifications_dismiss,
+            commands::system::notifications_clear_all,
+            commands::system::notifications_notify_download_completed,
+            commands::system::notifications_notify_update_available,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Headwater Android");

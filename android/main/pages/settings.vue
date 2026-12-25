@@ -83,6 +83,59 @@
           </label>
         </div>
       </section>
+
+      <section>
+        <h2
+          class="text-sm font-semibold text-zinc-400 uppercase tracking-wider mb-3"
+        >
+          Cloud Saves
+        </h2>
+        <div class="bg-zinc-900 rounded-lg p-4 space-y-3">
+          <div class="flex justify-between text-sm">
+            <span class="text-zinc-400">Total save data</span>
+            <span>{{ formatBytes(savesTotalSize) }}</span>
+          </div>
+          <div class="flex justify-between text-sm">
+            <span class="text-zinc-400">Pending uploads</span>
+            <span>{{ pendingUploads.length }}</span>
+          </div>
+          <div
+            v-if="conflicts.length > 0"
+            class="flex justify-between text-sm text-yellow-400"
+          >
+            <span>Sync conflicts</span>
+            <span>{{ conflicts.length }}</span>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2
+          class="text-sm font-semibold text-zinc-400 uppercase tracking-wider mb-3"
+        >
+          Notifications
+        </h2>
+        <div class="bg-zinc-900 rounded-lg p-4 space-y-3">
+          <div class="flex justify-between text-sm">
+            <span class="text-zinc-400">Unread</span>
+            <span>{{ unreadCount }}</span>
+          </div>
+          <button
+            v-if="unreadCount > 0"
+            @click="markAllRead"
+            class="w-full py-2 px-4 bg-zinc-800 hover:bg-zinc-700 rounded-lg text-sm transition-colors"
+          >
+            Mark all as read
+          </button>
+          <button
+            v-if="notifications.length > 0"
+            @click="clearNotifications"
+            class="w-full py-2 px-4 bg-zinc-800 hover:bg-red-900/50 text-red-400 rounded-lg text-sm transition-colors"
+          >
+            Clear all notifications
+          </button>
+        </div>
+      </section>
     </div>
   </div>
 </template>
@@ -97,20 +150,61 @@ interface DeviceInfo {
   supportedAbis: string[];
 }
 
+interface SaveSlot {
+  gameId: string;
+  packageName: string;
+  slotIndex: number;
+  name: string;
+  syncStatus: string;
+}
+
+interface AppNotification {
+  id: string;
+  title: string;
+  body: string;
+  read: boolean;
+}
+
+type Invoke = <T>(cmd: string, args?: Record<string, unknown>) => Promise<T>;
+
+async function getInvoke(): Promise<Invoke> {
+  const { invoke } = await import("@tauri-apps/api/core");
+  return invoke;
+}
+
 const serverUrl = ref("");
 const saving = ref(false);
 const message = ref("");
 const messageError = ref(false);
 const deviceInfo = ref<DeviceInfo | null>(null);
 
+const savesTotalSize = ref(0);
+const pendingUploads = ref<SaveSlot[]>([]);
+const conflicts = ref<SaveSlot[]>([]);
+const notifications = ref<AppNotification[]>([]);
+const unreadCount = ref(0);
+
 onMounted(async () => {
   try {
-    const { invoke } = await import("@tauri-apps/api/core");
+    const invoke = await getInvoke();
     deviceInfo.value = await invoke<DeviceInfo>("get_device_info_command");
+    await refreshSystemInfo(invoke);
   } catch {
     // Tauri not available (browser dev mode)
   }
 });
+
+async function refreshSystemInfo(invoke: Invoke) {
+  try {
+    savesTotalSize.value = await invoke<number>("saves_total_size");
+    pendingUploads.value = await invoke<SaveSlot[]>("saves_pending_uploads");
+    conflicts.value = await invoke<SaveSlot[]>("saves_conflicts");
+    notifications.value = await invoke<AppNotification[]>("notifications_list");
+    unreadCount.value = await invoke<number>("notifications_unread_count");
+  } catch {
+    // Ignore errors
+  }
+}
 
 async function saveServerUrl() {
   saving.value = true;
@@ -118,7 +212,7 @@ async function saveServerUrl() {
   messageError.value = false;
 
   try {
-    const { invoke } = await import("@tauri-apps/api/core");
+    const invoke = await getInvoke();
     await invoke("set_server_url", { url: serverUrl.value });
     message.value = "Server URL saved";
   } catch (e: unknown) {
@@ -128,5 +222,32 @@ async function saveServerUrl() {
   } finally {
     saving.value = false;
   }
+}
+
+async function markAllRead() {
+  try {
+    const invoke = await getInvoke();
+    await invoke("notifications_mark_all_read");
+    await refreshSystemInfo(invoke);
+  } catch {
+    // Ignore errors
+  }
+}
+
+async function clearNotifications() {
+  try {
+    const invoke = await getInvoke();
+    await invoke("notifications_clear_all");
+    await refreshSystemInfo(invoke);
+  } catch {
+    // Ignore errors
+  }
+}
+
+function formatBytes(bytes: number): string {
+  if (bytes === 0) return "0 B";
+  const units = ["B", "KB", "MB", "GB"];
+  const i = Math.floor(Math.log(bytes) / Math.log(1024));
+  return `${(bytes / Math.pow(1024, i)).toFixed(1)} ${units[i]}`;
 }
 </script>

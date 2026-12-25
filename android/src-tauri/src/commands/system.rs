@@ -1,0 +1,243 @@
+use tauri::State;
+
+use crate::cloud_save_manager::{CloudSaveManager, SaveSlot, SaveSyncDirection};
+use crate::lifecycle_handler::{LifecycleHandler, LifecycleState};
+use crate::notification_manager::{Notification, NotificationManager};
+
+/// Managed cloud save manager state.
+pub struct ManagedCloudSaveManager(pub CloudSaveManager);
+
+/// Managed lifecycle handler state.
+pub struct ManagedLifecycleHandler(pub LifecycleHandler);
+
+/// Managed notification manager state.
+pub struct ManagedNotificationManager(pub NotificationManager);
+
+// === Cloud Save Commands ===
+
+#[tauri::command]
+pub fn saves_create_slot(
+    saves: State<ManagedCloudSaveManager>,
+    game_id: String,
+    package_name: String,
+    slot_index: u32,
+    name: String,
+) -> Result<SaveSlot, String> {
+    saves
+        .0
+        .create_slot(&game_id, &package_name, slot_index, &name)
+}
+
+#[tauri::command]
+pub fn saves_get_slot(
+    saves: State<ManagedCloudSaveManager>,
+    package_name: String,
+    slot_index: u32,
+) -> Option<SaveSlot> {
+    saves.0.get_slot(&package_name, slot_index)
+}
+
+#[tauri::command]
+pub fn saves_list_slots(
+    saves: State<ManagedCloudSaveManager>,
+    package_name: String,
+) -> Vec<SaveSlot> {
+    saves.0.list_slots(&package_name)
+}
+
+#[tauri::command]
+pub fn saves_list_all(saves: State<ManagedCloudSaveManager>) -> Vec<SaveSlot> {
+    saves.0.list_all_slots()
+}
+
+#[tauri::command]
+pub fn saves_delete_slot(
+    saves: State<ManagedCloudSaveManager>,
+    package_name: String,
+    slot_index: u32,
+) -> Result<SaveSlot, String> {
+    saves.0.delete_slot(&package_name, slot_index)
+}
+
+#[tauri::command]
+pub fn saves_update_local_file(
+    saves: State<ManagedCloudSaveManager>,
+    package_name: String,
+    slot_index: u32,
+    local_path: String,
+    size_bytes: u64,
+    checksum: String,
+) -> Result<(), String> {
+    saves.0.update_local_file(
+        &package_name,
+        slot_index,
+        &local_path,
+        size_bytes,
+        &checksum,
+    )
+}
+
+#[tauri::command]
+pub fn saves_mark_synced(
+    saves: State<ManagedCloudSaveManager>,
+    package_name: String,
+    slot_index: u32,
+    remote_object_id: String,
+    checksum: String,
+) -> Result<(), String> {
+    saves
+        .0
+        .mark_synced(&package_name, slot_index, &remote_object_id, &checksum)
+}
+
+#[tauri::command]
+pub fn saves_mark_conflict(
+    saves: State<ManagedCloudSaveManager>,
+    package_name: String,
+    slot_index: u32,
+) -> Result<(), String> {
+    saves.0.mark_conflict(&package_name, slot_index)
+}
+
+#[tauri::command]
+pub fn saves_resolve_conflict(
+    saves: State<ManagedCloudSaveManager>,
+    package_name: String,
+    slot_index: u32,
+    keep_local: bool,
+) -> Result<SaveSyncDirection, String> {
+    saves
+        .0
+        .resolve_conflict(&package_name, slot_index, keep_local)
+}
+
+#[tauri::command]
+pub fn saves_pending_uploads(saves: State<ManagedCloudSaveManager>) -> Vec<SaveSlot> {
+    saves.0.pending_uploads()
+}
+
+#[tauri::command]
+pub fn saves_conflicts(saves: State<ManagedCloudSaveManager>) -> Vec<SaveSlot> {
+    saves.0.conflicts()
+}
+
+#[tauri::command]
+pub fn saves_total_size(saves: State<ManagedCloudSaveManager>) -> u64 {
+    saves.0.total_size_bytes()
+}
+
+#[tauri::command]
+pub fn saves_slot_count(saves: State<ManagedCloudSaveManager>, package_name: String) -> usize {
+    saves.0.slot_count(&package_name)
+}
+
+// === Lifecycle Commands ===
+
+#[tauri::command]
+pub fn lifecycle_get_state(lifecycle: State<ManagedLifecycleHandler>) -> LifecycleState {
+    lifecycle.0.current_state()
+}
+
+#[tauri::command]
+pub fn lifecycle_is_foreground(lifecycle: State<ManagedLifecycleHandler>) -> bool {
+    lifecycle.0.is_foreground()
+}
+
+#[tauri::command]
+pub fn lifecycle_transition(lifecycle: State<ManagedLifecycleHandler>, state: LifecycleState) {
+    lifecycle.0.transition(state);
+}
+
+// === Notification Commands ===
+
+#[tauri::command]
+pub fn notifications_list(notifications: State<ManagedNotificationManager>) -> Vec<Notification> {
+    notifications.0.list()
+}
+
+#[tauri::command]
+pub fn notifications_list_unread(
+    notifications: State<ManagedNotificationManager>,
+) -> Vec<Notification> {
+    notifications.0.list_unread()
+}
+
+#[tauri::command]
+pub fn notifications_unread_count(notifications: State<ManagedNotificationManager>) -> usize {
+    notifications.0.unread_count()
+}
+
+#[tauri::command]
+pub fn notifications_mark_read(
+    notifications: State<ManagedNotificationManager>,
+    id: String,
+) -> Result<(), String> {
+    notifications.0.mark_read(&id)
+}
+
+#[tauri::command]
+pub fn notifications_mark_all_read(notifications: State<ManagedNotificationManager>) {
+    notifications.0.mark_all_read();
+}
+
+#[tauri::command]
+pub fn notifications_dismiss(
+    notifications: State<ManagedNotificationManager>,
+    id: String,
+) -> Result<(), String> {
+    notifications.0.dismiss(&id)
+}
+
+#[tauri::command]
+pub fn notifications_clear_all(notifications: State<ManagedNotificationManager>) {
+    notifications.0.clear_all();
+}
+
+#[tauri::command]
+pub fn notifications_notify_download_completed(
+    notifications: State<ManagedNotificationManager>,
+    game_name: String,
+) -> String {
+    notifications.0.notify_download_completed(&game_name)
+}
+
+#[tauri::command]
+pub fn notifications_notify_update_available(
+    notifications: State<ManagedNotificationManager>,
+    game_name: String,
+    version: String,
+) -> String {
+    notifications
+        .0
+        .notify_update_available(&game_name, &version)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_managed_cloud_save_manager() {
+        let saves = ManagedCloudSaveManager(CloudSaveManager::new(5, 10));
+        saves
+            .0
+            .create_slot("game-1", "com.example.game", 0, "Slot 1")
+            .expect("Failed to create");
+        assert_eq!(saves.0.slot_count("com.example.game"), 1);
+    }
+
+    #[test]
+    fn test_managed_lifecycle_handler() {
+        let lifecycle = ManagedLifecycleHandler(LifecycleHandler::new());
+        assert!(lifecycle.0.is_foreground());
+        lifecycle.0.transition(LifecycleState::Background);
+        assert!(!lifecycle.0.is_foreground());
+    }
+
+    #[test]
+    fn test_managed_notification_manager() {
+        let notifications = ManagedNotificationManager(NotificationManager::new());
+        notifications.0.notify_download_completed("Test Game");
+        assert_eq!(notifications.0.unread_count(), 1);
+    }
+}
