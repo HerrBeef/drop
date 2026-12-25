@@ -283,6 +283,7 @@ pub fn run() {
             pause_downloads,
             resume_downloads,
             cancel_game,
+            fetch_uninstall_configuration,
             uninstall_game,
             // Processes
             launch_game,

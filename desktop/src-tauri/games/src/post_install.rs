@@ -503,6 +503,7 @@ mod tests {
             setups: Vec::new(),
             redistributables: Vec::new(),
             post_install_scripts: scripts,
+            uninstall_configurations: Vec::new(),
         }
     }
 

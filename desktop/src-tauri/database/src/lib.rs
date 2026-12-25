@@ -13,5 +13,5 @@ pub use models::data::{
     DownloadableMetadata, GameDownloadStatus, GameRedistributableState, GameVersion,
     PendingPlaytimeSession, PostInstallBehavior, PostInstallScript, PostInstallScriptState,
     PostInstallScriptStatus, RedistributableBehavior, RedistributableInfo,
-    RedistributablePlatformInfo, RedistributableStatus, Settings,
+    RedistributablePlatformInfo, RedistributableStatus, Settings, UninstallConfiguration,
 };

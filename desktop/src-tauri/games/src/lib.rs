@@ -9,3 +9,4 @@ pub mod post_install;
 pub mod redistributables;
 pub mod scan;
 pub mod state;
+pub mod uninstall;

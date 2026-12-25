@@ -5,13 +5,13 @@ use database::{
     DownloadableMetadata, GameDownloadStatus, borrow_db_checked, borrow_db_mut_checked,
     models::data::UserConfiguration, platform::Platform,
 };
+use games::uninstall as uninstall_workflow;
 use games::{
     collections::collection::Collection,
     downloads::error::LibraryError,
-    library::{
-        FetchGameStruct, Game, get_current_meta, sync_pending_playtime, uninstall_game_logic,
-    },
+    library::{FetchGameStruct, Game, sync_pending_playtime},
     state::{GameStatusManager, GameStatusWithTransient},
+    uninstall::{PendingUninstallConfiguration, UninstallError, uninstall_game_logic},
 };
 use log::warn;
 use process::PROCESS_MANAGER;
@@ -475,14 +475,20 @@ pub fn fetch_game_status(id: String) -> GameStatusWithTransient {
 }
 
 #[tauri::command]
-pub fn uninstall_game(game_id: String, app_handle: AppHandle) -> Result<(), LibraryError> {
-    let meta = match get_current_meta(&game_id) {
-        Some(data) => data,
-        None => return Err(LibraryError::MetaNotFound(game_id)),
-    };
-    uninstall_game_logic(meta, &app_handle);
+pub fn fetch_uninstall_configuration(
+    game_id: String,
+) -> Result<Option<PendingUninstallConfiguration>, UninstallError> {
+    uninstall_workflow::pending_for_game(&game_id)
+}
 
-    Ok(())
+#[tauri::command]
+pub async fn uninstall_game(
+    game_id: String,
+    run_uninstaller: bool,
+    fingerprint: Option<String>,
+    app_handle: AppHandle,
+) -> Result<(), UninstallError> {
+    uninstall_workflow::uninstall(game_id, run_uninstaller, fingerprint, app_handle).await
 }
 
 #[tauri::command]

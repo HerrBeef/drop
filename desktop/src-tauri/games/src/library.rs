@@ -4,7 +4,7 @@ use database::{
     PendingPlaytimeSession, borrow_db_checked, borrow_db_mut_checked,
     models::data::{InstalledGameType, UserConfiguration},
 };
-use log::{debug, error, warn};
+use log::{debug, warn};
 use remote::{
     auth::generate_authorization_header,
     cache::{cache_object_db, get_cached_object_db},
@@ -13,8 +13,6 @@ use remote::{
     utils::{DROP_CLIENT_ASYNC, app_is_offline},
 };
 use serde::{Deserialize, Serialize};
-use std::fs::remove_dir_all;
-use std::thread::spawn;
 use tauri::AppHandle;
 use tokio::sync::Mutex;
 use utils::app_emit;
@@ -142,79 +140,6 @@ pub fn set_partially_installed_db(
             None,
             GameStatusManager::fetch_state(&meta.id, db_lock),
         );
-    }
-}
-
-pub fn uninstall_game_logic(meta: DownloadableMetadata, app_handle: &AppHandle) {
-    debug!("triggered uninstall for agent");
-    let mut db_handle = borrow_db_mut_checked();
-    db_handle
-        .applications
-        .transient_statuses
-        .insert(meta.clone(), ApplicationTransientStatus::Uninstalling {});
-
-    push_game_update(
-        app_handle,
-        &meta.id,
-        None,
-        GameStatusManager::fetch_state(&meta.id, &db_handle),
-    );
-
-    let previous_state = db_handle.applications.game_statuses.get(&meta.id).cloned();
-
-    let previous_state = if let Some(state) = previous_state {
-        state
-    } else {
-        warn!("uninstall job doesn't have previous state, failing silently");
-        return;
-    };
-
-    if let Some((_, install_dir)) = match previous_state {
-        GameDownloadStatus::Installed {
-            install_type: _,
-            version_id: version_name,
-            install_dir,
-            update_available: _,
-        } => Some((version_name, install_dir)),
-        _ => None,
-    } {
-        db_handle
-            .applications
-            .transient_statuses
-            .insert(meta.clone(), ApplicationTransientStatus::Uninstalling {});
-
-        drop(db_handle);
-
-        let app_handle = app_handle.clone();
-        spawn(move || {
-            if let Err(e) = remove_dir_all(install_dir) {
-                error!("{e}");
-            }
-            let mut db_handle = borrow_db_mut_checked();
-            db_handle.applications.transient_statuses.remove(&meta);
-            db_handle
-                .applications
-                .installed_game_version
-                .remove(&meta.id);
-            db_handle.applications.post_install_scripts.remove(&meta.id);
-            db_handle
-                .applications
-                .game_statuses
-                .insert(meta.id.clone(), GameDownloadStatus::Remote {});
-            let _ = db_handle.applications.transient_statuses.remove(&meta);
-
-            push_game_update(
-                &app_handle,
-                &meta.id,
-                None,
-                GameStatusManager::fetch_state(&meta.id, &db_handle),
-            );
-
-            debug!("uninstalled game id {}", &meta.id);
-            app_emit!(&app_handle, "update_library", ());
-        });
-    } else {
-        warn!("invalid previous state for uninstall, failing silently.");
     }
 }
 

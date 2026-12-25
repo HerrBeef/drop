@@ -73,6 +73,27 @@ export type PostInstallRunReport = {
   }>;
 };
 
+export type UninstallConfiguration = {
+  uninstallId: string;
+  command: string;
+  platform: string;
+  hostPlatform: string;
+  installMode: "Native" | "ProtonPrefix";
+};
+
+export type PendingUninstallConfiguration = UninstallConfiguration & {
+  fingerprint: string;
+};
+
+export type UninstallError = {
+  kind:
+    | "invalidState"
+    | "confirmationRequired"
+    | "uninstallerFailed"
+    | "deletionFailed";
+  message: string;
+};
+
 export type GameVersion = {
   userConfiguration: {
     launchTemplate: string;
@@ -84,6 +105,7 @@ export type GameVersion = {
   setups: Array<{ platform: string }>;
   launches: Array<{ platform: string }>;
   postInstallScripts: Array<PostInstallScript>;
+  uninstallConfigurations: Array<UninstallConfiguration>;
 };
 
 export enum AppStatus {

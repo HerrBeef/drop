@@ -647,6 +647,110 @@
     </div>
   </Transition>
 
+  <ModalTemplate
+    :model-value="uninstallModalOpen"
+    size-class="max-w-2xl"
+    @update:model-value="updateUninstallModal"
+  >
+    <div class="space-y-4">
+      <div>
+        <h2 class="text-xl font-display font-semibold text-zinc-100">
+          Uninstall {{ game.mName }}
+        </h2>
+        <p class="mt-2 text-sm text-zinc-400">
+          Review the publisher's uninstaller before any Headwater files are
+          deleted.
+        </p>
+      </div>
+      <div>
+        <h3 class="text-sm font-medium text-zinc-200">Exact command</h3>
+        <code
+          class="mt-2 block overflow-x-auto rounded-md bg-zinc-950 p-3 text-sm text-zinc-100 whitespace-pre-wrap break-all"
+          >{{ uninstallReview?.command }}</code
+        >
+      </div>
+      <div>
+        <h3 class="text-sm font-medium text-zinc-200">Fingerprint</h3>
+        <code class="mt-1 block text-xs text-zinc-400 break-all">{{
+          uninstallReview?.fingerprint
+        }}</code>
+      </div>
+      <p class="text-sm text-zinc-400">
+        Delete Headwater files only skips this command and leaves external
+        installations intact.
+      </p>
+      <div
+        v-if="uninstallError"
+        class="rounded-md bg-red-950/50 p-3 text-sm text-red-200"
+      >
+        <p>{{ uninstallError }}</p>
+        <p v-if="uninstallErrorKind === 'uninstallerFailed'" class="mt-2">
+          External changes may already be partially applied. Headwater files and
+          game metadata were preserved; you can retry or delete Headwater files
+          only.
+        </p>
+        <p v-if="uninstallErrorKind === 'deletionFailed'" class="mt-2">
+          Game metadata was preserved. You can retry deletion.
+        </p>
+      </div>
+    </div>
+    <template #buttons>
+      <button
+        v-if="!uninstallErrorKind || uninstallErrorKind === 'uninstallerFailed'"
+        type="button"
+        class="mt-3 inline-flex w-full justify-center rounded-md bg-red-700 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-red-600 disabled:opacity-50 sm:mt-0 sm:w-auto"
+        :disabled="uninstallLoading"
+        @click="runUninstall(true)"
+      >
+        {{
+          uninstallLoading
+            ? "Running…"
+            : uninstallErrorKind
+              ? "Retry uninstaller"
+              : "Run uninstaller and delete Headwater files"
+        }}
+      </button>
+      <button
+        v-else-if="uninstallErrorKind === 'confirmationRequired'"
+        type="button"
+        class="mt-3 inline-flex w-full justify-center rounded-md bg-blue-700 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-600 disabled:opacity-50 sm:mt-0 sm:w-auto"
+        :disabled="uninstallLoading"
+        @click="reviewChangedUninstaller"
+      >
+        Review changed uninstaller
+      </button>
+      <button
+        v-else-if="uninstallErrorKind === 'deletionFailed'"
+        type="button"
+        class="mt-3 inline-flex w-full justify-center rounded-md bg-red-700 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-red-600 disabled:opacity-50 sm:mt-0 sm:w-auto"
+        :disabled="uninstallLoading"
+        @click="runUninstall(false)"
+      >
+        {{ uninstallLoading ? "Deleting…" : "Retry deletion" }}
+      </button>
+      <button
+        v-if="
+          uninstallErrorKind !== 'deletionFailed' &&
+          uninstallErrorKind !== 'invalidState'
+        "
+        type="button"
+        class="mt-3 inline-flex w-full justify-center rounded-md bg-zinc-700 px-3 py-2 text-sm font-semibold text-zinc-100 shadow-sm hover:bg-zinc-600 disabled:opacity-50 sm:mt-0 sm:w-auto"
+        :disabled="uninstallLoading"
+        @click="runUninstall(false)"
+      >
+        Delete Headwater files only
+      </button>
+      <button
+        type="button"
+        class="mt-3 inline-flex w-full justify-center rounded-md bg-zinc-800 px-3 py-2 text-sm font-semibold text-zinc-100 shadow-sm ring-1 ring-inset ring-zinc-700 hover:bg-zinc-900 disabled:opacity-50 sm:mt-0 sm:w-auto"
+        :disabled="uninstallLoading"
+        @click="updateUninstallModal(false)"
+      >
+        Cancel
+      </button>
+    </template>
+  </ModalTemplate>
+
   <ModalTemplate v-model="postInstallModalOpen" size-class="max-w-3xl">
     <template #default>
       <GameOptionsPostInstall :game-id="game.id" />
@@ -700,7 +804,12 @@ import {
 import { invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
 import { micromark } from "micromark";
-import { InstalledType, type PendingPostInstallScript } from "~/types";
+import {
+  InstalledType,
+  type PendingPostInstallScript,
+  type PendingUninstallConfiguration,
+  type UninstallError,
+} from "~/types";
 
 const route = useRoute();
 const router = useRouter();
@@ -931,8 +1040,102 @@ async function queue() {
   router.push("/queue");
 }
 
+const uninstallModalOpen = ref(false);
+const uninstallReview = ref<PendingUninstallConfiguration>();
+const uninstallLoading = ref(false);
+const uninstallError = ref<string>();
+const uninstallErrorKind = ref<UninstallError["kind"]>();
+
+function updateUninstallModal(open: boolean | undefined) {
+  if (uninstallLoading.value) return;
+  uninstallModalOpen.value = open ?? false;
+  if (!open) {
+    uninstallReview.value = undefined;
+    uninstallError.value = undefined;
+    uninstallErrorKind.value = undefined;
+  }
+}
+
+function notifyUninstallError(error: unknown) {
+  const details = error as Partial<UninstallError>;
+  createModal(
+    ModalType.Notification,
+    {
+      title: `Couldn't uninstall "${game.mName}"`,
+      description: details.message ?? String(error),
+      buttonText: "Close",
+    },
+    (e, c) => c(),
+  );
+}
+
 async function uninstall() {
-  await invoke("uninstall_game", { gameId: game.id });
+  await prepareUninstall(true);
+}
+
+async function reviewChangedUninstaller() {
+  await prepareUninstall(false);
+}
+
+async function prepareUninstall(deleteWithoutReview: boolean) {
+  if (uninstallLoading.value) return;
+  uninstallError.value = undefined;
+  uninstallErrorKind.value = undefined;
+  try {
+    const review = await invoke<PendingUninstallConfiguration | null>(
+      "fetch_uninstall_configuration",
+      { gameId: game.id },
+    );
+    if (!review) {
+      if (deleteWithoutReview) {
+        await runUninstall(false);
+      } else {
+        updateUninstallModal(false);
+        createModal(
+          ModalType.Notification,
+          {
+            title: "Uninstaller unavailable",
+            description:
+              "The publisher uninstaller is no longer configured. Nothing was run or deleted.",
+            buttonText: "Close",
+          },
+          (e, c) => c(),
+        );
+      }
+      return;
+    }
+    uninstallReview.value = review;
+    uninstallModalOpen.value = true;
+  } catch (error) {
+    notifyUninstallError(error);
+  }
+}
+
+async function runUninstall(runUninstaller: boolean) {
+  const review = uninstallReview.value;
+  if (runUninstaller && !review) return;
+  uninstallLoading.value = true;
+  uninstallError.value = undefined;
+  uninstallErrorKind.value = undefined;
+  try {
+    await invoke("uninstall_game", {
+      gameId: game.id,
+      runUninstaller,
+      fingerprint: runUninstaller ? (review?.fingerprint ?? null) : null,
+    });
+    uninstallModalOpen.value = false;
+    uninstallReview.value = undefined;
+  } catch (error) {
+    if (!uninstallModalOpen.value) {
+      notifyUninstallError(error);
+      return;
+    }
+    const details = error as Partial<UninstallError>;
+    uninstallError.value = details.message ?? String(error);
+    uninstallErrorKind.value = details.kind;
+  } finally {
+    uninstallLoading.value = false;
+  }
 }
 
 async function kill() {
