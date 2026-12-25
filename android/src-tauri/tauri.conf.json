@@ -27,6 +27,11 @@
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "android": {
+      "versionCode": 1000000,
+      "minSdkVersion": 24,
+      "targetSdkVersion": 34
+    }
   }
 }

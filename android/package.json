@@ -1,9 +1,13 @@
 {
   "name": "headwater-android",
   "private": true,
+  "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "build": "node ./build.mjs"
+    "build": "node ./build.mjs",
+    "version:sync": "node ./scripts/sync-versions.mjs",
+    "version:code": "node ./scripts/generate-version-code.mjs",
+    "version:test": "node ./scripts/test-versions.mjs"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2.9.4"

@@ -1,0 +1,174 @@
+name: Android Release
+
+on:
+  push:
+    tags:
+      - "android-v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag to build (e.g. android-v0.2.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    name: Build Android APK/AAB
+    runs-on: [self-hosted, linux, x64]
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node.js environment
+        uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+          cache: "pnpm"
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@nightly
+        with:
+          targets: aarch64-linux-android, armv7-linux-androideabi, x86_64-linux-android
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./android/src-tauri -> target"
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libwebkit2gtk-4.1-dev \
+            libappindicator3-dev \
+            librsvg2-dev \
+            patchelf \
+            libssl-dev \
+            pkg-config \
+            openjdk-17-jdk-headless \
+            unzip
+
+      - name: Install root dependencies
+        run: pnpm install
+        working-directory: .
+
+      - name: Install android frontend dependencies
+        run: pnpm install
+        working-directory: android/main
+
+      - name: Decode keystore
+        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+        run: |
+          mkdir -p android/src-tauri/gen/android/keystores
+          echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > android/src-tauri/gen/android/keystores/release.keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+
+      - name: Build frontend
+        run: pnpm run build
+        working-directory: android/main
+
+      - name: Build Android (debug APK for develop)
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        run: |
+          cd android/src-tauri
+          cargo tauri android build --debug --apk
+        env:
+          ANDROID_HOME: ${{ env.ANDROID_SDK_ROOT }}
+          NDK_HOME: ${{ env.ANDROID_NDK_ROOT }}
+
+      - name: Build Android (release AAB + APK)
+        if: ${{ startsWith(github.ref, 'refs/tags/') }}
+        run: |
+          cd android/src-tauri
+          cargo tauri android build --release --aab --apk --split-per-abi
+        env:
+          ANDROID_HOME: ${{ env.ANDROID_SDK_ROOT }}
+          NDK_HOME: ${{ env.ANDROID_NDK_ROOT }}
+          KEYSTORE_PATH: ${{ github.workspace }}/android/src-tauri/gen/android/keystores/release.keystore
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+
+      - name: Upload debug APK
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: headwater-android-debug
+          path: |
+            android/src-tauri/gen/android/app/build/outputs/apk/debug/*.apk
+            android/src-tauri/gen/android/app/build/outputs/apk/*/debug/*.apk
+          if-no-files-found: warn
+
+      - name: Upload release artifacts
+        if: ${{ startsWith(github.ref, 'refs/tags/') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: headwater-android-release
+          path: |
+            android/src-tauri/gen/android/app/build/outputs/apk/release/*.apk
+            android/src-tauri/gen/android/app/build/outputs/apk/*/release/*.apk
+            android/src-tauri/gen/android/app/build/outputs/bundle/release/*.aab
+          if-no-files-found: warn
+
+      - name: Create GitHub Release
+        if: ${{ startsWith(github.ref, 'refs/tags/') }}
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            android/src-tauri/gen/android/app/build/outputs/apk/release/*.apk
+            android/src-tauri/gen/android/app/build/outputs/apk/*/release/*.apk
+            android/src-tauri/gen/android/app/build/outputs/bundle/release/*.aab
+          generate_release_notes: true
+          draft: false
+          prerelease: ${{ contains(github.ref, 'beta') || contains(github.ref, 'alpha') || contains(github.ref, 'rc') }}
+
+  # Verify the release build passes basic checks
+  verify:
+    name: Verify Release
+    needs: build
+    if: ${{ startsWith(github.ref, 'refs/tags/') }}
+    runs-on: [self-hosted, linux, x64]
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v7
+
+      - name: Download release artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: headwater-android-release
+          path: /tmp/release-artifacts
+
+      - name: Verify APK exists
+        run: |
+          APK_COUNT=$(find /tmp/release-artifacts -name "*.apk" | wc -l)
+          if [ "$APK_COUNT" -eq 0 ]; then
+            echo "No APK files found in release artifacts!"
+            exit 1
+          fi
+          echo "Found $APK_COUNT APK file(s)"
+          find /tmp/release-artifacts -name "*.apk" -exec ls -la {} \;
+
+      - name: Verify AAB exists
+        run: |
+          AAB_COUNT=$(find /tmp/release-artifacts -name "*.aab" | wc -l)
+          if [ "$AAB_COUNT" -eq 0 ]; then
+            echo "Warning: No AAB file found (Play Store requires AAB)"
+          else
+            echo "Found $AAB_COUNT AAB file(s)"
+            find /tmp/release-artifacts -name "*.aab" -exec ls -la {} \;
+          fi
