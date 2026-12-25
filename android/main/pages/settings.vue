@@ -66,6 +66,50 @@
         </div>
       </section>
 
+      <section v-if="compatInfo">
+        <h2
+          class="text-sm font-semibold text-zinc-400 uppercase tracking-wider mb-3"
+        >
+          Display & Compatibility
+        </h2>
+        <div class="bg-zinc-900 rounded-lg p-4 space-y-2 text-sm">
+          <div class="flex justify-between">
+            <span class="text-zinc-400">Screen Class</span>
+            <span>{{ formatScreenClass(compatInfo.screenSizeClass) }}</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-zinc-400">Smallest Width</span>
+            <span>{{ compatInfo.smallestWidthDp }} dp</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-zinc-400">Resolution</span>
+            <span
+              >{{ compatInfo.screenWidthPx }} ×
+              {{ compatInfo.screenHeightPx }}</span
+            >
+          </div>
+          <div class="flex justify-between">
+            <span class="text-zinc-400">Density</span>
+            <span
+              >{{ compatInfo.densityDpi }} dpi ({{
+                compatInfo.densityClass
+              }})</span
+            >
+          </div>
+          <div class="flex justify-between">
+            <span class="text-zinc-400">Device Type</span>
+            <span>{{ formatDeviceType(compatInfo) }}</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-zinc-400">Android Version</span>
+            <span
+              >{{ compatInfo.androidVersion.versionRelease }} (SDK
+              {{ compatInfo.androidVersion.sdkInt }})</span
+            >
+          </div>
+        </div>
+      </section>
+
       <section>
         <h2
           class="text-sm font-semibold text-zinc-400 uppercase tracking-wider mb-3"
@@ -150,6 +194,27 @@ interface DeviceInfo {
   supportedAbis: string[];
 }
 
+interface DeviceCompatibilityInfo {
+  manufacturer: string;
+  model: string;
+  device: string;
+  androidVersion: {
+    sdkInt: number;
+    versionRelease: string;
+    codename: string;
+  };
+  supportedAbis: string[];
+  screenSizeClass: string;
+  smallestWidthDp: number;
+  densityClass: string;
+  densityDpi: number;
+  screenWidthPx: number;
+  screenHeightPx: number;
+  isTablet: boolean;
+  isTv: boolean;
+  isFoldable: boolean;
+}
+
 interface SaveSlot {
   gameId: string;
   packageName: string;
@@ -177,6 +242,7 @@ const saving = ref(false);
 const message = ref("");
 const messageError = ref(false);
 const deviceInfo = ref<DeviceInfo | null>(null);
+const compatInfo = ref<DeviceCompatibilityInfo | null>(null);
 
 const savesTotalSize = ref(0);
 const pendingUploads = ref<SaveSlot[]>([]);
@@ -188,6 +254,9 @@ onMounted(async () => {
   try {
     const invoke = await getInvoke();
     deviceInfo.value = await invoke<DeviceInfo>("get_device_info_command");
+    compatInfo.value = await invoke<DeviceCompatibilityInfo>(
+      "get_device_compatibility_info_command",
+    );
     await refreshSystemInfo(invoke);
   } catch {
     // Tauri not available (browser dev mode)
@@ -242,6 +311,23 @@ async function clearNotifications() {
   } catch {
     // Ignore errors
   }
+}
+
+function formatScreenClass(screenClass: string): string {
+  const names: Record<string, string> = {
+    compact: "Phone",
+    medium: "Large Phone / Small Tablet",
+    expanded: "Tablet",
+    large: "Large Tablet / Foldable",
+  };
+  return names[screenClass] || screenClass;
+}
+
+function formatDeviceType(info: DeviceCompatibilityInfo): string {
+  if (info.isTv) return "TV";
+  if (info.isFoldable) return "Foldable";
+  if (info.isTablet) return "Tablet";
+  return "Phone";
 }
 
 function formatBytes(bytes: number): string {
