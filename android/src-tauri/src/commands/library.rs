@@ -1,6 +1,7 @@
 use tauri::State;
 
 use crate::android::intent_launcher::{LaunchConfig, LaunchResult, launch_app};
+use crate::app_category::{AppCategory, AppMetadata, ContentType, PermissionGroups};
 use crate::game_library::{GameLibrary, LibraryEntry};
 use crate::playtime_tracker::{PlaytimeSession, PlaytimeSummary, PlaytimeTracker};
 
@@ -209,6 +210,80 @@ pub fn library_check_update(
         .get(&package_name)
         .ok_or(format!("Package {package_name} not in library"))?;
     Ok(entry.has_update(available_version_code))
+}
+
+// === App/Category Commands ===
+
+#[tauri::command]
+pub fn library_list_games(library: State<ManagedGameLibrary>) -> Vec<LibraryEntry> {
+    library.0.list_games()
+}
+
+#[tauri::command]
+pub fn library_list_apps(library: State<ManagedGameLibrary>) -> Vec<LibraryEntry> {
+    library.0.list_apps()
+}
+
+#[tauri::command]
+pub fn library_list_by_category(
+    library: State<ManagedGameLibrary>,
+    category: AppCategory,
+) -> Vec<LibraryEntry> {
+    library.0.list_by_category(category)
+}
+
+#[tauri::command]
+pub fn library_set_content_type(
+    library: State<ManagedGameLibrary>,
+    package_name: String,
+    content_type: ContentType,
+) -> Result<(), String> {
+    library.0.set_content_type(&package_name, content_type)
+}
+
+#[tauri::command]
+pub fn library_set_category(
+    library: State<ManagedGameLibrary>,
+    package_name: String,
+    category: AppCategory,
+) -> Result<(), String> {
+    library.0.set_category(&package_name, category)
+}
+
+#[tauri::command]
+pub fn library_set_permissions(
+    library: State<ManagedGameLibrary>,
+    package_name: String,
+    permissions: Vec<String>,
+) -> Result<(), String> {
+    library.0.set_permissions(&package_name, permissions)
+}
+
+#[tauri::command]
+pub fn get_app_categories() -> Vec<AppCategory> {
+    AppCategory::all().to_vec()
+}
+
+#[tauri::command]
+pub fn get_category_display_name(category: AppCategory) -> String {
+    category.display_name().to_string()
+}
+
+#[tauri::command]
+pub fn get_permission_groups(
+    library: State<ManagedGameLibrary>,
+    package_name: String,
+) -> Result<PermissionGroups, String> {
+    let entry = library
+        .0
+        .get(&package_name)
+        .ok_or(format!("Package {package_name} not in library"))?;
+
+    let meta = AppMetadata {
+        android_permissions: entry.android_permissions,
+        ..Default::default()
+    };
+    Ok(meta.grouped_permissions())
 }
 
 #[cfg(test)]

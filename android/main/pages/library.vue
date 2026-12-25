@@ -1,7 +1,7 @@
 <template>
   <div class="p-4 pb-20">
     <div class="flex items-center justify-between mb-4">
-      <h1 class="text-xl font-bold">Library</h1>
+      <h1 class="text-xl font-bold">Games</h1>
       <span v-if="entries.length > 0" class="text-sm text-zinc-500">
         {{ entries.length }} installed
       </span>
@@ -157,7 +157,7 @@ function isPlaying(packageName: string): boolean {
 async function refresh() {
   try {
     const invoke = await getInvoke();
-    entries.value = await invoke<LibraryEntry[]>("library_list_entries");
+    entries.value = await invoke<LibraryEntry[]>("library_list_games");
 
     // Check active sessions
     const active = await invoke<{ packageName: string }[]>(
