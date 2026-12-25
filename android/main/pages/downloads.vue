@@ -126,6 +126,65 @@
         </div>
       </div>
     </div>
+
+    <!-- Ready to Install (Downloaded APKs) -->
+    <div v-if="downloadedApks.length > 0" class="mt-6">
+      <div class="flex items-center justify-between mb-3">
+        <h2
+          class="text-sm font-semibold text-zinc-400 uppercase tracking-wider"
+        >
+          Ready to Install
+        </h2>
+        <span class="text-xs text-zinc-500">
+          {{ formatBytes(downloadedApksTotalSize) }}
+        </span>
+      </div>
+      <div class="space-y-3">
+        <div
+          v-for="apk in downloadedApks"
+          :key="apk.id"
+          class="bg-zinc-900 rounded-lg p-4"
+        >
+          <div class="flex items-center gap-4">
+            <div
+              class="w-12 h-12 bg-zinc-800 rounded-lg flex items-center justify-center flex-shrink-0"
+            >
+              <ArrowDownTrayIcon class="h-6 w-6 text-green-500" />
+            </div>
+            <div class="flex-1 min-w-0">
+              <h3 class="font-medium truncate">{{ apk.name }}</h3>
+              <p class="text-xs text-zinc-500 mt-0.5">
+                v{{ apk.versionName }} · {{ formatBytes(apk.sizeBytes) }}
+                <span v-if="apk.fileType !== 'apk'" class="text-blue-400">
+                  · {{ apk.fileType.toUpperCase() }}
+                </span>
+              </p>
+            </div>
+            <div class="flex gap-2 flex-shrink-0">
+              <button
+                @click="installApk(apk)"
+                :disabled="installing === apk.id"
+                class="py-2 px-4 bg-green-600 hover:bg-green-500 disabled:opacity-50 rounded-lg text-sm font-medium transition-colors"
+              >
+                {{ installing === apk.id ? "..." : "Install" }}
+              </button>
+              <button
+                @click="removeApk(apk.id)"
+                class="py-2 px-3 bg-zinc-800 hover:bg-red-900/50 text-red-400 rounded-lg text-sm transition-colors"
+              >
+                ×
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <button
+        @click="clearDownloadedApks"
+        class="mt-3 w-full py-2 text-xs text-zinc-500 hover:text-red-400 transition-colors"
+      >
+        Clear all downloaded files
+      </button>
+    </div>
   </div>
 </template>
 
@@ -165,8 +224,28 @@ interface DownloadSummary {
   downloadedBytes: number;
 }
 
+interface DownloadedApk {
+  id: string;
+  gameId: string;
+  packageName: string;
+  name: string;
+  versionCode: number;
+  versionName: string;
+  filePath: string;
+  sizeBytes: number;
+  downloadedAt: number;
+  fileType: string;
+  checksum: string | null;
+}
+
 const downloads = ref<DownloadTask[]>([]);
 const summary = ref<DownloadSummary | null>(null);
+const downloadedApks = ref<DownloadedApk[]>([]);
+const installing = ref<string | null>(null);
+
+const downloadedApksTotalSize = computed(() =>
+  downloadedApks.value.reduce((sum, apk) => sum + apk.sizeBytes, 0),
+);
 
 const hasFinished = computed(() =>
   downloads.value.some((t) =>
@@ -182,9 +261,10 @@ const overallProgress = computed(() => {
 async function refresh() {
   try {
     const invoke = await getInvoke();
-    const [tasks, sum] = await Promise.all([
+    const [tasks, sum, apks] = await Promise.all([
       invoke<DownloadTask[]>("list_downloads"),
       invoke<DownloadSummary>("get_download_summary"),
+      invoke<DownloadedApk[]>("downloaded_apks_list").catch(() => []),
     ]);
 
     // Fetch progress percent for each task
@@ -197,11 +277,51 @@ async function refresh() {
       })),
     );
     summary.value = sum;
+    downloadedApks.value = apks;
   } catch {
     // Tauri not available (dev mode in browser)
     downloads.value = [];
     summary.value = null;
+    downloadedApks.value = [];
   }
+}
+
+async function installApk(apk: DownloadedApk) {
+  installing.value = apk.id;
+  try {
+    const invoke = await getInvoke();
+    await invoke("install_apk_command", {
+      apkPath: apk.filePath,
+      packageName: apk.packageName,
+    });
+    // Remove from downloaded list after successful install
+    await invoke("downloaded_apks_remove", { id: apk.id }).catch(() => {});
+  } catch {
+    // Ignore errors in dev mode
+  } finally {
+    installing.value = null;
+    await refresh();
+  }
+}
+
+async function removeApk(id: string) {
+  try {
+    const invoke = await getInvoke();
+    await invoke("downloaded_apks_remove", { id });
+  } catch {
+    // Ignore errors
+  }
+  await refresh();
+}
+
+async function clearDownloadedApks() {
+  try {
+    const invoke = await getInvoke();
+    await invoke("downloaded_apks_clear_all");
+  } catch {
+    // Ignore errors
+  }
+  await refresh();
 }
 
 async function pauseDownload(id: string) {
