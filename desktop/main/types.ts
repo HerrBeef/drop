@@ -50,6 +50,29 @@ export type Collection = {
   entries: Array<{ gameId: string; game: Game }>;
 };
 
+export type PostInstallScript = {
+  scriptId: string;
+  command: string;
+  platform: string;
+  hostPlatform: string;
+  installMode: "Native" | "ProtonPrefix";
+  position: number;
+  required: boolean;
+};
+
+export type PendingPostInstallScript = PostInstallScript & {
+  fingerprint: string;
+  lastError: string | null;
+};
+
+export type PostInstallRunReport = {
+  results: Array<{
+    scriptId: string;
+    success: boolean;
+    error: string | null;
+  }>;
+};
+
 export type GameVersion = {
   userConfiguration: {
     launchTemplate: string;
@@ -60,6 +83,7 @@ export type GameVersion = {
   };
   setups: Array<{ platform: string }>;
   launches: Array<{ platform: string }>;
+  postInstallScripts: Array<PostInstallScript>;
 };
 
 export enum AppStatus {
@@ -119,10 +143,12 @@ export type DownloadableMetadata = {
 };
 
 export type RedistributableBehavior = "auto" | "ask" | "never";
+export type PostInstallBehavior = "auto" | "ask" | "never";
 
 export type Settings = {
   autostart: boolean;
   maxDownloadThreads: number;
   forceOffline: boolean;
   redistributableBehavior: RedistributableBehavior;
+  postInstallBehavior: PostInstallBehavior;
 };

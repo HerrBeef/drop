@@ -1,5 +1,5 @@
 use database::{GameRedistributableState, RedistributableStatus, borrow_db_mut_checked};
-use games::redistributables::RedistributableManager;
+use games::{post_install::PostInstallManager, redistributables::RedistributableManager};
 use log::{error, info};
 use tauri::AppHandle;
 
@@ -22,17 +22,19 @@ pub async fn install_game_redistributable(
     );
 
     // Get the game version to find redistributable info
-    let (install_dir, target_platform, redistributables) = {
+    let (meta, version, install_dir) = {
         let db = database::borrow_db_checked();
         let meta = db
             .applications
             .installed_game_version
             .get(&game_id)
+            .cloned()
             .ok_or("Game not installed")?;
         let version = db
             .applications
             .game_versions
             .get(&meta.version)
+            .cloned()
             .ok_or("Game version not found")?;
         let install_dir = match db.applications.game_statuses.get(&game_id) {
             Some(database::GameDownloadStatus::Installed { install_dir, .. }) => {
@@ -40,22 +42,31 @@ pub async fn install_game_redistributable(
             }
             _ => return Err("Game not in installed state".to_string()),
         };
-        (
-            install_dir,
-            meta.target_platform,
-            version.redistributables.clone(),
-        )
+        (meta, version, install_dir)
     };
 
-    let manager = RedistributableManager::new(app_handle);
+    let manager = RedistributableManager::new(app_handle.clone());
     let install_path = std::path::Path::new(&install_dir);
 
     let result = manager
-        .process_for_game(&game_id, install_path, target_platform, &redistributables)
+        .process_for_game(
+            &game_id,
+            install_path,
+            meta.target_platform,
+            &version.redistributables,
+        )
         .await;
 
     match result {
-        Ok(_) => Ok(()),
+        Ok(redistributables_satisfied) => {
+            if redistributables_satisfied {
+                PostInstallManager::new(app_handle.clone())
+                    .process_for_game(&meta, install_path, &version)
+                    .await;
+            }
+            PostInstallManager::refresh_game_status(&game_id, &app_handle)
+                .map_err(|error| error.to_string())
+        }
         Err(e) => {
             error!("failed to install redistributable: {}", e);
             Err(e.to_string())

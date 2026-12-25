@@ -58,6 +58,7 @@ mod collections;
 mod download_manager;
 mod downloads;
 mod games;
+mod post_install;
 mod process;
 mod redistributables;
 mod remote;
@@ -69,6 +70,7 @@ use client::*;
 use download_manager::*;
 use downloads::*;
 use games::*;
+use post_install::*;
 use process::*;
 use redistributables::*;
 use remote::*;
@@ -272,6 +274,8 @@ pub fn run() {
             fetch_game_redistributables,
             install_game_redistributable,
             skip_game_redistributable,
+            fetch_pending_post_install_scripts,
+            run_post_install_scripts,
             // Downloads
             download_game,
             resume_download,

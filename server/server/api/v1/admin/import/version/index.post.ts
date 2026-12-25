@@ -1,5 +1,5 @@
 import { type } from "arktype";
-import { Platform } from "~/prisma/client/enums";
+import { Platform, PostInstallMode } from "~/prisma/client/enums";
 import { readDropValidatedBody, throwingArktype } from "~/server/arktype";
 import aclManager from "~/server/internal/acls";
 import libraryManager from "~/server/internal/library";
@@ -29,6 +29,16 @@ export const ImportVersion = type({
     launch: "string",
   }).array(),
 
+  postInstallScripts: type({
+    command: "string > 0",
+    platform: type.valueOf(Platform),
+    hostPlatform: type.valueOf(Platform),
+    installMode: type.valueOf(PostInstallMode),
+    required: "boolean",
+  })
+    .array()
+    .default(() => []),
+
   onlySetup: "boolean = false",
   delta: "boolean = false",
 
@@ -42,6 +52,29 @@ export default defineEventHandler(async (h3) => {
   if (!allowed) throw createError({ statusCode: 403 });
 
   const body = await readDropValidatedBody(h3, ImportVersion);
+
+  for (const script of body.postInstallScripts) {
+    if (
+      script.installMode === PostInstallMode.Native &&
+      script.platform !== script.hostPlatform
+    ) {
+      throw createError({
+        statusCode: 400,
+        statusMessage: "Native post-install scripts require matching platforms",
+      });
+    }
+    if (
+      script.installMode === PostInstallMode.ProtonPrefix &&
+      (script.platform !== Platform.Windows ||
+        script.hostPlatform !== Platform.Linux)
+    ) {
+      throw createError({
+        statusCode: 400,
+        statusMessage:
+          "ProtonPrefix post-install scripts require a Windows target on Linux",
+      });
+    }
+  }
 
   const taskId = await libraryManager.importVersion(
     body.id,

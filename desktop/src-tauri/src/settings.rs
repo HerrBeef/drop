@@ -109,7 +109,7 @@ pub fn fetch_system_data() -> Result<SystemData, String> {
 
 #[cfg(test)]
 mod tests {
-    use database::{RedistributableBehavior, Settings};
+    use database::{PostInstallBehavior, RedistributableBehavior, Settings};
     use serde_json::json;
 
     #[test]
@@ -125,6 +125,22 @@ mod tests {
             value["redistributableBehavior"] = json!(serialized);
             let settings: Settings = serde_json::from_value(value.clone()).unwrap();
             assert_eq!(settings.redistributable_behavior, expected);
+        }
+    }
+
+    #[test]
+    fn post_install_behavior_matches_frontend_contract() {
+        let mut value = serde_json::to_value(Settings::default()).unwrap();
+        assert_eq!(value["postInstallBehavior"], json!("ask"));
+
+        for (serialized, expected) in [
+            ("auto", PostInstallBehavior::Auto),
+            ("ask", PostInstallBehavior::Ask),
+            ("never", PostInstallBehavior::Never),
+        ] {
+            value["postInstallBehavior"] = json!(serialized);
+            let settings: Settings = serde_json::from_value(value.clone()).unwrap();
+            assert_eq!(settings.post_install_behavior, expected);
         }
     }
 }

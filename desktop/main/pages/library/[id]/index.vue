@@ -25,7 +25,13 @@
         <p v-if="game.playtime[0]" class="mt-2 text-sm text-zinc-300">
           Playtime: {{ formatPlaytime(game.playtime[0].seconds) }}
         </p>
-        <div class="relative" v-if="status.type === 'Installed' && status.install_type.type != InstalledType.PartiallyInstalled">
+        <div
+          class="relative"
+          v-if="
+            status.type === 'Installed' &&
+            status.install_type.type != InstalledType.PartiallyInstalled
+          "
+        >
           <div
             v-if="!version?.userConfiguration?.enableUpdates"
             class="absolute mt-1 inline-flex items-center gap-x-1 text-xs text-zinc-400"
@@ -211,8 +217,8 @@
           <div class="mt-2">
             <p class="text-sm text-zinc-400">
               Headwater will add {{ game.mName }} to the queue to be downloaded.
-              While downloading, Headwater may use up a large amount of resources,
-              particularly network bandwidth and CPU utilisation.
+              While downloading, Headwater may use up a large amount of
+              resources, particularly network bandwidth and CPU utilisation.
             </p>
           </div>
         </div>
@@ -641,6 +647,21 @@
     </div>
   </Transition>
 
+  <ModalTemplate v-model="postInstallModalOpen" size-class="max-w-3xl">
+    <template #default>
+      <GameOptionsPostInstall :game-id="game.id" />
+    </template>
+    <template #buttons>
+      <button
+        type="button"
+        class="mt-3 inline-flex w-full justify-center rounded-md bg-zinc-800 px-3 py-2 text-sm font-semibold text-zinc-100 shadow-sm ring-1 ring-inset ring-zinc-700 hover:bg-zinc-900 sm:mt-0 sm:w-auto"
+        @click="postInstallModalOpen = false"
+      >
+        Close
+      </button>
+    </template>
+  </ModalTemplate>
+
   <DependencyRequiredModal
     v-if="dependencyRequiredModal"
     v-model="dependencyRequiredModal"
@@ -679,7 +700,7 @@ import {
 import { invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
 import { micromark } from "micromark";
-import { InstalledType } from "~/types";
+import { InstalledType, type PendingPostInstallScript } from "~/types";
 
 const route = useRoute();
 const router = useRouter();
@@ -707,6 +728,7 @@ const installDirs = ref<undefined | Array<string>>();
 const currentImageIndex = ref(0);
 
 const configureModalOpen = ref(false);
+const postInstallModalOpen = ref(false);
 
 async function installFlow() {
   installFlowOpen.value = true;
@@ -796,6 +818,27 @@ async function launch() {
     status.value.type == "Installed" &&
     status.value.install_type.type == InstalledType.SetupRequired
   ) {
+    try {
+      const pending = await invoke<PendingPostInstallScript[]>(
+        "fetch_pending_post_install_scripts",
+        { gameId: game.id },
+      );
+      if (pending.length > 0) {
+        postInstallModalOpen.value = true;
+        return;
+      }
+    } catch (error) {
+      createModal(
+        ModalType.Notification,
+        {
+          title: `Couldn't load post-install scripts for "${game.mName}"`,
+          description: String(error),
+          buttonText: "Close",
+        },
+        (e, c) => c(),
+      );
+      return;
+    }
     await launchIndex(0);
     return;
   }

@@ -2,8 +2,8 @@ use std::path::{Path, PathBuf};
 
 use database::platform::Platform;
 use database::{
-    GameRedistributableState, RedistributableBehavior, RedistributableInfo, RedistributableStatus,
-    borrow_db_checked, borrow_db_mut_checked,
+    Database, GameRedistributableState, RedistributableBehavior, RedistributableInfo,
+    RedistributableStatus, borrow_db_checked, borrow_db_mut_checked,
 };
 use log::{debug, error, info, warn};
 use remote::auth::generate_authorization_header;
@@ -424,8 +424,28 @@ impl RedistributableManager {
         redistributables: &[RedistributableInfo],
         target_platform: Platform,
     ) -> bool {
+        let database = borrow_db_checked();
+        Self::all_required_installed_with_database(
+            &database,
+            game_id,
+            redistributables,
+            target_platform,
+        )
+    }
+
+    pub fn all_required_installed_with_database(
+        database: &Database,
+        game_id: &str,
+        redistributables: &[RedistributableInfo],
+        target_platform: Platform,
+    ) -> bool {
         let resolved = resolve_for_platform(redistributables, target_platform, Platform::HOST);
-        let states = Self::get_game_status(game_id);
+        let states = database
+            .applications
+            .redistributables
+            .get(game_id)
+            .cloned()
+            .unwrap_or_default();
 
         for redist in &resolved {
             if !redist.info.required {
@@ -436,7 +456,6 @@ impl RedistributableManager {
                 .find(|s| s.redistributable_id == redist.info.id);
             match state {
                 Some(s) if s.status == RedistributableStatus::Installed => continue,
-                Some(s) if s.status == RedistributableStatus::Skipped => continue,
                 _ => return false,
             }
         }

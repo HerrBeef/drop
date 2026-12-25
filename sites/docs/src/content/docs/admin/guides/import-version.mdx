@@ -31,6 +31,22 @@ Once you've got a library set up, and have imported a game, you can import a ver
    Both setup and launch command configurations may provide suggestions based on file extension. To view these suggestions, start typing or click the chevron in the text field.
    :::
 
+   ### Post-install scripts
+
+   Post-install scripts are ordered commands that run after the game files and required redistributables are installed. Unlike legacy setup commands, they have independent target and host platforms and can run natively or inside a Proton prefix. Native scripts require matching target and host platforms. ProtonPrefix scripts require a Windows target on Linux.
+
+   Clients ask for approval by default and show the exact command and its fingerprint before running it. The **Install Automation** settings also provide **Auto** and **Never** modes. Required scripts keep the game in the Setup Required state until they complete successfully; optional scripts do not block installation. New and changed scripts have new fingerprints and are treated as new for consent and completion tracking. Uninstalling a game clears its script completion state.
+
+   Scripts run with the current user's permissions, never automatically with root. Native scripts remain inside the Flatpak sandbox when using the Flatpak client. The working directory is the game installation directory, and the following environment variables are available:
+   - `HEADWATER_GAME_ID`
+   - `HEADWATER_VERSION_ID`
+   - `HEADWATER_INSTALL_DIR`
+   - `HEADWATER_TARGET_PLATFORM`
+   - `HEADWATER_HOST_PLATFORM`
+   - `HEADWATER_SCRIPT_ID`
+
+   Standard output, standard error, and exit status are written to the game's log directory. Review scripts carefully before importing them or enabling automatic execution.
+
    ### Setup mode
 
    Setup mode removes the requirement of at least one launch command. Useful for installer-only versions. Clients will never show a launch button, only a setup button.
@@ -40,7 +56,7 @@ Once you've got a library set up, and have imported a game, you can import a ver
    Launch executables can be launched by the user. If multiple launch commands are configured, they will all be shown to the user on launch to pick from.
 
    :::note
-   For a version to show up on a platform, **at least one launch command of that platform needs to be configured**, unless the version is in setup-only mode.
+   For a version to show up on a platform, **at least one launch command, setup command, or post-install script for that platform needs to be configured**.
    :::
 
    ### Update mode

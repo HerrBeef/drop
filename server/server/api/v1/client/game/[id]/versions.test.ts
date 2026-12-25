@@ -80,6 +80,7 @@ describe("GET /api/v1/client/game/[id]/versions", () => {
         gameId: "g1",
         launches: [{ platform: "Windows", emulator: null }],
         setups: [],
+        postInstallScripts: [],
       },
     ]);
 
@@ -131,6 +132,7 @@ describe("GET /api/v1/client/game/[id]/versions", () => {
           },
         ],
         setups: [],
+        postInstallScripts: [],
       },
     ]);
     mocks.getVersionSize.mockResolvedValue({ total: 512 });
@@ -162,6 +164,7 @@ describe("GET /api/v1/client/game/[id]/versions", () => {
         gameId: "g1",
         launches: [{ platform: "Windows", emulator: null }],
         setups: [],
+        postInstallScripts: [],
       },
     ]);
     mocks.gameRedistributableFindMany.mockResolvedValue([
@@ -242,6 +245,27 @@ describe("GET /api/v1/client/game/[id]/versions", () => {
     expect(result[0].requiredRedistributables[0].platforms).toHaveLength(2);
   });
 
+  it("includes platforms that only have post-install scripts", async () => {
+    mocks.gameVersionFindMany.mockResolvedValue([
+      {
+        versionId: "v1",
+        displayName: null,
+        versionPath: null,
+        gameId: "g1",
+        launches: [],
+        setups: [],
+        postInstallScripts: [{ platform: "Linux" }],
+      },
+    ]);
+
+    const result = await handler(
+      makeClientEvent({ params: { id: "g1" }, path: "/versions" }),
+    );
+
+    expect(result).toHaveLength(1);
+    expect(result[0].platform).toBe("Linux");
+  });
+
   it("returns an empty array when the game has no versions", async () => {
     mocks.gameVersionFindMany.mockResolvedValue([]);
     const result = await handler(
@@ -259,6 +283,7 @@ describe("GET /api/v1/client/game/[id]/versions", () => {
         gameId: "g1",
         launches: [{ platform: "Linux", emulator: null }],
         setups: [],
+        postInstallScripts: [],
       },
     ]);
     mocks.gameRedistributableFindMany.mockResolvedValue([

@@ -19,7 +19,8 @@ use dynfmt::Format;
 use dynfmt::SimpleCurlyFormat;
 use games::{
     library::{push_game_update, report_playtime},
-    redistributables::native::apply_native_launch_environment,
+    post_install::PostInstallManager,
+    redistributables::{RedistributableManager, native::apply_native_launch_environment},
     state::GameStatusManager,
 };
 use log::{debug, info, warn};
@@ -177,12 +178,42 @@ impl ProcessManager<'_> {
             .unwrap_or_else(|| panic!("Could not get installed version of {}", &game_id));
         db_handle.applications.transient_statuses.remove(&meta);
 
+        let setup_required = matches!(
+            db_handle.applications.game_statuses.get(&game_id),
+            Some(GameDownloadStatus::Installed {
+                install_type: InstalledGameType::SetupRequired,
+                ..
+            })
+        );
+        let requirements_satisfied = !setup_required
+            || db_handle
+                .applications
+                .game_versions
+                .get(&meta.version)
+                .is_some_and(|version| {
+                    PostInstallManager::required_satisfied_with_database(
+                        &db_handle,
+                        &game_id,
+                        version,
+                        meta.target_platform,
+                    ) && RedistributableManager::all_required_installed_with_database(
+                        &db_handle,
+                        &game_id,
+                        &version.redistributables,
+                        meta.target_platform,
+                    )
+                });
+
         let current_state = db_handle.applications.game_statuses.get_mut(&game_id);
         if let Some(GameDownloadStatus::Installed { install_type, .. }) = current_state
             && let Ok(exit_code) = result
             && exit_code.success()
         {
-            *install_type = InstalledGameType::Installed;
+            *install_type = if requirements_satisfied {
+                InstalledGameType::Installed
+            } else {
+                InstalledGameType::SetupRequired
+            };
         }
 
         let elapsed = process.start.elapsed().unwrap_or(Duration::ZERO);

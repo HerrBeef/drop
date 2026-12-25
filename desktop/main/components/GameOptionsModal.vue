@@ -53,6 +53,7 @@
     </template>
     <template #buttons>
       <LoadingButton
+        v-if="currentTabName !== 'Post Install'"
         @click="() => save()"
         :loading="saveLoading"
         type="submit"
@@ -75,12 +76,14 @@
 <script setup lang="ts">
 import type { Component } from "vue";
 import {
+  CommandLineIcon,
   RocketLaunchIcon,
   ServerIcon,
   TrashIcon,
   XCircleIcon,
 } from "@heroicons/vue/20/solid";
 import Launch from "./GameOptions/Launch.vue";
+import PostInstall from "./GameOptions/PostInstall.vue";
 import Updates from "./GameOptions/Updates.vue";
 import { invoke } from "@tauri-apps/api/core";
 import { ArrowPathIcon } from "@heroicons/vue/24/solid";
@@ -92,7 +95,9 @@ const open = defineModel<boolean>();
 const props = defineProps<{ gameId: string }>();
 const game = await useGame(props.gameId);
 
-const configuration: Ref<GameVersion["userConfiguration"]> = ref(game.version.value!.userConfiguration);
+const configuration: Ref<GameVersion["userConfiguration"]> = ref(
+  game.version.value!.userConfiguration,
+);
 
 const hasWindows = !!(
   game.version.value!.setups.find((v) => v.platform === "Windows") ??
@@ -103,7 +108,9 @@ const protonEnabled = !!(
   appState.value!.umuState !== "NotNeeded" && hasWindows
 );
 
-const tabs: Array<{ name: string; icon: Component; page: Component }> = [
+const tabs = computed<
+  Array<{ name: string; icon: Component; page: Component }>
+>(() => [
   {
     name: "Launch",
     icon: RocketLaunchIcon,
@@ -114,13 +121,23 @@ const tabs: Array<{ name: string; icon: Component; page: Component }> = [
     icon: ArrowPathIcon,
     page: Updates,
   },
+  ...(game.version.value?.postInstallScripts?.length
+    ? [
+        {
+          name: "Post Install",
+          icon: CommandLineIcon,
+          page: PostInstall,
+        },
+      ]
+    : []),
   {
     name: "Storage",
     icon: ServerIcon,
     page: h("div"),
   },
-];
+]);
 const currentTabIndex = ref(0);
+const currentTabName = computed(() => tabs.value[currentTabIndex.value]?.name);
 
 const saveLoading = ref(false);
 const saveError = ref<undefined | string>();
