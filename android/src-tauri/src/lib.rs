@@ -8,6 +8,7 @@ mod android;
 mod app_category;
 mod cloud_save_manager;
 mod commands;
+mod device_compat;
 mod download_manager;
 mod game_library;
 mod lifecycle_handler;
@@ -164,6 +165,8 @@ pub fn run() {
             commands::updates::updates_remove_task,
             commands::updates::updates_clear_available,
             commands::updates::updates_clear_all,
+            commands::compat::get_device_compatibility_info_command,
+            commands::compat::check_device_compatibility,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Headwater Android");

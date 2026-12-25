@@ -1,3 +1,4 @@
+pub mod compat;
 pub mod device;
 pub mod downloads;
 pub mod library;
