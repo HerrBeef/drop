@@ -14,6 +14,7 @@ mod lifecycle_handler;
 mod notification_manager;
 mod playtime_tracker;
 mod settings;
+mod update_manager;
 
 use cloud_save_manager::CloudSaveManager;
 use download_manager::DownloadManager;
@@ -22,6 +23,7 @@ use lifecycle_handler::LifecycleHandler;
 use notification_manager::NotificationManager;
 use playtime_tracker::PlaytimeTracker;
 use settings::{ManagedSettings, SettingsStore};
+use update_manager::UpdateManager;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -54,6 +56,7 @@ pub fn run() {
             app.manage(commands::system::ManagedNotificationManager(
                 NotificationManager::new(),
             ));
+            app.manage(commands::updates::ManagedUpdateManager(UpdateManager::new()));
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -144,6 +147,23 @@ pub fn run() {
             commands::system::notifications_clear_all,
             commands::system::notifications_notify_download_completed,
             commands::system::notifications_notify_update_available,
+            commands::updates::updates_record_check,
+            commands::updates::updates_list_available,
+            commands::updates::updates_available_count,
+            commands::updates::updates_has_update,
+            commands::updates::updates_get_available,
+            commands::updates::updates_total_download_size,
+            commands::updates::updates_last_check_at,
+            commands::updates::updates_create_task,
+            commands::updates::updates_create_all_tasks,
+            commands::updates::updates_list_tasks,
+            commands::updates::updates_get_task,
+            commands::updates::updates_set_task_status,
+            commands::updates::updates_set_task_progress,
+            commands::updates::updates_set_task_failed,
+            commands::updates::updates_remove_task,
+            commands::updates::updates_clear_available,
+            commands::updates::updates_clear_all,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Headwater Android");
