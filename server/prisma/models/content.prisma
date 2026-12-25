@@ -11,12 +11,15 @@ enum MetadataSource {
   ItchIo
   MobyGames
   ScreenScraper
+  FDroid
+  GooglePlay
 }
 
 enum GameType {
   Game
   Emulator
   Dependency
+  Application
 }
 
 model Game {
@@ -169,6 +172,10 @@ model GameVersion {
   versionIndex Int
   delta        Boolean @default(false)
 
+  // Android-specific fields
+  versionCode Int? // Android versionCode (monotonic integer for update comparison)
+  androidAbis String[] @default([]) // Supported ABIs: arm64-v8a, armeabi-v7a, x86_64
+
   requiredContent  GameVersion[] @relation(name: "requiredContent")
   requiringContent GameVersion[] @relation(name: "requiredContent")
 
@@ -235,6 +242,12 @@ model LaunchConfiguration {
 
   umuIdOverride    String?
   umuStoreOverride String?
+
+  // Android-specific fields (only used when platform = Android)
+  androidPackageName  String? // e.g. "com.example.game"
+  androidActivityName String? // e.g. ".MainActivity"
+  androidIntentUri    String? // Full intent URI for complex launches
+  androidMinSdk       Int?    // Minimum SDK version required
 
   versionId   String
   gameVersion GameVersion @relation(fields: [versionId], references: [versionId], onDelete: Cascade, onUpdate: Cascade)
@@ -352,6 +365,9 @@ enum RedistributablePackageFormat {
   Deb      @map("deb")
   Rpm      @map("rpm")
   AppImage @map("appimage")
+  Apk      @map("apk")
+  Xapk     @map("xapk")
+  Aab      @map("aab")
 }
 
 enum RedistributableDetectionType {

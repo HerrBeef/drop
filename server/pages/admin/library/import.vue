@@ -380,6 +380,11 @@ const importModes: {
     description:
       "Dependencies are setup-only files that get installed before the game is launched.",
   },
+  Application: {
+    title: "Application",
+    description:
+      "Applications are general Android apps (tools, launchers, utilities) distributed alongside games.",
+  },
 };
 
 async function updateSelectedGame(value: number) {

@@ -11,6 +11,8 @@ export enum InternalClientCapability {
   UserStatus = "userStatus",
   CloudSaves = "cloudSaves",
   TrackPlaytime = "trackPlaytime",
+  ApkInstall = "apkInstall",
+  IntentLaunch = "intentLaunch",
 }
 
 export const validCapabilities = Object.values(InternalClientCapability);
@@ -19,6 +21,9 @@ export type CapabilityConfiguration = {
   [InternalClientCapability.PeerAPI]: object;
   [InternalClientCapability.UserStatus]: object;
   [InternalClientCapability.CloudSaves]: object;
+  [InternalClientCapability.TrackPlaytime]: object;
+  [InternalClientCapability.ApkInstall]: object;
+  [InternalClientCapability.IntentLaunch]: object;
 };
 
 class CapabilityManager {
@@ -81,6 +86,8 @@ class CapabilityManager {
     [InternalClientCapability.UserStatus]: async () => true, // No requirements for user status
     [InternalClientCapability.CloudSaves]: async () => true, // No requirements for cloud saves
     [InternalClientCapability.TrackPlaytime]: async () => true,
+    [InternalClientCapability.ApkInstall]: async () => true, // No requirements for APK install
+    [InternalClientCapability.IntentLaunch]: async () => true, // No requirements for intent launch
   };
 
   async validateCapabilityConfiguration(
@@ -162,6 +169,48 @@ class CapabilityManager {
           data: {
             capabilities: {
               push: ClientCapabilities.TrackPlaytime,
+            },
+          },
+        });
+      },
+      [InternalClientCapability.ApkInstall]: async function () {
+        const currentClient = await prisma.client.findUnique({
+          where: { id: clientId },
+          select: {
+            capabilities: true,
+          },
+        });
+        if (!currentClient) throw new Error("Invalid client ID");
+        if (currentClient.capabilities.includes(ClientCapabilities.ApkInstall))
+          return;
+
+        await prisma.client.updateMany({
+          where: { id: clientId },
+          data: {
+            capabilities: {
+              push: ClientCapabilities.ApkInstall,
+            },
+          },
+        });
+      },
+      [InternalClientCapability.IntentLaunch]: async function () {
+        const currentClient = await prisma.client.findUnique({
+          where: { id: clientId },
+          select: {
+            capabilities: true,
+          },
+        });
+        if (!currentClient) throw new Error("Invalid client ID");
+        if (
+          currentClient.capabilities.includes(ClientCapabilities.IntentLaunch)
+        )
+          return;
+
+        await prisma.client.updateMany({
+          where: { id: clientId },
+          data: {
+            capabilities: {
+              push: ClientCapabilities.IntentLaunch,
             },
           },
         });
