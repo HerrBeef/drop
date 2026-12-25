@@ -44,8 +44,25 @@ Once you've got a library set up, and have imported a game, you can import a ver
    - `HEADWATER_TARGET_PLATFORM`
    - `HEADWATER_HOST_PLATFORM`
    - `HEADWATER_SCRIPT_ID`
+   - `HEADWATER_OPERATION`
+   - `HEADWATER_COMMAND_ID`
 
    Standard output, standard error, and exit status are written to the game's log directory. Review scripts carefully before importing them or enabling automatic execution.
+
+   ### Optional uninstaller
+
+   An optional publisher uninstaller can run before Headwater deletes the game installation directory. Configure at most one uninstaller per version and target platform. Native uninstallers require matching target and host platforms. ProtonPrefix uninstallers require a Windows target on Linux.
+
+   Clients always ask for approval, regardless of the **Install Automation** setting. The confirmation shows the exact command and fingerprint with three choices: **Run uninstaller and delete Headwater files**, **Delete Headwater files only**, or **Cancel**. Delete-only skips the publisher command and leaves external installations intact.
+
+   An approved uninstaller runs with the current user's permissions from the game installation directory. Headwater deletes its directory and clears the installed-game metadata only after the command succeeds. If the command fails, Headwater preserves its files and metadata and offers retry or delete-only; external changes may already be partially applied. If directory deletion fails, metadata is preserved and the error is reported. An already-missing directory is treated as successfully deleted. Automatic cache-missing cleanup is always deletion-only and never executes publisher uninstallers.
+
+   Uninstallers receive the common game, version, installation directory, target platform, and host platform variables, plus:
+   - `HEADWATER_OPERATION` (set to `uninstall`)
+   - `HEADWATER_COMMAND_ID`
+   - `HEADWATER_UNINSTALL_ID`
+
+   Standard output, standard error, and exit status are written to the game's log directory. Native uninstallers remain inside the Flatpak sandbox and never run automatically with root.
 
    ### Setup mode
 
@@ -56,7 +73,7 @@ Once you've got a library set up, and have imported a game, you can import a ver
    Launch executables can be launched by the user. If multiple launch commands are configured, they will all be shown to the user on launch to pick from.
 
    :::note
-   For a version to show up on a platform, **at least one launch command, setup command, or post-install script for that platform needs to be configured**.
+   For a version to show up on a platform, **at least one launch command, setup command, or post-install script for that platform needs to be configured**. An uninstaller alone does not make a version downloadable.
    :::
 
    ### Update mode
