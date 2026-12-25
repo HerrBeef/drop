@@ -274,6 +274,8 @@
                 ref="descriptionEditor"
                 v-model="game.mDescription"
                 class="grow h-full w-full bg-zinc-950/30 text-zinc-100 border-zinc-900 rounded"
+                @keydown="handleDescriptionKeydown"
+                @paste="handleDescriptionPaste"
               />
             </div>
             <!-- result box -->
@@ -756,6 +758,12 @@
 import type { GameModel } from "~/prisma/client/models";
 import { AgeRatingOrganization } from "~/prisma/client/enums";
 import { getAvailableRatings } from "~/utils/ageRatings";
+import {
+  getMarkdownHotkey,
+  markdownLinkFromPaste,
+  wrapMarkdownSelection,
+  type MarkdownFormat,
+} from "~/utils/markdownEditor";
 import { micromark } from "micromark";
 import {
   CheckIcon,
@@ -1001,6 +1009,77 @@ const descriptionHTML = computed(() =>
   micromark(game.value?.mDescription ?? ""),
 );
 const descriptionEditor = ref<HTMLTextAreaElement | undefined>();
+const descriptionMarkdownShortcuts = {
+  bold: {
+    prefix: "**",
+    suffix: "**",
+    placeholder: t("editor.boldPlaceholder"),
+  },
+  italic: {
+    prefix: "_",
+    suffix: "_",
+    placeholder: t("editor.italicPlaceholder"),
+  },
+  link: {
+    prefix: "[",
+    suffix: "](url)",
+    placeholder: t("editor.linkPlaceholder"),
+  },
+} satisfies Record<
+  MarkdownFormat,
+  { prefix: string; suffix: string; placeholder: string }
+>;
+
+function applyDescriptionMarkdown(format: MarkdownFormat) {
+  const textarea = descriptionEditor.value;
+  if (!textarea || !game.value) return;
+
+  const shortcut = descriptionMarkdownShortcuts[format];
+  const edit = wrapMarkdownSelection(
+    textarea.value,
+    textarea.selectionStart,
+    textarea.selectionEnd,
+    shortcut.prefix,
+    shortcut.suffix,
+    shortcut.placeholder,
+  );
+  game.value.mDescription = edit.text;
+
+  nextTick(() => {
+    textarea.focus();
+    textarea.setSelectionRange(edit.selectionStart, edit.selectionEnd);
+  });
+}
+
+function handleDescriptionKeydown(e: KeyboardEvent) {
+  const format = getMarkdownHotkey(e);
+  if (!format) return;
+
+  e.preventDefault();
+  applyDescriptionMarkdown(format);
+}
+
+function handleDescriptionPaste(e: ClipboardEvent) {
+  const textarea = descriptionEditor.value;
+  const clipboard = e.clipboardData?.getData("text");
+  if (!textarea || !game.value || !clipboard) return;
+
+  const edit = markdownLinkFromPaste(
+    textarea.value,
+    textarea.selectionStart,
+    textarea.selectionEnd,
+    clipboard,
+  );
+  if (!edit) return;
+
+  e.preventDefault();
+  game.value.mDescription = edit.text;
+  nextTick(() => {
+    textarea.focus();
+    textarea.setSelectionRange(edit.selectionStart, edit.selectionEnd);
+  });
+}
+
 // 0 is not loading
 // 1 is waiting for stop
 // 2 is loading
