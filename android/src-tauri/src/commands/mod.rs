@@ -1,3 +1,4 @@
 pub mod device;
 pub mod downloads;
+pub mod library;
 pub mod settings;
