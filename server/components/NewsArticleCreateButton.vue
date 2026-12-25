@@ -83,6 +83,7 @@
                   class="flex-1 rounded-md bg-zinc-900 border-zinc-700 text-zinc-100 shadow-sm focus:border-primary-500 focus:ring-primary-500 font-mono resize-none"
                   required
                   @keydown="handleContentKeydown"
+                  @paste="handleContentPaste"
                 />
               </div>
 
@@ -217,6 +218,11 @@ import {
   XMarkIcon,
 } from "@heroicons/vue/24/solid";
 import { micromark } from "micromark";
+import {
+  getMarkdownHotkey,
+  markdownLinkFromPaste,
+  wrapMarkdownSelection,
+} from "~/utils/markdownEditor";
 
 const news = useNews();
 if (!news.value) {
@@ -296,7 +302,23 @@ const markdownShortcuts = [
   },
 ];
 
+const markdownFormatShortcuts = {
+  bold: markdownShortcuts[0],
+  italic: markdownShortcuts[1],
+  link: markdownShortcuts[2],
+};
+
 function handleContentKeydown(e: KeyboardEvent) {
+  const format = getMarkdownHotkey(e);
+  if (format) {
+    const shortcut = markdownFormatShortcuts[format];
+    if (shortcut) {
+      e.preventDefault();
+      applyMarkdown(shortcut);
+    }
+    return;
+  }
+
   if (e.key === "Enter") {
     e.preventDefault();
 
@@ -357,27 +379,40 @@ function applyMarkdown(shortcut: (typeof markdownShortcuts)[0]) {
   const textarea = contentEditor.value;
   if (!textarea) return;
 
-  const start = textarea.selectionStart;
-  const end = textarea.selectionEnd;
-  const text = textarea.value;
-
-  const selectedText = text.substring(start, end);
-  const replacement = selectedText || shortcut.placeholder;
-
-  const newText =
-    text.substring(0, start) +
-    shortcut.prefix +
-    replacement +
-    shortcut.suffix +
-    text.substring(end);
-
-  newArticle.value.content = newText;
+  const edit = wrapMarkdownSelection(
+    textarea.value,
+    textarea.selectionStart,
+    textarea.selectionEnd,
+    shortcut.prefix,
+    shortcut.suffix,
+    shortcut.placeholder,
+  );
+  newArticle.value.content = edit.text;
 
   nextTick(() => {
     textarea.focus();
-    const newStart = start + shortcut.prefix.length;
-    const newEnd = newStart + replacement.length;
-    textarea.setSelectionRange(newStart, newEnd);
+    textarea.setSelectionRange(edit.selectionStart, edit.selectionEnd);
+  });
+}
+
+function handleContentPaste(e: ClipboardEvent) {
+  const textarea = contentEditor.value;
+  const clipboard = e.clipboardData?.getData("text");
+  if (!textarea || !clipboard) return;
+
+  const edit = markdownLinkFromPaste(
+    textarea.value,
+    textarea.selectionStart,
+    textarea.selectionEnd,
+    clipboard,
+  );
+  if (!edit) return;
+
+  e.preventDefault();
+  newArticle.value.content = edit.text;
+  nextTick(() => {
+    textarea.focus();
+    textarea.setSelectionRange(edit.selectionStart, edit.selectionEnd);
   });
 }
 
