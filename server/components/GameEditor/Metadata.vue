@@ -158,7 +158,7 @@
                 <button
                   type="button"
                   class="relative inline-flex items-center rounded-md bg-blue-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
-                  @click="() => (showAddCarouselModal = true)"
+                  @click="setCarouselModalOpen(true)"
                 >
                   {{ $t("library.admin.game.addImageCarousel") }}
                 </button>
@@ -574,29 +574,32 @@
         </button>
       </template>
     </ModalTemplate>
-    <ModalTemplate v-model="showAddCarouselModal">
+    <ModalTemplate
+      :model-value="showAddCarouselModal"
+      @update:model-value="setCarouselModalOpen"
+    >
       <template #default>
         <div
           class="grid grid-cols-2 grid-flow-dense gap-4 max-h-[70vh] overflow-y-auto p-4"
         >
-          <div
-            v-for="(image, imageIdx) in validAddCarouselImages"
-            :key="imageIdx"
-            class="group relative flex items-center bg-zinc-950/30"
+          <label
+            v-for="image in validAddCarouselImages"
+            :key="image"
+            class="group relative flex cursor-pointer items-center bg-zinc-950/30"
+            :class="{
+              'ring-2 ring-blue-500': selectedCarouselImages.has(image),
+            }"
           >
-            <img :src="useObject(image)" class="w-full h-auto" />
-            <div
-              class="transition-all lg:opacity-0 lg:group-hover:opacity-100 absolute inset-0 flex flex-col items-center justify-center gap-y-2 bg-zinc-950/50"
-            >
-              <button
-                type="button"
-                class="inline-flex items-center gap-x-1.5 rounded-md bg-blue-600 px-1.5 py-0.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-500 transition-all duration-200 hover:scale-105 hover:shadow-lg hover:shadow-blue-500/25 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
-                @click="() => addImageToCarousel(image)"
-              >
-                {{ $t("add") }}
-              </button>
-            </div>
-          </div>
+            <input
+              type="checkbox"
+              class="absolute left-2 top-2 z-10 size-5 rounded border-zinc-600 bg-zinc-950 text-blue-600 focus:ring-blue-600"
+              :checked="selectedCarouselImages.has(image)"
+              :disabled="carouselSaving"
+              :aria-label="image"
+              @change="toggleCarouselImage(image)"
+            />
+            <img :src="useObject(image)" :alt="image" class="w-full h-auto" />
+          </label>
           <div
             v-if="validAddCarouselImages.length == 0"
             class="text-zinc-400 col-span-2"
@@ -607,10 +610,25 @@
       </template>
       <template #buttons>
         <button
+          type="button"
+          class="mt-3 inline-flex w-full justify-center rounded-md bg-blue-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-500 disabled:opacity-50 sm:mt-0 sm:w-auto"
+          :disabled="carouselSaving || selectedCarouselImages.size === 0"
+          @click="addSelectedImagesToCarousel"
+        >
+          {{
+            carouselSaving
+              ? $t("library.admin.game.addingCarousel")
+              : $t("library.admin.game.addSelectedCarousel", {
+                  count: selectedCarouselImages.size,
+                })
+          }}
+        </button>
+        <button
           ref="cancelButtonRef"
           type="button"
-          class="mt-3 inline-flex w-full justify-center rounded-md bg-zinc-900 px-3 py-2 text-sm font-semibold text-zinc-100 shadow-sm ring-1 ring-inset ring-zinc-700 hover:bg-zinc-950 transition-all duration-200 hover:scale-105 hover:shadow-lg active:scale-95 sm:mt-0 sm:w-auto"
-          @click="showAddCarouselModal = false"
+          class="mt-3 inline-flex w-full justify-center rounded-md bg-zinc-900 px-3 py-2 text-sm font-semibold text-zinc-100 shadow-sm ring-1 ring-inset ring-zinc-700 hover:bg-zinc-950 disabled:opacity-50 transition-all duration-200 hover:scale-105 hover:shadow-lg active:scale-95 sm:mt-0 sm:w-auto"
+          :disabled="carouselSaving"
+          @click="setCarouselModalOpen(false)"
         >
           {{ $t("common.close") }}
         </button>
@@ -758,6 +776,7 @@
 import type { GameModel } from "~/prisma/client/models";
 import { AgeRatingOrganization } from "~/prisma/client/enums";
 import { getAvailableRatings } from "~/utils/ageRatings";
+import { mergeCarouselImages, toggleCarouselSelection } from "~/utils/carousel";
 import {
   getMarkdownHotkey,
   markdownLinkFromPaste,
@@ -1133,6 +1152,22 @@ const validAddCarouselImages = computed(() =>
     (e) => !game.value.mImageCarouselObjectIds.includes(e),
   ),
 );
+const selectedCarouselImages = ref<Set<string>>(new Set());
+const carouselSaving = ref(false);
+
+function setCarouselModalOpen(open: boolean | undefined) {
+  if (carouselSaving.value) return;
+  showAddCarouselModal.value = open ?? false;
+  selectedCarouselImages.value = new Set();
+}
+
+function toggleCarouselImage(id: string) {
+  if (carouselSaving.value) return;
+  selectedCarouselImages.value = toggleCarouselSelection(
+    selectedCarouselImages.value,
+    id,
+  );
+}
 
 function insertImageAtCursor(id: string) {
   showAddImageDescriptionModal.value = false;
@@ -1388,9 +1423,32 @@ async function removeGameRedistributable(redistributableId: string) {
   gameRedistributables.value = updated;
 }
 
-function addImageToCarousel(id: string) {
-  game.value.mImageCarouselObjectIds.push(id);
-  updateImageCarousel();
+async function addSelectedImagesToCarousel() {
+  if (
+    !game.value ||
+    carouselSaving.value ||
+    selectedCarouselImages.value.size === 0
+  ) {
+    return;
+  }
+
+  carouselSaving.value = true;
+  const updated = mergeCarouselImages(
+    game.value.mImageCarouselObjectIds,
+    game.value.mImageLibraryObjectIds,
+    selectedCarouselImages.value,
+  );
+
+  try {
+    const saved = await updateImageCarousel(updated);
+    if (!saved) return;
+
+    game.value.mImageCarouselObjectIds = updated;
+    selectedCarouselImages.value = new Set();
+    showAddCarouselModal.value = false;
+  } finally {
+    carouselSaving.value = false;
+  }
 }
 
 function removeImageFromCarousel(id: string) {
@@ -1401,7 +1459,9 @@ function removeImageFromCarousel(id: string) {
   updateImageCarousel();
 }
 
-async function updateImageCarousel() {
+async function updateImageCarousel(
+  images = game.value.mImageCarouselObjectIds,
+) {
   try {
     await $headwaterFetch(`/api/v1/admin/game/:id`, {
       method: "PATCH",
@@ -1409,9 +1469,10 @@ async function updateImageCarousel() {
         id: game.value.id,
       },
       body: {
-        mImageCarouselObjectIds: game.value.mImageCarouselObjectIds,
+        mImageCarouselObjectIds: images,
       } satisfies PatchGameBody,
     });
+    return true;
   } catch (e) {
     createModal(
       ModalType.Notification,
@@ -1424,6 +1485,7 @@ async function updateImageCarousel() {
       },
       (e, c) => c(),
     );
+    return false;
   }
 }
 
