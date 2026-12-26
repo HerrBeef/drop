@@ -82,6 +82,18 @@ jobs:
         run: pnpm run build
         working-directory: android/main
 
+      - name: Initialize Android project
+        run: |
+          cd android/src-tauri
+          cargo tauri android init
+        env:
+          ANDROID_HOME: ${{ env.ANDROID_SDK_ROOT }}
+          NDK_HOME: ${{ env.ANDROID_NDK_ROOT }}
+
+      - name: Inject Android TV manifest entries
+        run: node scripts/inject-tv-manifest.mjs
+        working-directory: android
+
       - name: Build Android (debug APK for develop)
         if: ${{ !startsWith(github.ref, 'refs/tags/') }}
         run: |
