@@ -3,11 +3,13 @@
 
 use log::{LevelFilter, info};
 use tauri::Manager;
+use tauri_plugin_deep_link::DeepLinkExt;
 
 mod android;
 mod app_category;
 mod cloud_save_manager;
 mod commands;
+mod deep_link_manager;
 mod device_compat;
 mod download_manager;
 mod downloaded_apk_store;
@@ -19,6 +21,7 @@ mod settings;
 mod update_manager;
 
 use cloud_save_manager::CloudSaveManager;
+use deep_link_manager::DeepLinkManager;
 use download_manager::DownloadManager;
 use downloaded_apk_store::DownloadedApkStore;
 use game_library::GameLibrary;
@@ -33,6 +36,7 @@ pub fn run() {
     init_logging();
 
     tauri::Builder::default()
+        .plugin(tauri_plugin_deep_link::init())
         .setup(|app| {
             info!("Headwater Android client starting");
             let settings = match SettingsStore::load(app.handle()) {
@@ -63,6 +67,42 @@ pub fn run() {
             app.manage(commands::offline::ManagedDownloadedApkStore(
                 DownloadedApkStore::new(0),
             ));
+            app.manage(commands::deeplink::ManagedDeepLinkManager(
+                std::sync::Mutex::new(DeepLinkManager::new()),
+            ));
+
+            // Listen for deep link events from the tauri-plugin-deep-link plugin
+            // and forward them to our DeepLinkManager queue.
+            let handle = app.handle().clone();
+            let handle_clone = handle.clone();
+            handle.deep_link().on_open_url(move |event| {
+                let urls = event.urls();
+                for url in urls {
+                    let url_str = url.to_string();
+                    info!("Deep link received: {url_str}");
+                    if let Some(m) =
+                        handle_clone.try_state::<commands::deeplink::ManagedDeepLinkManager>()
+                        && let Ok(mut manager) = m.0.lock()
+                    {
+                        manager.push(&url_str);
+                    }
+                }
+            });
+
+            // Check for initial deep link (app was launched via deep link)
+            if let Ok(Some(urls)) = handle.deep_link().get_current() {
+                for url in urls {
+                    let url_str = url.to_string();
+                    info!("Initial deep link: {url_str}");
+                    if let Some(m) =
+                        handle.try_state::<commands::deeplink::ManagedDeepLinkManager>()
+                        && let Ok(mut manager) = m.0.lock()
+                    {
+                        manager.push(&url_str);
+                    }
+                }
+            }
+
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -185,6 +225,18 @@ pub fn run() {
             commands::offline::downloaded_apks_cleanup_old,
             commands::offline::downloaded_apks_set_checksum,
             commands::offline::downloaded_apks_parse_file_type,
+            commands::deeplink::deep_link_parse,
+            commands::deeplink::deep_link_register,
+            commands::deeplink::deep_link_peek,
+            commands::deeplink::deep_link_pop,
+            commands::deeplink::deep_link_list,
+            commands::deeplink::deep_link_count,
+            commands::deeplink::deep_link_has_pending,
+            commands::deeplink::deep_link_clear,
+            commands::deeplink::deep_link_route,
+            commands::deeplink::deep_link_get_intent_url,
+            commands::deeplink::deep_link_was_launched_from_link,
+            commands::deeplink::deep_link_register_intent,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Headwater Android");

@@ -1,4 +1,5 @@
 pub mod compat;
+pub mod deeplink;
 pub mod device;
 pub mod downloads;
 pub mod library;
