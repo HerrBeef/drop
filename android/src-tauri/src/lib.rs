@@ -8,6 +8,7 @@ mod android;
 mod app_category;
 mod cloud_save_manager;
 mod commands;
+mod deep_link_manager;
 mod device_compat;
 mod download_manager;
 mod downloaded_apk_store;
@@ -19,6 +20,7 @@ mod settings;
 mod update_manager;
 
 use cloud_save_manager::CloudSaveManager;
+use deep_link_manager::DeepLinkManager;
 use download_manager::DownloadManager;
 use downloaded_apk_store::DownloadedApkStore;
 use game_library::GameLibrary;
@@ -62,6 +64,9 @@ pub fn run() {
             app.manage(commands::updates::ManagedUpdateManager(UpdateManager::new()));
             app.manage(commands::offline::ManagedDownloadedApkStore(
                 DownloadedApkStore::new(0),
+            ));
+            app.manage(commands::deeplink::ManagedDeepLinkManager(
+                std::sync::Mutex::new(DeepLinkManager::new()),
             ));
             Ok(())
         })
@@ -185,6 +190,18 @@ pub fn run() {
             commands::offline::downloaded_apks_cleanup_old,
             commands::offline::downloaded_apks_set_checksum,
             commands::offline::downloaded_apks_parse_file_type,
+            commands::deeplink::deep_link_parse,
+            commands::deeplink::deep_link_register,
+            commands::deeplink::deep_link_peek,
+            commands::deeplink::deep_link_pop,
+            commands::deeplink::deep_link_list,
+            commands::deeplink::deep_link_count,
+            commands::deeplink::deep_link_has_pending,
+            commands::deeplink::deep_link_clear,
+            commands::deeplink::deep_link_route,
+            commands::deeplink::deep_link_get_intent_url,
+            commands::deeplink::deep_link_was_launched_from_link,
+            commands::deeplink::deep_link_register_intent,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Headwater Android");

@@ -4,3 +4,16 @@
     <BottomNavigation />
   </div>
 </template>
+
+<script setup lang="ts">
+const { checkLaunchIntent, processNextDeepLink } = useDeepLink();
+
+onMounted(async () => {
+  // Check if app was launched via a deep link intent (Android)
+  const handled = await checkLaunchIntent();
+  if (!handled) {
+    // Process any pending deep links from the queue
+    await processNextDeepLink();
+  }
+});
+</script>

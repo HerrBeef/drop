@@ -1,4 +1,5 @@
 pub mod apk_parser;
+pub mod deep_link_handler;
 pub mod device_info;
 pub mod intent_launcher;
 pub mod package_installer;
