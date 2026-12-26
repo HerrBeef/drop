@@ -103,10 +103,6 @@ test("tauri.conf.json has android bundle config", () => {
     typeof tauri.bundle.android.minSdkVersion === "number",
     "minSdkVersion should be a number",
   );
-  assert(
-    typeof tauri.bundle.android.targetSdkVersion === "number",
-    "targetSdkVersion should be a number",
-  );
 });
 
 // Test: package.json has version scripts
