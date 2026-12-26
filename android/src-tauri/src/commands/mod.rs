@@ -9,5 +9,6 @@ pub mod serverprofiles;
 pub mod settings;
 pub mod sharetarget;
 pub mod system;
+pub mod tvm;
 pub mod updates;
 pub mod widgets;
