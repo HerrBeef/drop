@@ -17,6 +17,7 @@ mod game_library;
 mod lifecycle_handler;
 mod notification_manager;
 mod playtime_tracker;
+mod server_profile_manager;
 mod settings;
 mod share_target_manager;
 mod update_manager;
@@ -29,6 +30,7 @@ use game_library::GameLibrary;
 use lifecycle_handler::LifecycleHandler;
 use notification_manager::NotificationManager;
 use playtime_tracker::PlaytimeTracker;
+use server_profile_manager::ServerProfileManager;
 use settings::{ManagedSettings, SettingsStore};
 use share_target_manager::ShareTargetManager;
 use update_manager::UpdateManager;
@@ -74,6 +76,9 @@ pub fn run() {
             ));
             app.manage(commands::sharetarget::ManagedShareTargetManager(
                 std::sync::Mutex::new(ShareTargetManager::new()),
+            ));
+            app.manage(commands::serverprofiles::ManagedServerProfileManager(
+                std::sync::Mutex::new(ServerProfileManager::new()),
             ));
 
             // Listen for deep link events from the tauri-plugin-deep-link plugin
@@ -260,6 +265,21 @@ pub fn run() {
             commands::sharetarget::share_target_register_intent,
             commands::sharetarget::share_target_detect_file_type,
             commands::sharetarget::share_target_is_supported_mime,
+            commands::serverprofiles::server_profiles_list,
+            commands::serverprofiles::server_profiles_get,
+            commands::serverprofiles::server_profiles_get_active,
+            commands::serverprofiles::server_profiles_get_active_alias,
+            commands::serverprofiles::server_profiles_add,
+            commands::serverprofiles::server_profiles_update,
+            commands::serverprofiles::server_profiles_set_auth,
+            commands::serverprofiles::server_profiles_clear_auth,
+            commands::serverprofiles::server_profiles_remove,
+            commands::serverprofiles::server_profiles_set_active,
+            commands::serverprofiles::server_profiles_count,
+            commands::serverprofiles::server_profiles_exists,
+            commands::serverprofiles::server_profiles_export,
+            commands::serverprofiles::server_profiles_import,
+            commands::serverprofiles::server_profiles_clear_all,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Headwater Android");
