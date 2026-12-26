@@ -21,6 +21,7 @@ mod qs_tile_manager;
 mod server_profile_manager;
 mod settings;
 mod share_target_manager;
+mod tv_mode_manager;
 mod update_manager;
 mod widget_manager;
 
@@ -36,6 +37,7 @@ use qs_tile_manager::QsTileManager;
 use server_profile_manager::ServerProfileManager;
 use settings::{ManagedSettings, SettingsStore};
 use share_target_manager::ShareTargetManager;
+use tv_mode_manager::TvModeManager;
 use update_manager::UpdateManager;
 use widget_manager::WidgetManager;
 
@@ -90,6 +92,9 @@ pub fn run() {
             app.manage(commands::widgets::ManagedWidgetManager(
                 std::sync::Mutex::new(WidgetManager::new()),
             ));
+            app.manage(commands::tvm::ManagedTvModeManager(std::sync::Mutex::new(
+                TvModeManager::new(android::tv_detector::detect_tv_capabilities()),
+            )));
 
             // Listen for deep link events from the tauri-plugin-deep-link plugin
             // and forward them to our DeepLinkManager queue.
@@ -306,6 +311,19 @@ pub fn run() {
             commands::widgets::widgets_get_download_status,
             commands::widgets::widgets_update_download_status,
             commands::widgets::widgets_clear_download_status,
+            commands::tvm::tv_mode_get_state,
+            commands::tvm::tv_mode_is_tv,
+            commands::tvm::tv_mode_is_enabled,
+            commands::tvm::tv_mode_set_enabled,
+            commands::tvm::tv_mode_get_capabilities,
+            commands::tvm::tv_mode_detect_capabilities,
+            commands::tvm::tv_mode_handle_dpad_key,
+            commands::tvm::tv_mode_handle_key_code,
+            commands::tvm::tv_mode_get_focus_state,
+            commands::tvm::tv_mode_set_total_items,
+            commands::tvm::tv_mode_set_focus,
+            commands::tvm::tv_mode_clear_focus,
+            commands::tvm::tv_mode_get_ui_scale,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Headwater Android");
