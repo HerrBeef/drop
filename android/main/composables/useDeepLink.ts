@@ -190,6 +190,28 @@ export function useDeepLink() {
     }
   }
 
+  /**
+   * Start listening for real-time deep link events from the
+   * tauri-plugin-deep-link plugin. Returns an unlisten function.
+   *
+   * When a deep link is received while the app is running, it will be
+   * automatically parsed and navigated to.
+   */
+  async function startListening(): Promise<(() => void) | null> {
+    try {
+      const { onOpenUrl } = await import("@tauri-apps/plugin-deep-link");
+      const unlisten = await onOpenUrl((urls) => {
+        for (const url of urls) {
+          handleDeepLink(url);
+        }
+      });
+      return unlisten;
+    } catch {
+      // Plugin not available (browser dev mode)
+      return null;
+    }
+  }
+
   return {
     pendingCount: readonly(pendingCount),
     lastDeepLink: readonly(lastDeepLink),
@@ -202,6 +224,7 @@ export function useDeepLink() {
     clearPendingDeepLinks,
     refreshPendingCount,
     getIntentUrl,
+    startListening,
   };
 }
 

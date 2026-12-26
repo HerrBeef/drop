@@ -21,8 +21,33 @@ This allows opening specific content directly from web pages, other apps, or QR 
 
 ## Android Manifest Configuration
 
-To register the `headwater://` URL scheme on Android, add the following intent filter
-to the main activity in `AndroidManifest.xml`:
+The `headwater://` URL scheme is registered automatically via the
+**`tauri-plugin-deep-link`** plugin. The plugin config in `tauri.conf.json`:
+
+```json
+{
+  "plugins": {
+    "deep-link": {
+      "mobile": [
+        { "scheme": ["headwater"] }
+      ],
+      "desktop": {
+        "schemes": ["headwater"]
+      }
+    }
+  }
+}
+```
+
+The plugin handles:
+- **Android**: Adds the `<intent-filter>` with `android:scheme="headwater"` to the manifest during build
+- **iOS**: Adds `CFBundleURLTypes` to Info.plist
+- **Desktop**: Registers the protocol handler with the OS
+
+### Manual Configuration (Alternative)
+
+If you prefer manual control, you can add the intent filter directly to
+`gen/android/app/src/main/AndroidManifest.xml` after running `tauri android init`:
 
 ```xml
 <intent-filter>
@@ -33,48 +58,18 @@ to the main activity in `AndroidManifest.xml`:
 </intent-filter>
 ```
 
-### Option A: Custom AndroidManifest (Recommended)
-
-Tauri v2 generates the AndroidManifest during build. To customize it:
-
-1. Build once to generate the `gen/android` directory:
-   ```bash
-   pnpm tauri android init
-   ```
-
-2. Edit `gen/android/app/src/main/AndroidManifest.xml` to add the intent filter
-
-3. Remove `gen/android/app/src/main/AndroidManifest.xml` from `.gitignore` so it's committed
-
-### Option B: tauri-plugin-deep-link
-
-Alternatively, use the official Tauri deep link plugin:
-
-```toml
-# Cargo.toml
-[dependencies]
-tauri-plugin-deep-link = "2"
-```
-
-```json
-// tauri.conf.json
-{
-  "plugins": {
-    "deep-link": {
-      "desktop": { "schemes": ["headwater"] },
-      "mobile": { "schemes": ["headwater"] }
-    }
-  }
-}
-```
-
 ## Architecture
 
 ```
 ┌─────────────────┐     ┌──────────────────┐     ┌─────────────────┐
-│  External Source │────▶│  Android Intent  │────▶│  JNI Bridge     │
-│  (browser, app)  │     │  (headwater://)  │     │  (deep_link_    │
-└─────────────────┘     └──────────────────┘     │   handler.rs)   │
+│  External Source │────▶│  Android Intent  │────▶│  tauri-plugin-  │
+│  (browser, app)  │     │  (headwater://)  │     │  deep-link      │
+└─────────────────┘     └──────────────────┘     │  (auto manifest)│
+                                                  └────────┬────────┘
+                                                           │ deep-link://new-url event
+                                                  ┌────────▼────────┐
+                                                  │  lib.rs setup   │
+                                                  │  (event listener)│
                                                   └────────┬────────┘
                                                            │
                                                   ┌────────▼────────┐

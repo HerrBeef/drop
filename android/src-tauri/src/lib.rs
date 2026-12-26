@@ -3,6 +3,7 @@
 
 use log::{LevelFilter, info};
 use tauri::Manager;
+use tauri_plugin_deep_link::DeepLinkExt;
 
 mod android;
 mod app_category;
@@ -35,6 +36,7 @@ pub fn run() {
     init_logging();
 
     tauri::Builder::default()
+        .plugin(tauri_plugin_deep_link::init())
         .setup(|app| {
             info!("Headwater Android client starting");
             let settings = match SettingsStore::load(app.handle()) {
@@ -68,6 +70,39 @@ pub fn run() {
             app.manage(commands::deeplink::ManagedDeepLinkManager(
                 std::sync::Mutex::new(DeepLinkManager::new()),
             ));
+
+            // Listen for deep link events from the tauri-plugin-deep-link plugin
+            // and forward them to our DeepLinkManager queue.
+            let handle = app.handle().clone();
+            let handle_clone = handle.clone();
+            handle.deep_link().on_open_url(move |event| {
+                let urls = event.urls();
+                for url in urls {
+                    let url_str = url.to_string();
+                    info!("Deep link received: {url_str}");
+                    if let Some(m) =
+                        handle_clone.try_state::<commands::deeplink::ManagedDeepLinkManager>()
+                        && let Ok(mut manager) = m.0.lock()
+                    {
+                        manager.push(&url_str);
+                    }
+                }
+            });
+
+            // Check for initial deep link (app was launched via deep link)
+            if let Ok(Some(urls)) = handle.deep_link().get_current() {
+                for url in urls {
+                    let url_str = url.to_string();
+                    info!("Initial deep link: {url_str}");
+                    if let Some(m) =
+                        handle.try_state::<commands::deeplink::ManagedDeepLinkManager>()
+                        && let Ok(mut manager) = m.0.lock()
+                    {
+                        manager.push(&url_str);
+                    }
+                }
+            }
+
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![

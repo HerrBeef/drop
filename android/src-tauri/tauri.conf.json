@@ -18,6 +18,16 @@
       }
     }
   },
+  "plugins": {
+    "deep-link": {
+      "mobile": [
+        { "scheme": ["headwater"] }
+      ],
+      "desktop": {
+        "schemes": ["headwater"]
+      }
+    }
+  },
   "bundle": {
     "active": true,
     "targets": "all",
