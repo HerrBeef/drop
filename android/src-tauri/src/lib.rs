@@ -18,6 +18,7 @@ mod lifecycle_handler;
 mod notification_manager;
 mod playtime_tracker;
 mod settings;
+mod share_target_manager;
 mod update_manager;
 
 use cloud_save_manager::CloudSaveManager;
@@ -29,6 +30,7 @@ use lifecycle_handler::LifecycleHandler;
 use notification_manager::NotificationManager;
 use playtime_tracker::PlaytimeTracker;
 use settings::{ManagedSettings, SettingsStore};
+use share_target_manager::ShareTargetManager;
 use update_manager::UpdateManager;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -69,6 +71,9 @@ pub fn run() {
             ));
             app.manage(commands::deeplink::ManagedDeepLinkManager(
                 std::sync::Mutex::new(DeepLinkManager::new()),
+            ));
+            app.manage(commands::sharetarget::ManagedShareTargetManager(
+                std::sync::Mutex::new(ShareTargetManager::new()),
             ));
 
             // Listen for deep link events from the tauri-plugin-deep-link plugin
@@ -237,6 +242,24 @@ pub fn run() {
             commands::deeplink::deep_link_get_intent_url,
             commands::deeplink::deep_link_was_launched_from_link,
             commands::deeplink::deep_link_register_intent,
+            commands::sharetarget::share_target_list_pending,
+            commands::sharetarget::share_target_list,
+            commands::sharetarget::share_target_get,
+            commands::sharetarget::share_target_pending_count,
+            commands::sharetarget::share_target_count,
+            commands::sharetarget::share_target_add,
+            commands::sharetarget::share_target_confirm,
+            commands::sharetarget::share_target_dismiss,
+            commands::sharetarget::share_target_remove,
+            commands::sharetarget::share_target_set_metadata,
+            commands::sharetarget::share_target_set_error,
+            commands::sharetarget::share_target_clear_terminal,
+            commands::sharetarget::share_target_clear_all,
+            commands::sharetarget::share_target_was_launched_from_share,
+            commands::sharetarget::share_target_get_intent_info,
+            commands::sharetarget::share_target_register_intent,
+            commands::sharetarget::share_target_detect_file_type,
+            commands::sharetarget::share_target_is_supported_mime,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Headwater Android");

@@ -5,5 +5,6 @@ pub mod downloads;
 pub mod library;
 pub mod offline;
 pub mod settings;
+pub mod sharetarget;
 pub mod system;
 pub mod updates;
