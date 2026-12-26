@@ -10,3 +10,4 @@ pub mod settings;
 pub mod sharetarget;
 pub mod system;
 pub mod updates;
+pub mod widgets;

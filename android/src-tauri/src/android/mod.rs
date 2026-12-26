@@ -6,3 +6,4 @@ pub mod package_installer;
 pub mod package_manager;
 pub mod qs_tile_bridge;
 pub mod share_intent_handler;
+pub mod widget_bridge;
