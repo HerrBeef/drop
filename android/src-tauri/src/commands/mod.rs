@@ -4,6 +4,7 @@ pub mod device;
 pub mod downloads;
 pub mod library;
 pub mod offline;
+pub mod qstile;
 pub mod serverprofiles;
 pub mod settings;
 pub mod sharetarget;

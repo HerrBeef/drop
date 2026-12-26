@@ -17,6 +17,7 @@ mod game_library;
 mod lifecycle_handler;
 mod notification_manager;
 mod playtime_tracker;
+mod qs_tile_manager;
 mod server_profile_manager;
 mod settings;
 mod share_target_manager;
@@ -30,6 +31,7 @@ use game_library::GameLibrary;
 use lifecycle_handler::LifecycleHandler;
 use notification_manager::NotificationManager;
 use playtime_tracker::PlaytimeTracker;
+use qs_tile_manager::QsTileManager;
 use server_profile_manager::ServerProfileManager;
 use settings::{ManagedSettings, SettingsStore};
 use share_target_manager::ShareTargetManager;
@@ -79,6 +81,9 @@ pub fn run() {
             ));
             app.manage(commands::serverprofiles::ManagedServerProfileManager(
                 std::sync::Mutex::new(ServerProfileManager::new()),
+            ));
+            app.manage(commands::qstile::ManagedQsTileManager(
+                std::sync::Mutex::new(QsTileManager::new()),
             ));
 
             // Listen for deep link events from the tauri-plugin-deep-link plugin
@@ -280,6 +285,14 @@ pub fn run() {
             commands::serverprofiles::server_profiles_export,
             commands::serverprofiles::server_profiles_import,
             commands::serverprofiles::server_profiles_clear_all,
+            commands::qstile::qs_tile_get_state,
+            commands::qstile::qs_tile_toggle_pause,
+            commands::qstile::qs_tile_set_paused,
+            commands::qstile::qs_tile_is_paused,
+            commands::qstile::qs_tile_update_summary,
+            commands::qstile::qs_tile_get_summary,
+            commands::qstile::qs_tile_get_label,
+            commands::qstile::qs_tile_get_subtitle,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Headwater Android");
