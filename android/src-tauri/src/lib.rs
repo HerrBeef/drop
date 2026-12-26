@@ -22,6 +22,7 @@ mod server_profile_manager;
 mod settings;
 mod share_target_manager;
 mod update_manager;
+mod widget_manager;
 
 use cloud_save_manager::CloudSaveManager;
 use deep_link_manager::DeepLinkManager;
@@ -36,6 +37,7 @@ use server_profile_manager::ServerProfileManager;
 use settings::{ManagedSettings, SettingsStore};
 use share_target_manager::ShareTargetManager;
 use update_manager::UpdateManager;
+use widget_manager::WidgetManager;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -84,6 +86,9 @@ pub fn run() {
             ));
             app.manage(commands::qstile::ManagedQsTileManager(
                 std::sync::Mutex::new(QsTileManager::new()),
+            ));
+            app.manage(commands::widgets::ManagedWidgetManager(
+                std::sync::Mutex::new(WidgetManager::new()),
             ));
 
             // Listen for deep link events from the tauri-plugin-deep-link plugin
@@ -293,6 +298,14 @@ pub fn run() {
             commands::qstile::qs_tile_get_summary,
             commands::qstile::qs_tile_get_label,
             commands::qstile::qs_tile_get_subtitle,
+            commands::widgets::widgets_list,
+            commands::widgets::widgets_get_continue_playing,
+            commands::widgets::widgets_update_continue_playing,
+            commands::widgets::widgets_set_continue_playing_game,
+            commands::widgets::widgets_clear_continue_playing,
+            commands::widgets::widgets_get_download_status,
+            commands::widgets::widgets_update_download_status,
+            commands::widgets::widgets_clear_download_status,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Headwater Android");
