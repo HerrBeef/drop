@@ -471,6 +471,79 @@ pub async fn cloud_saves_backup_ludusavi(
     Ok(result)
 }
 
+/// A save script entry as returned by the server API.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SaveScriptEntry {
+    pub name: String,
+    pub slug: String,
+    #[serde(rename = "type")]
+    pub script_type: String,
+    pub download_url: String,
+    pub html_url: String,
+}
+
+/// Full content of a save script as returned by the server API.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SaveScriptContent {
+    pub name: String,
+    pub slug: String,
+    #[serde(rename = "type")]
+    pub script_type: String,
+    pub content: String,
+}
+
+/// List available save scripts from the server.
+#[tauri::command]
+pub async fn cloud_saves_list_scripts() -> Result<Vec<SaveScriptEntry>, RemoteAccessError> {
+    let url = generate_url(&["/api/v1/client/saves/scripts"], &[])?;
+    let response = DROP_CLIENT_ASYNC
+        .get(url)
+        .header("Authorization", generate_authorization_header())
+        .send()
+        .await?;
+
+    if response.status() != 200 {
+        warn!(
+            "cloud_saves_list_scripts failed with status {}",
+            response.status()
+        );
+        return Err(RemoteAccessError::InvalidResponse(DropServerError {
+            status_code: response.status().as_u16() as usize,
+            status_message: "Failed to list save scripts".to_owned(),
+            message: response.text().await.unwrap_or_default(),
+        }));
+    }
+
+    Ok(response.json().await?)
+}
+
+/// Get a specific save script from the server by slug.
+#[tauri::command]
+pub async fn cloud_saves_get_script(slug: String) -> Result<SaveScriptContent, RemoteAccessError> {
+    let url = generate_url(&["/api/v1/client/saves/scripts", &slug], &[])?;
+    let response = DROP_CLIENT_ASYNC
+        .get(url)
+        .header("Authorization", generate_authorization_header())
+        .send()
+        .await?;
+
+    if response.status() != 200 {
+        warn!(
+            "cloud_saves_get_script failed with status {}",
+            response.status()
+        );
+        return Err(RemoteAccessError::InvalidResponse(DropServerError {
+            status_code: response.status().as_u16() as usize,
+            status_message: "Failed to get save script".to_owned(),
+            message: response.text().await.unwrap_or_default(),
+        }));
+    }
+
+    Ok(response.json().await?)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -492,6 +565,37 @@ mod tests {
         assert_eq!(slot.game_id, "game-123");
         assert_eq!(slot.index, 0);
         assert_eq!(slot.history_object_ids.len(), 2);
+    }
+
+    #[test]
+    fn test_save_script_entry_deserialization() {
+        let json = r#"{
+            "name": "unity-template.rhai",
+            "slug": "unity-template",
+            "type": "rhai",
+            "downloadUrl": "https://example.com/unity-template.rhai",
+            "htmlUrl": "https://github.com/example/unity-template.rhai"
+        }"#;
+
+        let entry: SaveScriptEntry = serde_json::from_str(json).expect("Failed to parse");
+        assert_eq!(entry.name, "unity-template.rhai");
+        assert_eq!(entry.slug, "unity-template");
+        assert_eq!(entry.script_type, "rhai");
+    }
+
+    #[test]
+    fn test_save_script_content_deserialization() {
+        let json = r#"{
+            "name": "unity-template.rhai",
+            "slug": "unity-template",
+            "type": "rhai",
+            "content": "let paths = [];\npaths"
+        }"#;
+
+        let content: SaveScriptContent = serde_json::from_str(json).expect("Failed to parse");
+        assert_eq!(content.slug, "unity-template");
+        assert_eq!(content.script_type, "rhai");
+        assert!(content.content.contains("paths"));
     }
 
     #[test]
