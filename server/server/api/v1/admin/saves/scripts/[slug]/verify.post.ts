@@ -1,5 +1,5 @@
 import { type } from "arktype";
-import { VerificationStatus } from "~/prisma/client/enums";
+import type { VerificationStatus } from "~/prisma/client/enums";
 import { readDropValidatedBody, throwingArktype } from "~/server/arktype";
 import aclManager from "~/server/internal/acls";
 import auditHandler from "~/server/internal/audit";
