@@ -19,9 +19,50 @@ export interface SaveConflictInfo {
   hasRemote: boolean;
 }
 
+export interface ScriptEntry {
+  name: string;
+  slug: string;
+  type: "rhai" | "ludusavi";
+  downloadUrl: string;
+  htmlUrl: string;
+  averageRating: number;
+  totalRatings: number;
+  verificationStatus: "PENDING" | "VERIFIED" | "REJECTED" | "NEEDS_WORK";
+}
+
+export interface ScriptContent {
+  name: string;
+  slug: string;
+  type: "rhai" | "ludusavi";
+  content: string;
+}
+
+export interface ScriptRatingEntry {
+  rating: number;
+  comment: string | null;
+  createdAt: string;
+  user: {
+    username: string;
+    displayName: string;
+  };
+}
+
+export interface ScriptRatingInfo {
+  slug: string;
+  ratings: ScriptRatingEntry[];
+  averageRating: number;
+  totalRatings: number;
+  verification: {
+    status: string;
+    notes: string | null;
+  };
+  userRating: number | null;
+}
+
 export function useCloudSaves(gameId: string) {
   const slots = ref<SaveSlotInfo[]>([]);
   const conflicts = ref<SaveConflictInfo[]>([]);
+  const scripts = ref<ScriptEntry[]>([]);
   const loading = ref(false);
   const error = ref<string | null>(null);
 
@@ -164,9 +205,73 @@ export function useCloudSaves(gameId: string) {
     }
   }
 
+  async function listScripts(): Promise<ScriptEntry[]> {
+    loading.value = true;
+    error.value = null;
+    try {
+      const result = await invoke<ScriptEntry[]>("cloud_saves_list_scripts");
+      scripts.value = result;
+      return result;
+    } catch (e) {
+      error.value = `Failed to list scripts: ${e}`;
+      return [];
+    } finally {
+      loading.value = false;
+    }
+  }
+
+  async function getScript(slug: string): Promise<ScriptContent | null> {
+    loading.value = true;
+    error.value = null;
+    try {
+      return await invoke<ScriptContent>("cloud_saves_get_script", { slug });
+    } catch (e) {
+      error.value = `Failed to get script: ${e}`;
+      return null;
+    } finally {
+      loading.value = false;
+    }
+  }
+
+  async function getScriptRatings(
+    slug: string,
+  ): Promise<ScriptRatingInfo | null> {
+    loading.value = true;
+    error.value = null;
+    try {
+      return await invoke<ScriptRatingInfo>("cloud_saves_get_script_ratings", {
+        slug,
+      });
+    } catch (e) {
+      error.value = `Failed to get ratings: ${e}`;
+      return null;
+    } finally {
+      loading.value = false;
+    }
+  }
+
+  async function submitRating(
+    slug: string,
+    rating: number,
+    comment?: string,
+  ): Promise<boolean> {
+    loading.value = true;
+    error.value = null;
+    try {
+      await invoke("cloud_saves_submit_rating", { slug, rating, comment });
+      return true;
+    } catch (e) {
+      error.value = `Failed to submit rating: ${e}`;
+      return false;
+    } finally {
+      loading.value = false;
+    }
+  }
+
   return {
     slots,
     conflicts,
+    scripts,
     loading,
     error,
     listSlots,
@@ -176,5 +281,9 @@ export function useCloudSaves(gameId: string) {
     restoreSlot,
     detectConflicts,
     resolveConflict,
+    listScripts,
+    getScript,
+    getScriptRatings,
+    submitRating,
   };
 }
