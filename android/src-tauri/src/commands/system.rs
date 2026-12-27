@@ -1,8 +1,10 @@
 use tauri::State;
 
 use crate::cloud_save_manager::{CloudSaveManager, SaveSlot, SaveSyncDirection};
+use crate::cloud_save_sync::{CloudSaveSync, SyncResult};
 use crate::lifecycle_handler::{LifecycleHandler, LifecycleState};
 use crate::notification_manager::{Notification, NotificationManager};
+use crate::settings::ManagedSettings;
 
 /// Managed cloud save manager state.
 pub struct ManagedCloudSaveManager(pub CloudSaveManager);
@@ -129,6 +131,99 @@ pub fn saves_total_size(saves: State<ManagedCloudSaveManager>) -> u64 {
 #[tauri::command]
 pub fn saves_slot_count(saves: State<ManagedCloudSaveManager>, package_name: String) -> usize {
     saves.0.slot_count(&package_name)
+}
+
+// === Cloud Save Sync Commands ===
+
+/// List save slots from the server for a game.
+#[tauri::command]
+pub async fn saves_sync_list_remote(
+    settings: State<'_, ManagedSettings>,
+    game_id: String,
+) -> Result<Vec<crate::cloud_save_sync::ServerSaveSlot>, String> {
+    let store = settings
+        .0
+        .lock()
+        .map_err(|e| format!("Lock error: {e}"))?
+        .clone();
+    let sync = CloudSaveSync::new(std::sync::Arc::new(store));
+    sync.list_remote_slots(&game_id).await
+}
+
+/// Create a new save slot on the server.
+#[tauri::command]
+pub async fn saves_sync_create_remote(
+    settings: State<'_, ManagedSettings>,
+    game_id: String,
+) -> Result<crate::cloud_save_sync::ServerSaveSlot, String> {
+    let store = settings
+        .0
+        .lock()
+        .map_err(|e| format!("Lock error: {e}"))?
+        .clone();
+    let sync = CloudSaveSync::new(std::sync::Arc::new(store));
+    sync.create_remote_slot(&game_id).await
+}
+
+/// Sync all pending local uploads to the server.
+#[tauri::command]
+pub async fn saves_sync_push(
+    saves: State<'_, ManagedCloudSaveManager>,
+    settings: State<'_, ManagedSettings>,
+    game_id: String,
+    package_name: String,
+) -> Result<SyncResult, String> {
+    let store = settings
+        .0
+        .lock()
+        .map_err(|e| format!("Lock error: {e}"))?
+        .clone();
+    let sync = CloudSaveSync::new(std::sync::Arc::new(store));
+    Ok(sync
+        .sync_pending_uploads(&saves.0, &game_id, &package_name)
+        .await)
+}
+
+/// Download a remote save and extract it locally.
+#[tauri::command]
+pub async fn saves_sync_pull(
+    saves: State<'_, ManagedCloudSaveManager>,
+    settings: State<'_, ManagedSettings>,
+    game_id: String,
+    package_name: String,
+    slot_index: u32,
+    target_dir: String,
+) -> Result<Vec<String>, String> {
+    let store = settings
+        .0
+        .lock()
+        .map_err(|e| format!("Lock error: {e}"))?
+        .clone();
+    let sync = CloudSaveSync::new(std::sync::Arc::new(store));
+    sync.download_and_extract(
+        &saves.0,
+        &game_id,
+        &package_name,
+        slot_index,
+        std::path::Path::new(&target_dir),
+    )
+    .await
+}
+
+/// Delete a save slot on the server.
+#[tauri::command]
+pub async fn saves_sync_delete_remote(
+    settings: State<'_, ManagedSettings>,
+    game_id: String,
+    slot_index: u32,
+) -> Result<(), String> {
+    let store = settings
+        .0
+        .lock()
+        .map_err(|e| format!("Lock error: {e}"))?
+        .clone();
+    let sync = CloudSaveSync::new(std::sync::Arc::new(store));
+    sync.delete_remote_slot(&game_id, slot_index).await
 }
 
 // === Lifecycle Commands ===
