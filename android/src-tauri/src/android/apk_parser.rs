@@ -190,7 +190,7 @@ fn extract_native_abis_from_zip(path: &Path) -> Vec<String> {
                 let parts: Vec<&str> = name.split('/').collect();
                 if parts.len() >= 3 {
                     let abi = parts[1];
-                    if KNOWN_ABIS.contains(&abi) && !abis.contains(&abi.to_string()) {
+                    if KNOWN_ABIS.contains(&abi) && !abis.iter().any(|a| a == abi) {
                         abis.push(abi.to_string());
                     }
                 }

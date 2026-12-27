@@ -1,3 +1,5 @@
+#![feature(nonpoison_mutex)]
+
 pub mod auth;
 #[macro_use]
 pub mod cache;
