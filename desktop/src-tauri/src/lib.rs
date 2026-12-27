@@ -54,6 +54,7 @@ use url::Url;
 use utils::app_emit;
 
 mod client;
+mod cloud_saves;
 mod collections;
 mod download_manager;
 mod downloads;
@@ -300,7 +301,13 @@ pub fn run() {
             #[cfg(target_os = "linux")]
             ::process::compat::remove_proton_layer,
             #[cfg(target_os = "linux")]
-            ::process::compat::set_default
+            ::process::compat::set_default,
+            // Cloud Saves
+            cloud_saves::cloud_saves_list,
+            cloud_saves::cloud_saves_create,
+            cloud_saves::cloud_saves_delete,
+            cloud_saves::cloud_saves_backup,
+            cloud_saves::cloud_saves_restore,
         ])
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_dialog::init())
