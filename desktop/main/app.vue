@@ -15,12 +15,14 @@ import {
   initialNavigation,
   setupHooks,
 } from "./composables/state-navigation.js";
+import { useAutoSync } from "./composables/auto-sync.js";
 import { listen } from "@tauri-apps/api/event";
 import type { AppState } from "./types.js";
 
 const router = useRouter();
 
 const state = useAppState();
+const autoSync = useAutoSync();
 
 async function fetchState() {
   try {
@@ -48,6 +50,7 @@ listen("window_visibility_change", () => {
 
 setupHooks();
 initialNavigation(state);
+autoSync.setupListener();
 
 useHead({
   title: "Headwater",
