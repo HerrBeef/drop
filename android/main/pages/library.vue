@@ -126,6 +126,12 @@
                 {{ updating === entry.packageName ? "..." : "Update" }}
               </button>
               <button
+                @click="openCloudSaves(entry)"
+                class="py-2 px-4 bg-zinc-700 hover:bg-zinc-600 rounded-lg text-sm font-medium transition-colors"
+              >
+                Saves
+              </button>
+              <button
                 @click="launchGame(entry)"
                 :disabled="launching === entry.packageName"
                 class="py-2 px-4 bg-green-600 hover:bg-green-500 disabled:opacity-50 rounded-lg text-sm font-medium transition-colors"
@@ -154,6 +160,14 @@
         </div>
       </div>
     </div>
+
+    <!-- Cloud Saves Modal -->
+    <CloudSavesModal
+      v-model="cloudSavesOpen"
+      :package-name="cloudSavesPackage"
+      :game-id="cloudSavesGameId"
+      :game-name="cloudSavesGameName"
+    />
   </div>
 </template>
 
@@ -204,6 +218,19 @@ const updatingAll = ref(false);
 const activeSessions = ref<Set<string>>(new Set());
 const activeElapsed = ref<Record<string, number>>({});
 const availableUpdates = ref<AvailableUpdate[]>([]);
+
+// Cloud saves modal state
+const cloudSavesOpen = ref(false);
+const cloudSavesPackage = ref("");
+const cloudSavesGameId = ref("");
+const cloudSavesGameName = ref("");
+
+function openCloudSaves(entry: LibraryEntry) {
+  cloudSavesPackage.value = entry.packageName;
+  cloudSavesGameId.value = entry.gameId;
+  cloudSavesGameName.value = entry.name;
+  cloudSavesOpen.value = true;
+}
 
 const totalUpdateSize = computed(() =>
   availableUpdates.value.reduce((sum, u) => sum + u.sizeBytes, 0),
