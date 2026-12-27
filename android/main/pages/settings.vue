@@ -151,6 +151,111 @@
             <span>{{ conflicts.length }}</span>
           </div>
         </div>
+
+        <!-- Auto-Sync Configuration -->
+        <div class="bg-zinc-900 rounded-lg p-4 space-y-4 mt-3">
+          <h3 class="text-sm font-semibold text-zinc-300">Auto-Sync</h3>
+
+          <label class="flex items-center justify-between cursor-pointer">
+            <span class="text-sm">Enable auto-sync</span>
+            <input
+              v-model="autoSyncConfig.enabled"
+              type="checkbox"
+              class="rounded border-zinc-700 bg-zinc-800 text-blue-600 focus:ring-blue-500"
+            />
+          </label>
+
+          <div v-if="autoSyncConfig.enabled" class="space-y-3">
+            <div>
+              <label class="block text-sm text-zinc-400 mb-1">
+                Sync interval
+              </label>
+              <select
+                v-model="autoSyncConfig.intervalMinutes"
+                class="w-full bg-zinc-800 border-zinc-700 rounded-lg px-3 py-2 text-sm focus:ring-blue-500 focus:border-blue-500"
+              >
+                <option :value="5">Every 5 minutes</option>
+                <option :value="15">Every 15 minutes</option>
+                <option :value="30">Every 30 minutes</option>
+                <option :value="60">Every hour</option>
+              </select>
+            </div>
+
+            <label class="flex items-center justify-between cursor-pointer">
+              <span class="text-sm">Sync when app backgrounds</span>
+              <input
+                v-model="autoSyncConfig.syncOnBackground"
+                type="checkbox"
+                class="rounded border-zinc-700 bg-zinc-800 text-blue-600 focus:ring-blue-500"
+              />
+            </label>
+
+            <label class="flex items-center justify-between cursor-pointer">
+              <span class="text-sm">WiFi only</span>
+              <input
+                v-model="autoSyncConfig.wifiOnly"
+                type="checkbox"
+                class="rounded border-zinc-700 bg-zinc-800 text-blue-600 focus:ring-blue-500"
+              />
+            </label>
+          </div>
+
+          <!-- Status -->
+          <div
+            v-if="autoSyncStatus"
+            class="border-t border-zinc-800 pt-3 space-y-2 text-sm"
+          >
+            <div class="flex justify-between">
+              <span class="text-zinc-400">Status</span>
+              <span
+                :class="
+                  autoSyncStatus.running ? 'text-green-400' : 'text-zinc-500'
+                "
+              >
+                {{ autoSyncStatus.running ? "Running" : "Stopped" }}
+              </span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-zinc-400">Last sync</span>
+              <span>{{ formatLastSync(autoSyncStatus.lastSyncAt) }}</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-zinc-400">Pending</span>
+              <span>{{ autoSyncStatus.pendingCount }}</span>
+            </div>
+          </div>
+
+          <!-- Actions -->
+          <div class="flex gap-2">
+            <button
+              @click="saveAutoSyncConfig"
+              :disabled="autoSyncSaving"
+              class="flex-1 py-2 px-4 bg-blue-600 hover:bg-blue-500 disabled:opacity-50 rounded-lg text-sm font-medium transition-colors"
+            >
+              {{ autoSyncSaving ? "..." : "Save" }}
+            </button>
+            <button
+              @click="triggerAutoSync"
+              :disabled="autoSyncSaving"
+              class="flex-1 py-2 px-4 bg-zinc-800 hover:bg-zinc-700 disabled:opacity-50 rounded-lg text-sm font-medium transition-colors"
+            >
+              Sync Now
+            </button>
+          </div>
+
+          <p
+            v-if="autoSyncMessage"
+            class="text-sm"
+            :class="
+              autoSyncMessage.includes('Failed') ||
+              autoSyncMessage.includes('failed')
+                ? 'text-red-400'
+                : 'text-green-400'
+            "
+          >
+            {{ autoSyncMessage }}
+          </p>
+        </div>
       </section>
 
       <section>
@@ -223,6 +328,21 @@ interface SaveSlot {
   syncStatus: string;
 }
 
+interface AutoSyncConfig {
+  enabled: boolean;
+  intervalMinutes: number;
+  syncOnBackground: boolean;
+  wifiOnly: boolean;
+}
+
+interface AutoSyncStatus {
+  enabled: boolean;
+  running: boolean;
+  intervalMinutes: number;
+  lastSyncAt: number | null;
+  pendingCount: number;
+}
+
 interface AppNotification {
   id: string;
   title: string;
@@ -250,6 +370,17 @@ const conflicts = ref<SaveSlot[]>([]);
 const notifications = ref<AppNotification[]>([]);
 const unreadCount = ref(0);
 
+// Auto-sync state
+const autoSyncConfig = ref<AutoSyncConfig>({
+  enabled: false,
+  intervalMinutes: 15,
+  syncOnBackground: true,
+  wifiOnly: true,
+});
+const autoSyncStatus = ref<AutoSyncStatus | null>(null);
+const autoSyncSaving = ref(false);
+const autoSyncMessage = ref("");
+
 onMounted(async () => {
   try {
     const invoke = await getInvoke();
@@ -258,6 +389,7 @@ onMounted(async () => {
       "get_device_compatibility_info_command",
     );
     await refreshSystemInfo(invoke);
+    await refreshAutoSync(invoke);
   } catch {
     // Tauri not available (browser dev mode)
   }
@@ -273,6 +405,64 @@ async function refreshSystemInfo(invoke: Invoke) {
   } catch {
     // Ignore errors
   }
+}
+
+async function refreshAutoSync(invoke: Invoke) {
+  try {
+    autoSyncConfig.value = await invoke<AutoSyncConfig>(
+      "saves_auto_sync_get_config",
+    );
+    autoSyncStatus.value = await invoke<AutoSyncStatus>(
+      "saves_auto_sync_status",
+    );
+  } catch {
+    // Ignore errors
+  }
+}
+
+async function saveAutoSyncConfig() {
+  autoSyncSaving.value = true;
+  autoSyncMessage.value = "";
+  try {
+    const invoke = await getInvoke();
+    await invoke("saves_auto_sync_set_config", {
+      config: autoSyncConfig.value,
+    });
+    await refreshAutoSync(invoke);
+    autoSyncMessage.value = "Auto-sync settings saved";
+  } catch (e) {
+    autoSyncMessage.value = `Failed to save: ${e}`;
+  } finally {
+    autoSyncSaving.value = false;
+  }
+}
+
+async function triggerAutoSync() {
+  autoSyncSaving.value = true;
+  autoSyncMessage.value = "";
+  try {
+    const invoke = await getInvoke();
+    const uploaded = await invoke<number>("saves_auto_sync_trigger");
+    autoSyncMessage.value =
+      uploaded > 0 ? `Uploaded ${uploaded} save(s)` : "No pending saves";
+    await refreshAutoSync(invoke);
+    await refreshSystemInfo(invoke);
+  } catch (e) {
+    autoSyncMessage.value = `Sync failed: ${e}`;
+  } finally {
+    autoSyncSaving.value = false;
+  }
+}
+
+function formatLastSync(timestamp: number | null): string {
+  if (!timestamp) return "Never";
+  const date = new Date(timestamp);
+  return date.toLocaleString(undefined, {
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 }
 
 async function saveServerUrl() {
