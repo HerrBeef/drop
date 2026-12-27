@@ -56,7 +56,7 @@ impl Serialize for DownloadManagerStatus {
     where
         S: serde::Serializer,
     {
-        serializer.serialize_str(&format!["{self:?}"])
+        serializer.serialize_str(&format!("{self:?}"))
     }
 }
 
