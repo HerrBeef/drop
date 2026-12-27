@@ -1,7 +1,3 @@
-#![feature(slice_concat_trait)]
-#![feature(sync_nonpoison)]
-#![feature(nonpoison_mutex)]
-
 pub mod auth;
 #[macro_use]
 pub mod cache;

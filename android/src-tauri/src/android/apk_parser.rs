@@ -69,10 +69,14 @@ pub fn check_compatibility(
     }
 }
 
-/// Parses an APK file and extracts metadata using the `apk-info` crate.
+/// Parses an APK file and extracts metadata.
 ///
-/// Extracts: package name, versionCode, versionName, minSdk, targetSdk,
-/// native ABIs, permissions, label, and signing certificate info.
+/// Currently extracts native ABIs from the lib/ directory via ZIP inspection.
+/// Full manifest parsing (package name, versionCode, permissions, etc.)
+/// requires binary AXML parsing which is not yet implemented.
+///
+/// Supports: APK, XAPK, APKM, APKS (split formats extract base APK first).
+/// AAB files are not supported.
 pub fn parse_apk<P: AsRef<Path>>(path: P) -> Result<ApkMetadata, String> {
     let path = path.as_ref();
     let file_type = ApkFileType::from_path(path);
@@ -87,54 +91,31 @@ pub fn parse_apk<P: AsRef<Path>>(path: P) -> Result<ApkMetadata, String> {
     }
 }
 
-/// Parse a single APK file using the apk-info crate.
+/// Parse a single APK file.
+///
+/// Extracts native ABIs from the lib/ directory via ZIP inspection.
+/// Full manifest parsing (package name, versionCode, permissions, etc.)
+/// requires binary AXML parsing which is not yet implemented.
 fn parse_single_apk(path: &Path) -> Result<ApkMetadata, String> {
-    use std::fs::File;
-    use std::io::BufReader;
-
-    let file = File::open(path).map_err(|e| format!("Failed to open APK: {e}"))?;
-    let reader = BufReader::new(file);
-
-    // Use apk-info crate to parse the APK
-    let apk = apk_info::Apk::new(reader).map_err(|e| format!("Failed to parse APK: {e}"))?;
-
-    let manifest = apk
-        .manifest()
-        .map_err(|e| format!("Failed to read manifest: {e}"))?;
-
-    let package_name = manifest
-        .package_name()
-        .ok_or("Package name not found in manifest")?
-        .to_string();
-
-    let version_code = manifest.version_code().unwrap_or(0) as i64;
-    let version_name = manifest.version_name().unwrap_or("").to_string();
-
-    let min_sdk = manifest.min_sdk_version().unwrap_or(1) as i32;
-    let target_sdk = manifest.target_sdk_version().unwrap_or(min_sdk) as i32;
-
-    // Extract native ABIs from lib/ directory using zip inspection (more reliable)
+    // Extract native ABIs from lib/ directory using zip inspection
     let native_abis = extract_native_abis_from_zip(path);
     let has_native_code = !native_abis.is_empty();
 
-    // Extract permissions
-    let permissions = manifest
-        .permissions()
-        .map(|p| p.iter().map(|s| s.to_string()).collect())
-        .unwrap_or_default();
-
-    // Extract label
-    let label = manifest.label().unwrap_or(&package_name).to_string();
+    // TODO: Parse AndroidManifest.xml (binary AXML) for:
+    // - package_name, version_code, version_name
+    // - min_sdk, target_sdk
+    // - permissions, label
+    // This requires a binary AXML parser (e.g. apk-info crate or custom implementation)
 
     Ok(ApkMetadata {
-        package_name,
-        version_code,
-        version_name,
-        min_sdk,
-        target_sdk,
+        package_name: String::new(),
+        version_code: 0,
+        version_name: String::new(),
+        min_sdk: 1,
+        target_sdk: 1,
         native_abis,
-        permissions,
-        label,
+        permissions: Vec::new(),
+        label: String::new(),
         has_native_code,
     })
 }
