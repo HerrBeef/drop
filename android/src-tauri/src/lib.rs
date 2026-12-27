@@ -8,6 +8,7 @@ use tauri_plugin_deep_link::DeepLinkExt;
 mod android;
 mod app_category;
 mod cloud_save_manager;
+mod cloud_save_sync;
 mod commands;
 mod deep_link_manager;
 mod device_compat;
@@ -206,6 +207,11 @@ pub fn run() {
             commands::system::saves_conflicts,
             commands::system::saves_total_size,
             commands::system::saves_slot_count,
+            commands::system::saves_sync_list_remote,
+            commands::system::saves_sync_create_remote,
+            commands::system::saves_sync_push,
+            commands::system::saves_sync_pull,
+            commands::system::saves_sync_delete_remote,
             commands::system::lifecycle_get_state,
             commands::system::lifecycle_is_foreground,
             commands::system::lifecycle_transition,
