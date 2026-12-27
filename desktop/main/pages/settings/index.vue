@@ -30,16 +30,44 @@
         />
       </Switch>
     </div>
+
+    <div class="flex flex-row items-center justify-between">
+      <div>
+        <h3 class="text-sm font-medium leading-6 text-zinc-100">
+          Cloud save sync notifications
+        </h3>
+        <p class="mt-1 text-sm leading-6 text-zinc-400">
+          Show a notification when cloud saves may need syncing
+        </p>
+      </div>
+      <Switch
+        v-model="autoSyncEnabled"
+        :class="[
+          autoSyncEnabled ? 'bg-blue-600' : 'bg-zinc-700',
+          'relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out',
+        ]"
+      >
+        <span
+          :class="[
+            autoSyncEnabled ? 'translate-x-5' : 'translate-x-0',
+            'pointer-events-none relative inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out',
+          ]"
+        />
+      </Switch>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { Switch } from "@headlessui/vue";
 import { invoke } from "@tauri-apps/api/core";
+import { useAutoSync } from "~/composables/auto-sync";
 
 defineProps<{}>();
 
 const autostartEnabled = ref<boolean>(false);
+const { enabled: autoSyncEnabled, setEnabled: setAutoSyncEnabled } =
+  useAutoSync();
 
 // Load initial state
 invoke("get_autostart_enabled").then((enabled) => {
@@ -55,5 +83,10 @@ watch(autostartEnabled, async (newValue: boolean) => {
     // Revert the toggle if it failed
     autostartEnabled.value = !newValue;
   }
+});
+
+// Watch for auto-sync changes
+watch(autoSyncEnabled, (newValue: boolean) => {
+  setAutoSyncEnabled(newValue);
 });
 </script>
