@@ -266,17 +266,15 @@ impl DownloadManagerBuilder {
         self.active_control_flag = Some(download_agent.control_flag());
 
         let sender = self.sender.clone();
-
-        let mut download_thread_lock = lock!(self.current_download_thread);
         let app_handle = self.app_handle.clone();
 
-        *download_thread_lock = Some(tauri::async_runtime::spawn(async move {
+        let handle = tauri::async_runtime::spawn(async move {
             loop {
                 let download_result = match download_agent.download(&app_handle).await {
                     // Ok(true) is for completed and exited properly
                     Ok(v) => v,
                     Err(e) => {
-                        error!("download {:?} has error {}", download_agent.metadata(), &e);
+                        error!("download {:?} has error {}", download_agent.metadata(), e);
                         download_agent.on_error(&app_handle, &e);
                         send!(sender, DownloadManagerSignal::Error(e));
                         return;
@@ -299,7 +297,7 @@ impl DownloadManagerBuilder {
                         error!(
                             "download {:?} has validation error {}",
                             download_agent.metadata(),
-                            &e
+                            e
                         );
                         download_agent.on_error(&app_handle, &e);
                         send!(sender, DownloadManagerSignal::Error(e));
@@ -321,7 +319,10 @@ impl DownloadManagerBuilder {
                     return;
                 }
             }
-        }));
+        });
+
+        let mut download_thread_lock = lock!(self.current_download_thread);
+        *download_thread_lock = Some(handle);
 
         self.set_status(DownloadManagerStatus::Downloading);
         let active_control_flag = self.active_control_flag.clone().unwrap();

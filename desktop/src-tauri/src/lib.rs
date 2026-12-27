@@ -1,8 +1,4 @@
 #![deny(unused_must_use)]
-#![feature(fn_traits)]
-#![feature(duration_constructors)]
-#![feature(duration_millis_float)]
-#![feature(iterator_try_collect)]
 #![feature(nonpoison_mutex)]
 #![feature(sync_nonpoison)]
 #![deny(clippy::all)]
@@ -602,54 +598,6 @@ fn run_on_tray<T: FnOnce()>(f: T) {
     (f)();
 }
 
-#[cfg(test)]
-mod tray_tests {
-    use super::*;
-
-    #[test]
-    fn test_is_flatpak_returns_bool() {
-        // Should not panic; returns false in non-Flatpak environments
-        let _ = is_flatpak();
-    }
-
-    #[test]
-    fn test_tray_icon_supported_returns_bool() {
-        // Should not panic regardless of library availability
-        let _ = tray_icon_supported();
-    }
-
-    #[cfg(target_os = "linux")]
-    #[test]
-    fn test_is_flatpak_false_without_env() {
-        // In a non-Flatpak test environment, should return false
-        // (unless the test itself runs inside Flatpak)
-        if env::var("FLATPAK_ID").is_err() && !Path::new("/.flatpak-info").exists() {
-            assert!(!is_flatpak());
-        }
-    }
-
-    #[test]
-    fn test_run_on_tray_when_enabled() {
-        TRAY_DISABLED.store(false, Ordering::Relaxed);
-        let mut called = false;
-        run_on_tray(|| {
-            called = true;
-        });
-        assert!(called);
-    }
-
-    #[test]
-    fn test_run_on_tray_when_disabled() {
-        TRAY_DISABLED.store(true, Ordering::Relaxed);
-        let mut called = false;
-        run_on_tray(|| {
-            called = true;
-        });
-        assert!(!called);
-        TRAY_DISABLED.store(false, Ordering::Relaxed);
-    }
-}
-
 // TODO: Refactor
 pub async fn recieve_handshake(app: AppHandle, path: String) {
     // Tell the app we're processing
@@ -742,4 +690,52 @@ async fn recieve_handshake_logic(app: &AppHandle, path: String) -> Result<(), Re
     }
 
     Ok(())
+}
+
+#[cfg(test)]
+mod tray_tests {
+    use super::*;
+
+    #[test]
+    fn test_is_flatpak_returns_bool() {
+        // Should not panic; returns false in non-Flatpak environments
+        let _ = is_flatpak();
+    }
+
+    #[test]
+    fn test_tray_icon_supported_returns_bool() {
+        // Should not panic regardless of library availability
+        let _ = tray_icon_supported();
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn test_is_flatpak_false_without_env() {
+        // In a non-Flatpak test environment, should return false
+        // (unless the test itself runs inside Flatpak)
+        if env::var("FLATPAK_ID").is_err() && !Path::new("/.flatpak-info").exists() {
+            assert!(!is_flatpak());
+        }
+    }
+
+    #[test]
+    fn test_run_on_tray_when_enabled() {
+        TRAY_DISABLED.store(false, Ordering::Relaxed);
+        let mut called = false;
+        run_on_tray(|| {
+            called = true;
+        });
+        assert!(called);
+    }
+
+    #[test]
+    fn test_run_on_tray_when_disabled() {
+        TRAY_DISABLED.store(true, Ordering::Relaxed);
+        let mut called = false;
+        run_on_tray(|| {
+            called = true;
+        });
+        assert!(!called);
+        TRAY_DISABLED.store(false, Ordering::Relaxed);
+    }
 }

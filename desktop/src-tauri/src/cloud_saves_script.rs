@@ -8,9 +8,6 @@ use serde::{Deserialize, Serialize};
 /// Prevents infinite loops and runaway scripts.
 const SCRIPT_FUEL_LIMIT: u64 = 100_000;
 
-/// Maximum depth for glob pattern searches.
-const MAX_GLOB_DEPTH: usize = 10;
-
 /// Maximum number of files a script can return.
 const MAX_SCRIPT_FILES: usize = 10_000;
 

@@ -127,7 +127,8 @@ pub fn spawn_update(progress: &Arc<ProgressObject>) {
     let last_update_time = LAST_UPDATE_TIME.load(Ordering::SeqCst);
     let time_since_last_update = Instant::now()
         .duration_since(last_update_time)
-        .as_millis_f64();
+        .as_secs_f64()
+        * 1000.0;
     if time_since_last_update < 250.0 {
         return;
     }

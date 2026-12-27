@@ -1,7 +1,6 @@
-#![feature(nonpoison_mutex)]
 #![feature(sync_nonpoison)]
+#![feature(nonpoison_mutex)]
 #![feature(extend_one)]
-#![feature(vec_try_remove)]
 
 use std::{
     ops::Deref,
