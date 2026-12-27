@@ -171,6 +171,7 @@
         </div>
       </div>
     </div>
+
     <!-- Audit Log Section -->
     <div class="border-t border-zinc-800 pt-6 mt-6">
       <button
@@ -205,7 +206,8 @@
             </div>
             <div class="flex items-center gap-2 mt-1">
               <span class="text-xs text-zinc-500">
-                by {{ entry.user?.displayName ?? entry.user?.username ?? "system" }}
+                by
+                {{ entry.user?.displayName ?? entry.user?.username ?? "system" }}
               </span>
               <span
                 class="text-xs px-1.5 py-0.5 rounded"

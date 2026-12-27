@@ -82,12 +82,8 @@ pub fn parse_apk<P: AsRef<Path>>(path: P) -> Result<ApkMetadata, String> {
         ApkFileType::Xapk | ApkFileType::Apkm | ApkFileType::Apks => {
             parse_split_apk(path, file_type)
         }
-        ApkFileType::Aab => {
-            Err("AAB parsing is not supported — convert to APK first".into())
-        }
-        ApkFileType::Unknown => {
-            Err(format!("Unknown file type: {}", path.display()))
-        }
+        ApkFileType::Aab => Err("AAB parsing is not supported — convert to APK first".into()),
+        ApkFileType::Unknown => Err(format!("Unknown file type: {}", path.display())),
     }
 }
 
