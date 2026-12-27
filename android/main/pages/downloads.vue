@@ -191,6 +191,8 @@
 <script setup lang="ts">
 import { ArrowDownTrayIcon } from "@heroicons/vue/24/outline";
 
+const formatBytes = useFormatBytes();
+
 type Invoke = <T>(cmd: string, args?: Record<string, unknown>) => Promise<T>;
 
 async function getInvoke(): Promise<Invoke> {
@@ -414,13 +416,6 @@ function statusLabel(status: string): string {
     default:
       return status;
   }
-}
-
-function formatBytes(bytes: number): string {
-  if (bytes === 0) return "0 B";
-  const units = ["B", "KB", "MB", "GB"];
-  const i = Math.floor(Math.log(bytes) / Math.log(1024));
-  return `${(bytes / Math.pow(1024, i)).toFixed(1)} ${units[i]}`;
 }
 
 onMounted(() => {

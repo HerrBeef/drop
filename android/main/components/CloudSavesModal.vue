@@ -229,6 +229,7 @@ const props = defineProps<{
 }>();
 
 const scriptBrowserOpen = ref(false);
+const formatBytes = useFormatBytes();
 
 const {
   slots,
@@ -306,12 +307,6 @@ function syncStatusClass(status: SaveSyncStatus): string {
     error: "text-red-400",
   };
   return classes[status] || "text-zinc-400";
-}
-
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 function formatDate(iso: string): string {
