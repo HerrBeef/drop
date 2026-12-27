@@ -116,6 +116,12 @@
         New Slot
       </LoadingButton>
       <button
+        @click="() => (scriptBrowserOpen = true)"
+        class="mt-2 w-full rounded-md bg-zinc-700 px-4 py-2 text-sm font-semibold text-white hover:bg-zinc-600 sm:mt-0 sm:w-fit"
+      >
+        Browse Scripts
+      </button>
+      <button
         @click="() => handleCheckConflicts()"
         :disabled="loading"
         class="mt-2 w-full rounded-md bg-zinc-700 px-4 py-2 text-sm font-semibold text-white hover:bg-zinc-600 disabled:opacity-50 sm:mt-0 sm:w-fit"
@@ -130,6 +136,8 @@
       </button>
     </template>
   </ModalTemplate>
+
+  <ScriptBrowserModal v-model="scriptBrowserOpen" :game-id="gameId" />
 </template>
 
 <script setup lang="ts">
@@ -143,6 +151,8 @@ const props = defineProps<{
   gameId: string;
   gameName: string;
 }>();
+
+const scriptBrowserOpen = ref(false);
 
 const {
   slots,
