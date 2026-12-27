@@ -71,18 +71,134 @@ pub fn check_compatibility(
 
 /// Parses an APK file and extracts metadata.
 ///
-/// On Android and desktop, this uses the `apk-info` crate (to be integrated).
-/// Currently returns an error pointing to the not-yet-implemented parser.
-pub fn parse_apk<P: AsRef<Path>>(_path: P) -> Result<ApkMetadata, String> {
-    // TODO: Integrate apk-info crate for real APK parsing.
-    // The apk-info crate (https://crates.io/crates/apk-info) provides:
-    // - AXML parsing for AndroidManifest.xml
-    // - Package name, versionCode, versionName extraction
-    // - minSdk/targetSdk from uses-sdk
-    // - Native ABI detection from lib/ directory
-    // - Permission extraction
-    // - Certificate/signature info
-    Err("APK parsing not yet implemented — apk-info crate integration pending".into())
+/// Currently extracts native ABIs from the lib/ directory via ZIP inspection.
+/// Full manifest parsing (package name, versionCode, permissions, etc.)
+/// requires binary AXML parsing which is not yet implemented.
+///
+/// Supports: APK, XAPK, APKM, APKS (split formats extract base APK first).
+/// AAB files are not supported.
+pub fn parse_apk<P: AsRef<Path>>(path: P) -> Result<ApkMetadata, String> {
+    let path = path.as_ref();
+    let file_type = ApkFileType::from_path(path);
+
+    match file_type {
+        ApkFileType::Apk => parse_single_apk(path),
+        ApkFileType::Xapk | ApkFileType::Apkm | ApkFileType::Apks => {
+            parse_split_apk(path, file_type)
+        }
+        ApkFileType::Aab => Err("AAB parsing is not supported — convert to APK first".into()),
+        ApkFileType::Unknown => Err(format!("Unknown file type: {}", path.display())),
+    }
+}
+
+/// Parse a single APK file.
+///
+/// Extracts native ABIs from the lib/ directory via ZIP inspection.
+/// Full manifest parsing (package name, versionCode, permissions, etc.)
+/// requires binary AXML parsing which is not yet implemented.
+fn parse_single_apk(path: &Path) -> Result<ApkMetadata, String> {
+    // Extract native ABIs from lib/ directory using zip inspection
+    let native_abis = extract_native_abis_from_zip(path);
+    let has_native_code = !native_abis.is_empty();
+
+    // TODO: Parse AndroidManifest.xml (binary AXML) for:
+    // - package_name, version_code, version_name
+    // - min_sdk, target_sdk
+    // - permissions, label
+    // This requires a binary AXML parser (e.g. apk-info crate or custom implementation)
+
+    Ok(ApkMetadata {
+        package_name: String::new(),
+        version_code: 0,
+        version_name: String::new(),
+        min_sdk: 1,
+        target_sdk: 1,
+        native_abis,
+        permissions: Vec::new(),
+        label: String::new(),
+        has_native_code,
+    })
+}
+
+/// Parse a split APK format (XAPK/APKM/APKS) by extracting and parsing the base APK.
+fn parse_split_apk(path: &Path, _file_type: ApkFileType) -> Result<ApkMetadata, String> {
+    use std::io::Read;
+
+    let file = std::fs::File::open(path).map_err(|e| format!("Failed to open split APK: {e}"))?;
+
+    let mut archive =
+        zip::ZipArchive::new(file).map_err(|e| format!("Failed to read split APK archive: {e}"))?;
+
+    // Find the base APK (usually manifest.json for XAPK, or the largest .apk file)
+    let mut base_apk_data: Option<Vec<u8>> = None;
+
+    for i in 0..archive.len() {
+        let mut entry = archive
+            .by_index(i)
+            .map_err(|e| format!("Failed to read archive entry: {e}"))?;
+
+        let name = entry.name().to_string();
+
+        // For XAPK, look for the main APK referenced in manifest.json
+        // For APKM/APKS, look for the largest .apk file (usually the base)
+        if name.ends_with(".apk") {
+            let mut data = Vec::new();
+            entry
+                .read_to_end(&mut data)
+                .map_err(|e| format!("Failed to read APK entry: {e}"))?;
+
+            // Use the first/largest APK as the base
+            if base_apk_data.is_none() || data.len() > base_apk_data.as_ref().unwrap().len() {
+                base_apk_data = Some(data);
+            }
+        }
+    }
+
+    let apk_data = base_apk_data.ok_or("No APK file found in split archive")?;
+
+    // Write to temp file and parse
+    let temp_dir = std::env::temp_dir();
+    let temp_path = temp_dir.join(format!("headwater_apk_parse_{}.apk", uuid::Uuid::new_v4()));
+    std::fs::write(&temp_path, &apk_data).map_err(|e| format!("Failed to write temp APK: {e}"))?;
+
+    let result = parse_single_apk(&temp_path);
+
+    // Clean up temp file
+    let _ = std::fs::remove_file(&temp_path);
+
+    result
+}
+
+/// Extract native ABIs from the APK's lib/ directory using zip archive inspection.
+fn extract_native_abis_from_zip(path: &Path) -> Vec<String> {
+    let mut abis = Vec::new();
+
+    let file = match std::fs::File::open(path) {
+        Ok(f) => f,
+        Err(_) => return abis,
+    };
+
+    let mut archive = match zip::ZipArchive::new(file) {
+        Ok(a) => a,
+        Err(_) => return abis,
+    };
+
+    for i in 0..archive.len() {
+        if let Ok(entry) = archive.by_index(i) {
+            let name = entry.name();
+            if name.starts_with("lib/") {
+                let parts: Vec<&str> = name.split('/').collect();
+                if parts.len() >= 3 {
+                    let abi = parts[1];
+                    if KNOWN_ABIS.contains(&abi) && !abis.iter().any(|a| a == abi) {
+                        abis.push(abi.to_string());
+                    }
+                }
+            }
+        }
+    }
+
+    abis
 }
 
 /// Validates that a package name follows Android conventions.

@@ -25,6 +25,7 @@ uuid = { version = "1.10.0", features = ["v4"] }
 bytes = "1.10.1"
 futures-util = "0.3.31"
 zstd = "0.13"
+zip = { version = "2", default-features = false, features = ["deflate"] }
 
 # Android-specific dependencies
 [target.'cfg(target_os = "android")'.dependencies]

@@ -5,6 +5,35 @@
         Cloud Saves — {{ gameName }}
       </DialogTitle>
 
+      <!-- Per-game auto-sync toggle -->
+      <div
+        class="flex flex-row items-center justify-between rounded-lg bg-zinc-800/50 p-3"
+      >
+        <div>
+          <p class="text-sm font-medium text-zinc-100">
+            Auto-sync this game
+          </p>
+          <p class="text-xs text-zinc-400">
+            Include in "Sync All" and auto-sync notifications
+          </p>
+        </div>
+        <Switch
+          :model-value="autoSyncGameEnabled"
+          :class="[
+            autoSyncGameEnabled ? 'bg-blue-600' : 'bg-zinc-700',
+            'relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out',
+          ]"
+          @update:model-value="handleAutoSyncToggle"
+        >
+          <span
+            :class="[
+              autoSyncGameEnabled ? 'translate-x-5' : 'translate-x-0',
+              'pointer-events-none relative inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out',
+            ]"
+          />
+        </Switch>
+      </div>
+
       <div v-if="error" class="rounded-md bg-red-600/10 p-4">
         <p class="text-sm text-red-500">{{ error }}</p>
       </div>
@@ -141,10 +170,11 @@
 </template>
 
 <script setup lang="ts">
-import { DialogTitle } from "@headlessui/vue";
+import { DialogTitle, Switch } from "@headlessui/vue";
 import { CloudIcon, TrashIcon } from "@heroicons/vue/24/outline";
 import { open as dialogOpen } from "@tauri-apps/plugin-dialog";
 import { useCloudSaves } from "~/composables/cloud-saves";
+import { useAutoSync } from "~/composables/auto-sync";
 
 const open = defineModel<boolean>({ default: false });
 const props = defineProps<{
@@ -153,6 +183,14 @@ const props = defineProps<{
 }>();
 
 const scriptBrowserOpen = ref(false);
+
+const { isGameEnabled, setGameEnabled } = useAutoSync();
+const autoSyncGameEnabled = ref(isGameEnabled(props.gameId));
+
+function handleAutoSyncToggle(value: boolean) {
+  autoSyncGameEnabled.value = value;
+  setGameEnabled(props.gameId, props.gameName, value);
+}
 
 const {
   slots,

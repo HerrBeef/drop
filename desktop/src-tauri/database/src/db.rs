@@ -58,19 +58,19 @@ fn load_or_create_key() -> [u8; 32] {
 
     // Fall back to file-based storage in the data directory
     let key_path = DATA_ROOT_DIR.join(".db_key");
-    if key_path.exists() {
-        if let Ok(data) = std::fs::read(&key_path) {
-            if data.len() == 32 {
-                let mut key = [0u8; 32];
-                key.copy_from_slice(&data);
-                return key;
-            }
-            warn!("Key file has unexpected length, regenerating");
+    if key_path.exists()
+        && let Ok(data) = std::fs::read(&key_path)
+    {
+        if data.len() == 32 {
+            let mut key = [0u8; 32];
+            key.copy_from_slice(&data);
+            return key;
         }
+        warn!("Key file has unexpected length, regenerating");
     }
 
     let key = generate_random_key();
-    if let Err(e) = std::fs::write(&key_path, &key) {
+    if let Err(e) = std::fs::write(&key_path, key) {
         warn!("Failed to write key file: {e}");
     } else {
         info!("Created new database key in file storage");
