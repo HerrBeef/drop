@@ -55,6 +55,7 @@ use utils::app_emit;
 
 mod client;
 mod cloud_saves;
+mod cloud_saves_script;
 mod collections;
 mod download_manager;
 mod downloads;
@@ -308,6 +309,8 @@ pub fn run() {
             cloud_saves::cloud_saves_delete,
             cloud_saves::cloud_saves_backup,
             cloud_saves::cloud_saves_restore,
+            cloud_saves::cloud_saves_detect,
+            cloud_saves::cloud_saves_backup_script,
         ])
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_dialog::init())

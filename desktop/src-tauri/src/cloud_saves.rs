@@ -10,6 +10,8 @@ use remote::{
     utils::DROP_CLIENT_ASYNC,
 };
 
+use crate::cloud_saves_script::{ScriptContext, ScriptResult, execute_save_script};
+
 /// Save slot information as returned by the server API.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -384,6 +386,48 @@ fn copy_dir_all(source: &Path, target: &Path) -> Result<(), String> {
     }
 
     Ok(())
+}
+
+/// Execute a Rhai save detection script and return discovered paths.
+/// This is a dry run — no backup is performed.
+#[tauri::command]
+pub fn cloud_saves_detect(
+    game_id: String,
+    game_name: String,
+    script: String,
+) -> Result<ScriptResult, String> {
+    let context = ScriptContext {
+        game_id,
+        game_name,
+        game_dir: None,
+    };
+    execute_save_script(&script, &context)
+}
+
+/// Execute a Rhai save detection script and back up the discovered paths.
+#[tauri::command]
+pub async fn cloud_saves_backup_script(
+    game_id: String,
+    game_name: String,
+    slot_index: u32,
+    script: String,
+) -> Result<ScriptResult, String> {
+    let context = ScriptContext {
+        game_id: game_id.clone(),
+        game_name,
+        game_dir: None,
+    };
+
+    let result = execute_save_script(&script, &context)?;
+
+    if result.paths.is_empty() {
+        return Err("Script found no save files".to_owned());
+    }
+
+    // Reuse the existing backup flow
+    cloud_saves_backup(game_id, slot_index, result.paths.clone()).await?;
+
+    Ok(result)
 }
 
 #[cfg(test)]
