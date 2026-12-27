@@ -175,6 +175,9 @@ model GameVersion {
   // Android-specific fields
   versionCode Int? // Android versionCode (monotonic integer for update comparison)
   androidAbis String[] @default([]) // Supported ABIs: arm64-v8a, armeabi-v7a, x86_64
+  minSdk     Int? // Minimum Android SDK version required
+  targetSdk  Int? // Target Android SDK version
+  changelog  String? // Changelog for this version
 
   requiredContent  GameVersion[] @relation(name: "requiredContent")
   requiringContent GameVersion[] @relation(name: "requiredContent")

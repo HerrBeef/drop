@@ -180,6 +180,39 @@ class SaveScriptsManager {
   }
 
   /**
+   * Get a specific Ludusavi manifest by game slug.
+   * Only searches the manifests/ directory.
+   */
+  async getLudusaviManifest(slug: string): Promise<SaveScriptContent | null> {
+    const cacheKey = `ludusavi:${slug}`;
+    const cached = await this.contentCache.get(cacheKey);
+    if (cached !== null && cached !== undefined) {
+      return cached as SaveScriptContent;
+    }
+
+    const result = await this.fetchContent("manifests", slug, "ludusavi");
+    if (result !== null) {
+      await this.contentCache.set(cacheKey, result, { ttl: CACHE_TTL });
+    }
+    return result;
+  }
+
+  /**
+   * List all available Ludusavi manifests from the community repo.
+   */
+  async listLudusaviManifests(): Promise<SaveScriptEntry[]> {
+    const cacheKey = "ludusavi:all";
+    const cached = await this.listCache.get(cacheKey);
+    if (cached !== null && cached !== undefined) {
+      return cached as SaveScriptEntry[];
+    }
+
+    const manifests = await this.fetchDirectory("manifests", "ludusavi");
+    await this.listCache.set(cacheKey, manifests, { ttl: CACHE_TTL });
+    return manifests;
+  }
+
+  /**
    * Clear all cached scripts (useful for forcing a refresh).
    */
   async clearCache(): Promise<void> {

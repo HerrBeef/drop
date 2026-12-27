@@ -171,6 +171,57 @@
         </div>
       </div>
     </div>
+    <!-- Audit Log Section -->
+    <div class="border-t border-zinc-800 pt-6 mt-6">
+      <button
+        class="flex items-center gap-2 text-sm font-medium text-zinc-300 hover:text-zinc-100"
+        @click="() => (showAuditLog = !showAuditLog)"
+      >
+        <span>{{ showAuditLog ? "▼" : "▶" }}</span>
+        Verification Audit Log
+      </button>
+
+      <div v-if="showAuditLog" class="mt-4 space-y-3">
+        <div v-if="auditLoading" class="text-center py-4 text-zinc-500">
+          Loading audit log...
+        </div>
+        <div
+          v-else-if="auditEntries.length === 0"
+          class="text-center py-4 text-zinc-500"
+        >
+          No verification actions recorded yet
+        </div>
+        <div v-else class="space-y-2">
+          <div
+            v-for="entry in auditEntries"
+            :key="entry.id"
+            class="rounded-lg bg-zinc-800/50 p-3 text-sm"
+          >
+            <div class="flex items-center justify-between">
+              <span class="text-zinc-200">{{ entry.description }}</span>
+              <span class="text-xs text-zinc-500">
+                {{ formatAuditDate(entry.createdAt) }}
+              </span>
+            </div>
+            <div class="flex items-center gap-2 mt-1">
+              <span class="text-xs text-zinc-500">
+                by {{ entry.user?.displayName ?? entry.user?.username ?? "system" }}
+              </span>
+              <span
+                class="text-xs px-1.5 py-0.5 rounded"
+                :class="
+                  entry.success
+                    ? 'bg-green-900/50 text-green-400'
+                    : 'bg-red-900/50 text-red-400'
+                "
+              >
+                {{ entry.success ? "success" : "failed" }}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -213,6 +264,60 @@ const activeFilter = ref("ALL");
 const expandedSlug = ref<string | null>(null);
 const scriptContents = ref<Record<string, string>>({});
 const notesMap = ref<Record<string, string>>({});
+
+// Audit log state
+const showAuditLog = ref(false);
+const auditEntries = ref<
+  Array<{
+    id: string;
+    description: string;
+    createdAt: string;
+    success: boolean;
+    user: { username: string; displayName: string } | null;
+  }>
+>([]);
+const auditLoading = ref(false);
+
+async function loadAuditLog() {
+  auditLoading.value = true;
+  try {
+    const response = await $fetch<{
+      entries: Array<{
+        id: string;
+        description: string;
+        createdAt: string;
+        success: boolean;
+        user: { username: string; displayName: string } | null;
+      }>;
+    }>("/api/v1/admin/audit", {
+      params: { eventName: "admin:script:verify", pageSize: 20 },
+    });
+    auditEntries.value = response.entries;
+  } catch {
+    // Ignore — audit log may not be accessible
+  } finally {
+    auditLoading.value = false;
+  }
+}
+
+function formatAuditDate(iso: string): string {
+  try {
+    return new Date(iso).toLocaleDateString(undefined, {
+      month: "short",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  } catch {
+    return iso;
+  }
+}
+
+watch(showAuditLog, (visible) => {
+  if (visible && auditEntries.value.length === 0) {
+    loadAuditLog();
+  }
+});
 
 const filters = computed(() => [
   { value: "ALL", label: "All" },
@@ -288,6 +393,10 @@ async function verifyScript(slug: string, status: string) {
     message.value = "Script verification updated";
     messageError.value = false;
     await loadScripts();
+    // Refresh audit log if visible
+    if (showAuditLog.value) {
+      await loadAuditLog();
+    }
   } catch (e) {
     message.value = `Failed to update: ${e}`;
     messageError.value = true;
