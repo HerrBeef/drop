@@ -34,6 +34,76 @@ pub struct SyncResult {
     pub errors: Vec<String>,
 }
 
+/// A community script entry from the server.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ScriptEntry {
+    pub name: String,
+    pub slug: String,
+    #[serde(rename = "type")]
+    pub script_type: String,
+    pub download_url: String,
+    pub html_url: String,
+    #[serde(default)]
+    pub average_rating: f64,
+    #[serde(default)]
+    pub total_ratings: i64,
+    #[serde(default = "default_verification_status")]
+    pub verification_status: String,
+}
+
+fn default_verification_status() -> String {
+    "PENDING".to_owned()
+}
+
+/// Full content of a community script.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ScriptContent {
+    pub name: String,
+    pub slug: String,
+    #[serde(rename = "type")]
+    pub script_type: String,
+    pub content: String,
+}
+
+/// A single rating entry for a script.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ScriptRatingEntry {
+    pub rating: i32,
+    pub comment: Option<String>,
+    pub created_at: String,
+    pub user: ScriptRatingUser,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ScriptRatingUser {
+    pub username: String,
+    pub display_name: String,
+}
+
+/// Verification info for a script.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ScriptVerificationInfo {
+    pub status: String,
+    pub notes: Option<String>,
+}
+
+/// Ratings info for a script.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ScriptRatingInfo {
+    pub slug: String,
+    pub ratings: Vec<ScriptRatingEntry>,
+    pub average_rating: f64,
+    pub total_ratings: i64,
+    pub verification: ScriptVerificationInfo,
+    pub user_rating: Option<i32>,
+}
+
 impl SyncResult {
     pub fn new() -> Self {
         Self {
@@ -328,6 +398,126 @@ impl CloudSaveSync {
         }
 
         Ok(restored)
+    }
+
+    /// List available community scripts from the server.
+    pub async fn list_scripts(&self) -> Result<Vec<ScriptEntry>, String> {
+        let url = format!("{}/api/v1/client/saves/scripts", self.base_url()?);
+        debug!("Fetching scripts: {url}");
+
+        let response = self
+            .client
+            .get(&url)
+            .header("Authorization", self.auth_header()?)
+            .send()
+            .await
+            .map_err(|e| format!("Request failed: {e}"))?;
+
+        if response.status() != 200 {
+            let status = response.status();
+            let body = response.text().await.unwrap_or_default();
+            return Err(format!("Server returned {status}: {body}"));
+        }
+
+        response
+            .json()
+            .await
+            .map_err(|e| format!("Failed to parse response: {e}"))
+    }
+
+    /// Get a specific script's content from the server.
+    pub async fn get_script(&self, slug: &str) -> Result<ScriptContent, String> {
+        let url = format!("{}/api/v1/client/saves/scripts/{}", self.base_url()?, slug);
+        debug!("Fetching script: {url}");
+
+        let response = self
+            .client
+            .get(&url)
+            .header("Authorization", self.auth_header()?)
+            .send()
+            .await
+            .map_err(|e| format!("Request failed: {e}"))?;
+
+        if response.status() != 200 {
+            let status = response.status();
+            let body = response.text().await.unwrap_or_default();
+            return Err(format!("Server returned {status}: {body}"));
+        }
+
+        response
+            .json()
+            .await
+            .map_err(|e| format!("Failed to parse response: {e}"))
+    }
+
+    /// Get ratings for a script from the server.
+    pub async fn get_script_ratings(&self, slug: &str) -> Result<ScriptRatingInfo, String> {
+        let url = format!(
+            "{}/api/v1/client/saves/scripts/{}/ratings",
+            self.base_url()?,
+            slug
+        );
+        debug!("Fetching ratings: {url}");
+
+        let response = self
+            .client
+            .get(&url)
+            .header("Authorization", self.auth_header()?)
+            .send()
+            .await
+            .map_err(|e| format!("Request failed: {e}"))?;
+
+        if response.status() != 200 {
+            let status = response.status();
+            let body = response.text().await.unwrap_or_default();
+            return Err(format!("Server returned {status}: {body}"));
+        }
+
+        response
+            .json()
+            .await
+            .map_err(|e| format!("Failed to parse response: {e}"))
+    }
+
+    /// Submit a rating for a script.
+    pub async fn submit_rating(
+        &self,
+        slug: &str,
+        rating: i32,
+        comment: Option<String>,
+    ) -> Result<(), String> {
+        if !(1..=5).contains(&rating) {
+            return Err("Rating must be between 1 and 5".to_owned());
+        }
+
+        let url = format!(
+            "{}/api/v1/client/saves/scripts/{}/ratings",
+            self.base_url()?,
+            slug
+        );
+        debug!("Submitting rating: {url}");
+
+        let body = serde_json::json!({
+            "rating": rating,
+            "comment": comment,
+        });
+
+        let response = self
+            .client
+            .post(&url)
+            .header("Authorization", self.auth_header()?)
+            .json(&body)
+            .send()
+            .await
+            .map_err(|e| format!("Request failed: {e}"))?;
+
+        if response.status() != 200 {
+            let status = response.status();
+            let body = response.text().await.unwrap_or_default();
+            return Err(format!("Server returned {status}: {body}"));
+        }
+
+        Ok(())
     }
 }
 

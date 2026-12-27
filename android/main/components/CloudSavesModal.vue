@@ -69,6 +69,12 @@
               {{ loading ? "..." : "Sync Now" }}
             </button>
             <button
+              @click="() => (scriptBrowserOpen = true)"
+              class="py-2 px-4 bg-zinc-800 hover:bg-zinc-700 rounded-lg text-sm font-medium transition-colors"
+            >
+              Scripts
+            </button>
+            <button
               @click="handleRefresh"
               :disabled="loading"
               class="py-2 px-4 bg-zinc-800 hover:bg-zinc-700 disabled:opacity-50 rounded-lg text-sm font-medium transition-colors"
@@ -200,6 +206,12 @@
       </div>
     </Transition>
   </Teleport>
+
+  <ScriptBrowserModal
+    v-model="scriptBrowserOpen"
+    :package-name="packageName"
+    :game-id="gameId"
+  />
 </template>
 
 <script setup lang="ts">
@@ -215,6 +227,8 @@ const props = defineProps<{
   gameId: string;
   gameName: string;
 }>();
+
+const scriptBrowserOpen = ref(false);
 
 const {
   slots,
