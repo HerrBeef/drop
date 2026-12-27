@@ -205,6 +205,7 @@ import {
   ClipboardDocumentListIcon,
   ChartBarIcon,
   CubeIcon,
+  CloudIcon,
 } from "@heroicons/vue/24/outline";
 import type { NavigationItem } from "~/composables/types";
 import { useCurrentNavigationIndex } from "~/composables/current-page-engine";
@@ -262,6 +263,12 @@ const navigation: Array<NavigationItem & { icon: Component }> = [
     route: "/admin/audit",
     prefix: "/admin/audit",
     icon: ClipboardDocumentListIcon,
+  },
+  {
+    label: $t("header.admin.saves"),
+    route: "/admin/saves/scripts",
+    prefix: "/admin/saves",
+    icon: CloudIcon,
   },
   {
     label: $t("header.admin.settings.title"),
