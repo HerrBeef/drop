@@ -386,6 +386,7 @@
       "metadata": "Meta",
       "playtime": "Playtime",
       "redistributables": "Redistributables",
+      "saves": "Save Scripts",
       "settings": {
         "general": "General Settings",
         "store": "Store",
@@ -810,6 +811,34 @@
       "title": "Playtime",
       "totalPlaytime": "Total playtime across all players",
       "username": "Username"
+    }
+  },
+  "saves": {
+    "admin": {
+      "filterAll": "All",
+      "filterNeedsWork": "Needs Work",
+      "filterPending": "Pending",
+      "filterRejected": "Rejected",
+      "filterVerified": "Verified",
+      "hideScript": "Hide Script",
+      "needsWork": "Needs Work",
+      "needsWorkAction": "Needs Work",
+      "noScripts": "No community scripts found",
+      "notes": "Notes",
+      "notesPlaceholder": "Add verification notes...",
+      "pending": "Pending",
+      "rating": "rating",
+      "ratings": "ratings",
+      "reject": "Reject",
+      "rejected": "Rejected",
+      "subheader": "Review and verify community-contributed save detection scripts",
+      "submittedBy": "Submitted by",
+      "title": "Save Script Moderation",
+      "verified": "Verified",
+      "verify": "Verify",
+      "verifyError": "Failed to update verification",
+      "verifySuccess": "Script verification updated",
+      "viewScript": "View Script"
     }
   },
   "selectLanguage": "Select language",
