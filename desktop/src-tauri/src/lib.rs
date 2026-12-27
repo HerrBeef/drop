@@ -314,6 +314,8 @@ pub fn run() {
             cloud_saves::cloud_saves_backup_script,
             cloud_saves::cloud_saves_detect_ludusavi,
             cloud_saves::cloud_saves_backup_ludusavi,
+            cloud_saves::cloud_saves_list_scripts,
+            cloud_saves::cloud_saves_get_script,
         ])
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_dialog::init())
