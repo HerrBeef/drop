@@ -11,8 +11,17 @@ export interface SaveSlotInfo {
   historyChecksums: string[];
 }
 
+export interface SaveConflictInfo {
+  slotIndex: number;
+  localChecksum: string;
+  remoteChecksum: string;
+  hasLocal: boolean;
+  hasRemote: boolean;
+}
+
 export function useCloudSaves(gameId: string) {
   const slots = ref<SaveSlotInfo[]>([]);
+  const conflicts = ref<SaveConflictInfo[]>([]);
   const loading = ref(false);
   const error = ref<string | null>(null);
 
@@ -107,8 +116,57 @@ export function useCloudSaves(gameId: string) {
     }
   }
 
+  async function detectConflicts(paths: string[]): Promise<SaveConflictInfo[]> {
+    loading.value = true;
+    error.value = null;
+    try {
+      const result = await invoke<SaveConflictInfo[]>(
+        "cloud_saves_detect_conflicts",
+        {
+          gameId,
+          paths,
+        },
+      );
+      conflicts.value = result;
+      return result;
+    } catch (e) {
+      error.value = `Failed to detect conflicts: ${e}`;
+      return [];
+    } finally {
+      loading.value = false;
+    }
+  }
+
+  async function resolveConflict(
+    slotIndex: number,
+    keepLocal: boolean,
+    paths: string[],
+  ): Promise<string | null> {
+    loading.value = true;
+    error.value = null;
+    try {
+      const message = await invoke<string>("cloud_saves_resolve_conflict", {
+        gameId,
+        slotIndex,
+        keepLocal,
+        paths,
+      });
+      await listSlots();
+      conflicts.value = conflicts.value.filter(
+        (c) => c.slotIndex !== slotIndex,
+      );
+      return message;
+    } catch (e) {
+      error.value = `Failed to resolve conflict: ${e}`;
+      return null;
+    } finally {
+      loading.value = false;
+    }
+  }
+
   return {
     slots,
+    conflicts,
     loading,
     error,
     listSlots,
@@ -116,5 +174,7 @@ export function useCloudSaves(gameId: string) {
     deleteSlot,
     backupSlot,
     restoreSlot,
+    detectConflicts,
+    resolveConflict,
   };
 }
