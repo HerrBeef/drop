@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://herrbeef.github.io/drop/docs/sitemap-index.xml
+Sitemap: https://herrbeef.github.io/headwater/docs/sitemap-index.xml

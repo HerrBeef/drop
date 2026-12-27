@@ -161,7 +161,10 @@ const navigation = computed(() => ({
     },
   ],
   about: [
-    { name: t("footer.aboutDrop"), href: "https://herrbeef.github.io/drop/" },
+    {
+      name: t("footer.aboutDrop"),
+      href: "https://herrbeef.github.io/headwater/",
+    },
   ],
   social: [
     {

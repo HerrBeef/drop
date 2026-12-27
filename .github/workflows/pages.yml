@@ -65,14 +65,14 @@ jobs:
         working-directory: sites/promo
         run: pnpm run build
         env:
-          PAGES_BASE_PATH: /drop
+          PAGES_BASE_PATH: /headwater
 
       - name: Build docs site with Astro
         working-directory: sites/docs
         run: pnpm run build
 
-      # Nest the Starlight docs (built with base: "/drop/docs") inside the promo export
-      # so both ship from a single GitHub Pages deployment at /drop/docs.
+      # Nest the Starlight docs (built with base: "/headwater/docs") inside the promo export
+      # so both ship from a single GitHub Pages deployment at /headwater/docs.
       - name: Assemble docs into /docs
         run: |
           rm -rf sites/promo/dist/docs

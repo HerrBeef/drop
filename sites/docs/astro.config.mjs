@@ -85,6 +85,6 @@ export default defineConfig({
       customCss: ["./src/styles/drop.css"],
     }),
   ],
-  site: "https://herrbeef.github.io/drop",
-  base: "/drop/docs",
+  site: "https://herrbeef.github.io/headwater",
+  base: "/headwater/docs",
 });
