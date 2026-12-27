@@ -48,7 +48,7 @@ pub fn resolve(meta: &mut CloudSaveMetadata) -> Result<File, BackupError> {
         let f = match std::fs::metadata(&path) {
             Ok(m) => m,
             Err(e) => {
-                warn!("Could not read metadata for {:?}: {}", &path, e);
+                warn!("Could not read metadata for {:?}: {}", path, e);
                 continue;
             }
         };

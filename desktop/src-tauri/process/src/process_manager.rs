@@ -159,7 +159,7 @@ impl ProcessManager<'_> {
             return Ok(());
         }
 
-        debug!("process for {:?} exited with {:?}", &game_id, result);
+        debug!("process for {:?} exited with {:?}", game_id, result);
 
         let process = match self.processes.remove(&game_id) {
             Some(process) => process,
@@ -175,7 +175,7 @@ impl ProcessManager<'_> {
             .installed_game_version
             .get(&game_id)
             .cloned()
-            .unwrap_or_else(|| panic!("Could not get installed version of {}", &game_id));
+            .unwrap_or_else(|| panic!("Could not get installed version of {}", game_id));
         db_handle.applications.transient_statuses.remove(&meta);
 
         let setup_required = matches!(
@@ -395,7 +395,7 @@ impl ProcessManager<'_> {
 
         debug!(
             "Launching process {:?} with version {:?}",
-            &game_id,
+            game_id,
             db_lock.applications.game_versions.get(version_name)
         );
 
@@ -417,14 +417,14 @@ impl ProcessManager<'_> {
             .truncate(true)
             .read(true)
             .create(true)
-            .open(game_log_folder.join(format!("{}-{}.log", &meta.version, current_time)))?;
+            .open(game_log_folder.join(format!("{}-{}.log", meta.version, current_time)))?;
 
         let error_file = OpenOptions::new()
             .write(true)
             .truncate(true)
             .read(true)
             .create(true)
-            .open(game_log_folder.join(format!("{}-{}-error.log", &meta.version, current_time)))?;
+            .open(game_log_folder.join(format!("{}-{}-error.log", meta.version, current_time)))?;
 
         let target_platform = meta.target_platform;
 
