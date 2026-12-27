@@ -2,6 +2,8 @@ use std::time::Duration;
 
 use async_trait::async_trait;
 use log::warn;
+use tauri::AppHandle;
+use tauri::Emitter;
 use tokio::time;
 
 use crate::updates::GameUpdater;
@@ -33,7 +35,25 @@ impl ScheduleTask for PlaytimeSyncTask {
     }
 }
 
-pub async fn scheduler_task() -> ! {
+/// Emits an event prompting the frontend to sync cloud saves.
+/// The frontend handles the actual sync since it knows which paths to back up.
+struct CloudSaveSyncTask {
+    app_handle: AppHandle,
+}
+
+#[async_trait]
+impl ScheduleTask for CloudSaveSyncTask {
+    fn timeframe(&mut self) -> usize {
+        15
+    }
+
+    async fn call(&mut self) -> Result<(), anyhow::Error> {
+        let _ = self.app_handle.emit("cloud-saves-sync-needed", ());
+        Ok(())
+    }
+}
+
+pub async fn scheduler_task(app_handle: AppHandle) -> ! {
     let mut interval = time::interval(Duration::from_mins(1));
     interval.tick().await;
 
@@ -44,6 +64,12 @@ pub async fn scheduler_task() -> ! {
         },
         TaskData {
             task: Box::new(PlaytimeSyncTask),
+            updates_since_call: 0,
+        },
+        TaskData {
+            task: Box::new(CloudSaveSyncTask {
+                app_handle: app_handle.clone(),
+            }),
             updates_since_call: 0,
         },
     ];

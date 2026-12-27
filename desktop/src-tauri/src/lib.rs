@@ -480,7 +480,8 @@ pub fn run() {
                     }
                 }
 
-                tokio::spawn(async move { scheduler_task().await });
+                let scheduler_handle = app.handle().clone();
+                tokio::spawn(async move { scheduler_task(scheduler_handle).await });
             });
 
             Ok(())

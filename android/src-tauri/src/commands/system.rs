@@ -1,5 +1,6 @@
 use tauri::State;
 
+use crate::cloud_save_auto_sync::{AutoSyncConfig, AutoSyncStatus, CloudSaveAutoSync};
 use crate::cloud_save_manager::{CloudSaveManager, SaveSlot, SaveSyncDirection};
 use crate::cloud_save_sync::{CloudSaveSync, SyncResult};
 use crate::lifecycle_handler::{LifecycleHandler, LifecycleState};
@@ -14,6 +15,9 @@ pub struct ManagedLifecycleHandler(pub LifecycleHandler);
 
 /// Managed notification manager state.
 pub struct ManagedNotificationManager(pub NotificationManager);
+
+/// Managed auto-sync state.
+pub struct ManagedCloudSaveAutoSync(pub std::sync::Arc<CloudSaveAutoSync>);
 
 // === Cloud Save Commands ===
 
@@ -224,6 +228,61 @@ pub async fn saves_sync_delete_remote(
         .clone();
     let sync = CloudSaveSync::new(std::sync::Arc::new(store));
     sync.delete_remote_slot(&game_id, slot_index).await
+}
+
+// === Auto-Sync Commands ===
+
+/// Get the auto-sync status.
+#[tauri::command]
+pub fn saves_auto_sync_status(
+    auto_sync: State<ManagedCloudSaveAutoSync>,
+    saves: State<ManagedCloudSaveManager>,
+) -> AutoSyncStatus {
+    auto_sync.0.status(&saves.0)
+}
+
+/// Get the auto-sync configuration.
+#[tauri::command]
+pub fn saves_auto_sync_get_config(auto_sync: State<ManagedCloudSaveAutoSync>) -> AutoSyncConfig {
+    auto_sync.0.config()
+}
+
+/// Set the auto-sync configuration.
+#[tauri::command]
+pub fn saves_auto_sync_set_config(
+    auto_sync: State<ManagedCloudSaveAutoSync>,
+    config: AutoSyncConfig,
+) {
+    auto_sync.0.set_config(config);
+}
+
+/// Enable or disable auto-sync.
+#[tauri::command]
+pub fn saves_auto_sync_set_enabled(auto_sync: State<ManagedCloudSaveAutoSync>, enabled: bool) {
+    auto_sync.0.set_enabled(enabled);
+}
+
+/// Set the auto-sync interval in minutes.
+#[tauri::command]
+pub fn saves_auto_sync_set_interval(auto_sync: State<ManagedCloudSaveAutoSync>, minutes: u64) {
+    auto_sync.0.set_interval_minutes(minutes);
+}
+
+/// Trigger an immediate sync.
+#[tauri::command]
+pub async fn saves_auto_sync_trigger(
+    auto_sync: State<'_, ManagedCloudSaveAutoSync>,
+    saves: State<'_, ManagedCloudSaveManager>,
+    settings: State<'_, ManagedSettings>,
+) -> Result<usize, String> {
+    let store = settings
+        .0
+        .lock()
+        .map_err(|e| format!("Lock error: {e}"))?
+        .clone();
+    let uploaded = CloudSaveAutoSync::sync_all_pending(&store, &saves.0).await;
+    auto_sync.0.record_sync();
+    Ok(uploaded)
 }
 
 // === Lifecycle Commands ===

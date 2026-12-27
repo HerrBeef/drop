@@ -63,7 +63,7 @@ pub fn execute_save_script(script: &str, context: &ScriptContext) -> Result<Scri
     // Set fuel limit to prevent infinite loops
     engine.set_max_operations(SCRIPT_FUEL_LIMIT);
 
-    let mut warnings = Vec::new();
+    let warnings = Vec::new();
 
     // Register: home_dir() -> string
     engine.register_fn(
