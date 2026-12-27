@@ -55,6 +55,7 @@ use utils::app_emit;
 
 mod client;
 mod cloud_saves;
+mod cloud_saves_ludusavi;
 mod cloud_saves_script;
 mod collections;
 mod download_manager;
@@ -311,6 +312,8 @@ pub fn run() {
             cloud_saves::cloud_saves_restore,
             cloud_saves::cloud_saves_detect,
             cloud_saves::cloud_saves_backup_script,
+            cloud_saves::cloud_saves_detect_ludusavi,
+            cloud_saves::cloud_saves_backup_ludusavi,
         ])
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_dialog::init())
