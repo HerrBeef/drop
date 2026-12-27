@@ -10,6 +10,7 @@ import { SteamGridDBProvider } from "../internal/metadata/steamgriddb";
 import { ItchIoProvider } from "../internal/metadata/itch";
 import { MobyGamesProvider } from "../internal/metadata/mobygames";
 import { ScreenScraperProvider } from "../internal/metadata/screenscraper";
+import { FDroidProvider } from "../internal/metadata/fdroid";
 import { logger } from "~/server/internal/logging";
 
 export default defineNitroPlugin(async (_nitro) => {
@@ -23,6 +24,7 @@ export default defineNitroPlugin(async (_nitro) => {
     ItchIoProvider,
     MobyGamesProvider,
     ScreenScraperProvider,
+    FDroidProvider,
   ];
 
   const providers = new Map<string, MetadataProvider>();
