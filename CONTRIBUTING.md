@@ -104,4 +104,4 @@ All components have CI workflows that run on PRs:
 ## Reporting Issues
 
 - **Bugs**: Open a GitHub issue
-- **Security vulnerabilities**: Use [GitHub private vulnerability reporting](https://github.com/HerrBeef/drop/security/advisories/new) (do NOT open a public issue)
+- **Security vulnerabilities**: Use [GitHub private vulnerability reporting](https://github.com/HerrBeef/headwater/security/advisories/new) (do NOT open a public issue)

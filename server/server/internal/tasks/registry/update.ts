@@ -54,7 +54,7 @@ export default defineDropTask({
     progress(30);
 
     const response = await fetch(
-      "https://api.github.com/repos/HerrBeef/drop/releases/latest",
+      "https://api.github.com/repos/HerrBeef/headwater/releases/latest",
     );
     progress(50);
 

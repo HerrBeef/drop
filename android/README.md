@@ -92,4 +92,4 @@ The Android client reuses the same Tauri v2 + Nuxt stack as the desktop client.
 Android-specific functionality (device info, package management, APK installation)
 is accessed through JNI bridges in the `src/android/` module.
 
-See the [Android Support Epic](https://github.com/HerrBeef/drop/issues/137) for the full implementation plan.
+See the [Android Support Epic](https://github.com/HerrBeef/headwater/issues/137) for the full implementation plan.
