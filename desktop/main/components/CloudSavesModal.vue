@@ -1,0 +1,180 @@
+<template>
+  <ModalTemplate v-model="open" size-class="max-w-2xl">
+    <template #default>
+      <DialogTitle class="text-lg font-semibold text-zinc-100">
+        Cloud Saves — {{ gameName }}
+      </DialogTitle>
+
+      <div v-if="error" class="rounded-md bg-red-600/10 p-4">
+        <p class="text-sm text-red-500">{{ error }}</p>
+      </div>
+
+      <div class="space-y-3">
+        <div
+          v-if="slots.length === 0 && !loading"
+          class="text-center py-8 text-zinc-400"
+        >
+          <CloudIcon class="mx-auto size-12 text-zinc-600" />
+          <p class="mt-2">No cloud save slots yet</p>
+          <p class="text-sm text-zinc-500">
+            Create a slot to back up your save files
+          </p>
+        </div>
+
+        <div
+          v-for="slot in slots"
+          :key="slot.index"
+          class="rounded-lg bg-zinc-800/50 p-4 flex items-center justify-between"
+        >
+          <div>
+            <p class="font-medium text-zinc-100">Slot {{ slot.index + 1 }}</p>
+            <p class="text-sm text-zinc-400">
+              Created {{ formatDate(slot.createdAt) }}
+              <span v-if="slot.historyObjectIds.length > 0">
+                · {{ slot.historyObjectIds.length }} backup(s)
+              </span>
+              <span v-else class="text-zinc-500">· empty</span>
+            </p>
+          </div>
+          <div class="flex gap-x-2">
+            <button
+              @click="() => handleBackup(slot.index)"
+              :disabled="loading"
+              class="rounded-md bg-blue-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+              title="Back up save files to this slot"
+            >
+              Back Up
+            </button>
+            <button
+              v-if="slot.historyObjectIds.length > 0"
+              @click="() => handleRestore(slot.index)"
+              :disabled="loading"
+              class="rounded-md bg-zinc-700 px-3 py-1.5 text-sm font-semibold text-white hover:bg-zinc-600 disabled:opacity-50"
+              title="Restore save files from this slot"
+            >
+              Restore
+            </button>
+            <button
+              @click="() => handleDelete(slot.index)"
+              :disabled="loading"
+              class="rounded-md bg-red-600/20 px-3 py-1.5 text-sm font-semibold text-red-400 hover:bg-red-600/30 disabled:opacity-50"
+              title="Delete this slot"
+            >
+              <TrashIcon class="size-4" />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div v-if="statusMessage" class="rounded-md bg-green-600/10 p-4">
+        <p class="text-sm text-green-500">{{ statusMessage }}</p>
+      </div>
+    </template>
+
+    <template #buttons="{ close }">
+      <LoadingButton
+        @click="() => handleCreate()"
+        :loading="loading"
+        class="w-full sm:w-fit"
+      >
+        New Slot
+      </LoadingButton>
+      <button
+        @click="close"
+        class="mt-2 w-full rounded-md bg-zinc-700 px-4 py-2 text-sm font-semibold text-white hover:bg-zinc-600 sm:mt-0 sm:w-fit"
+      >
+        Close
+      </button>
+    </template>
+  </ModalTemplate>
+</template>
+
+<script setup lang="ts">
+import { DialogTitle } from "@headlessui/vue";
+import { CloudIcon, TrashIcon } from "@heroicons/vue/24/outline";
+import { open as dialogOpen } from "@tauri-apps/plugin-dialog";
+import { useCloudSaves } from "~/composables/cloud-saves";
+
+const open = defineModel<boolean>({ default: false });
+const props = defineProps<{
+  gameId: string;
+  gameName: string;
+}>();
+
+const {
+  slots,
+  loading,
+  error,
+  listSlots,
+  createSlot,
+  deleteSlot,
+  backupSlot,
+  restoreSlot,
+} = useCloudSaves(props.gameId);
+
+const statusMessage = ref<string | null>(null);
+
+watch(open, async (isOpen) => {
+  if (isOpen) {
+    statusMessage.value = null;
+    await listSlots();
+  }
+});
+
+function formatDate(iso: string): string {
+  try {
+    return new Date(iso).toLocaleDateString(undefined, {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  } catch {
+    return iso;
+  }
+}
+
+async function handleCreate() {
+  statusMessage.value = null;
+  const slot = await createSlot();
+  if (slot) {
+    statusMessage.value = `Created save slot ${slot.index + 1}`;
+  }
+}
+
+async function handleDelete(slotIndex: number) {
+  statusMessage.value = null;
+  const ok = await deleteSlot(slotIndex);
+  if (ok) {
+    statusMessage.value = `Deleted save slot ${slotIndex + 1}`;
+  }
+}
+
+async function handleBackup(slotIndex: number) {
+  statusMessage.value = null;
+  const selected = await dialogOpen({
+    multiple: true,
+    directory: true,
+    title: "Select save files/folders to back up",
+  });
+
+  if (!selected) return;
+
+  const paths = Array.isArray(selected) ? selected : [selected];
+  if (paths.length === 0) return;
+
+  const ok = await backupSlot(slotIndex, paths);
+  if (ok) {
+    statusMessage.value = `Backed up ${paths.length} path(s) to slot ${slotIndex + 1}`;
+  }
+}
+
+async function handleRestore(slotIndex: number) {
+  statusMessage.value = null;
+  const restored = await restoreSlot(slotIndex);
+  if (restored.length > 0) {
+    statusMessage.value = `Restored ${restored.length} file(s) from slot ${slotIndex + 1}`;
+  }
+}
+</script>
