@@ -651,6 +651,111 @@ fn compute_paths_checksum(paths: &[String]) -> String {
     format!("{:x}", hasher.finish())
 }
 
+/// Rating information for a community script.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ScriptRatingInfo {
+    pub slug: String,
+    pub ratings: Vec<ScriptRatingEntry>,
+    pub average_rating: f64,
+    pub total_ratings: i64,
+    pub verification: ScriptVerificationInfo,
+    pub user_rating: Option<i32>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ScriptRatingEntry {
+    pub rating: i32,
+    pub comment: Option<String>,
+    pub created_at: String,
+    pub user: ScriptRatingUser,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ScriptRatingUser {
+    pub username: String,
+    pub display_name: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ScriptVerificationInfo {
+    pub status: String,
+    pub notes: Option<String>,
+}
+
+/// Get ratings and verification status for a community script.
+#[tauri::command]
+pub async fn cloud_saves_get_script_ratings(
+    slug: String,
+) -> Result<ScriptRatingInfo, RemoteAccessError> {
+    let url = generate_url(&["/api/v1/client/saves/scripts", &slug, "ratings"], &[])?;
+    let response = DROP_CLIENT_ASYNC
+        .get(url)
+        .header("Authorization", generate_authorization_header())
+        .send()
+        .await?;
+
+    if response.status() != 200 {
+        warn!(
+            "cloud_saves_get_script_ratings failed with status {}",
+            response.status()
+        );
+        return Err(RemoteAccessError::InvalidResponse(DropServerError {
+            status_code: response.status().as_u16() as usize,
+            status_message: "Failed to get script ratings".to_owned(),
+            message: response.text().await.unwrap_or_default(),
+        }));
+    }
+
+    Ok(response.json().await?)
+}
+
+/// Submit a rating for a community script.
+#[tauri::command]
+pub async fn cloud_saves_submit_rating(
+    slug: String,
+    rating: i32,
+    comment: Option<String>,
+) -> Result<(), RemoteAccessError> {
+    if !(1..=5).contains(&rating) {
+        return Err(RemoteAccessError::InvalidResponse(DropServerError {
+            status_code: 400,
+            status_message: "Rating must be between 1 and 5".to_owned(),
+            message: "Invalid rating value".to_owned(),
+        }));
+    }
+
+    let url = generate_url(&["/api/v1/client/saves/scripts", &slug, "ratings"], &[])?;
+    let body = serde_json::json!({
+        "rating": rating,
+        "comment": comment,
+    });
+
+    let response = DROP_CLIENT_ASYNC
+        .post(url)
+        .header("Authorization", generate_authorization_header())
+        .json(&body)
+        .send()
+        .await?;
+
+    if response.status() != 200 {
+        warn!(
+            "cloud_saves_submit_rating failed with status {}",
+            response.status()
+        );
+        return Err(RemoteAccessError::InvalidResponse(DropServerError {
+            status_code: response.status().as_u16() as usize,
+            status_message: "Failed to submit rating".to_owned(),
+            message: response.text().await.unwrap_or_default(),
+        }));
+    }
+
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -753,6 +858,34 @@ mod tests {
     fn test_compute_paths_checksum_empty() {
         let checksum = compute_paths_checksum(&[]);
         assert!(!checksum.is_empty());
+    }
+
+    #[test]
+    fn test_script_rating_info_deserialization() {
+        let json = r#"{
+            "slug": "unity-template",
+            "ratings": [
+                {
+                    "rating": 5,
+                    "comment": "Great!",
+                    "createdAt": "2026-01-01T00:00:00Z",
+                    "user": { "username": "user1", "displayName": "User 1" }
+                }
+            ],
+            "averageRating": 5.0,
+            "totalRatings": 1,
+            "verification": { "status": "VERIFIED", "notes": "Tested" },
+            "userRating": 5
+        }"#;
+
+        let info: ScriptRatingInfo = serde_json::from_str(json).expect("Failed to parse");
+        assert_eq!(info.slug, "unity-template");
+        assert_eq!(info.average_rating, 5.0);
+        assert_eq!(info.total_ratings, 1);
+        assert_eq!(info.verification.status, "VERIFIED");
+        assert_eq!(info.user_rating, Some(5));
+        assert_eq!(info.ratings.len(), 1);
+        assert_eq!(info.ratings[0].user.username, "user1");
     }
 
     #[test]

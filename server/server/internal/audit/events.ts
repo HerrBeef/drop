@@ -58,6 +58,9 @@ export const AuditEvent = {
   AdminSettingsCreateApiToken: "admin:settings:create-api-token",
   AdminSettingsRevokeApiToken: "admin:settings:revoke-api-token",
 
+  // Admin: Save scripts
+  AdminScriptVerify: "admin:script:verify",
+
   // Admin: News
   AdminNewsAddArticle: "admin:news:add-article",
   AdminNewsDeleteArticle: "admin:news:delete-article",
