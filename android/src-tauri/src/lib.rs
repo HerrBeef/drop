@@ -7,6 +7,7 @@ use tauri_plugin_deep_link::DeepLinkExt;
 
 mod android;
 mod app_category;
+mod cloud_save_auto_sync;
 mod cloud_save_manager;
 mod cloud_save_sync;
 mod commands;
@@ -68,6 +69,10 @@ pub fn run() {
             app.manage(commands::system::ManagedCloudSaveManager(
                 CloudSaveManager::new(5, 10),
             ));
+            let auto_sync = std::sync::Arc::new(cloud_save_auto_sync::CloudSaveAutoSync::new());
+            app.manage(commands::system::ManagedCloudSaveAutoSync(
+                auto_sync.clone(),
+            ));
             app.manage(commands::system::ManagedLifecycleHandler(
                 LifecycleHandler::new(),
             ));
@@ -96,6 +101,86 @@ pub fn run() {
             app.manage(commands::tvm::ManagedTvModeManager(std::sync::Mutex::new(
                 TvModeManager::new(android::tv_detector::detect_tv_capabilities()),
             )));
+
+            // Start the auto-sync background task
+            {
+                let auto_sync_config = auto_sync.config_ref();
+                let auto_sync_notify = auto_sync.notify();
+                let auto_sync_running = auto_sync.running_ref();
+                let auto_sync_last = auto_sync.last_sync_ref();
+                let app_handle = app.handle().clone();
+
+                tauri::async_runtime::spawn(async move {
+                    {
+                        if let Ok(mut r) = auto_sync_running.lock() {
+                            *r = true;
+                        }
+                    }
+                    loop {
+                        let (enabled, interval_minutes) = {
+                            match auto_sync_config.lock() {
+                                Ok(c) => (c.enabled, c.interval_minutes),
+                                Err(_) => break,
+                            }
+                        };
+
+                        if !enabled {
+                            auto_sync_notify.notified().await;
+                            continue;
+                        }
+
+                        let sleep = tokio::time::sleep(std::time::Duration::from_secs(
+                            interval_minutes * 60,
+                        ));
+                        tokio::pin!(sleep);
+                        tokio::select! {
+                            _ = &mut sleep => {}
+                            _ = auto_sync_notify.notified() => continue,
+                        }
+
+                        let still_enabled =
+                            auto_sync_config.lock().map(|c| c.enabled).unwrap_or(false);
+                        if !still_enabled {
+                            continue;
+                        }
+
+                        // Access state via app handle
+                        let uploaded = match (
+                            app_handle.try_state::<commands::system::ManagedCloudSaveManager>(),
+                            app_handle.try_state::<settings::ManagedSettings>(),
+                        ) {
+                            (Some(saves), Some(settings)) => {
+                                let store = match settings.0.lock() {
+                                    Ok(s) => s.clone(),
+                                    Err(_) => continue,
+                                };
+                                cloud_save_auto_sync::CloudSaveAutoSync::sync_all_pending(
+                                    &store, &saves.0,
+                                )
+                                .await
+                            }
+                            _ => continue,
+                        };
+
+                        if uploaded > 0 {
+                            info!("Auto-sync: uploaded {uploaded} save(s)");
+                        }
+                        if let Ok(mut last) = auto_sync_last.lock() {
+                            *last = Some(
+                                std::time::SystemTime::now()
+                                    .duration_since(std::time::UNIX_EPOCH)
+                                    .map(|d| d.as_millis() as i64)
+                                    .unwrap_or(0),
+                            );
+                        }
+                    }
+                    {
+                        if let Ok(mut r) = auto_sync_running.lock() {
+                            *r = false;
+                        }
+                    }
+                });
+            }
 
             // Listen for deep link events from the tauri-plugin-deep-link plugin
             // and forward them to our DeepLinkManager queue.
@@ -212,6 +297,12 @@ pub fn run() {
             commands::system::saves_sync_push,
             commands::system::saves_sync_pull,
             commands::system::saves_sync_delete_remote,
+            commands::system::saves_auto_sync_status,
+            commands::system::saves_auto_sync_get_config,
+            commands::system::saves_auto_sync_set_config,
+            commands::system::saves_auto_sync_set_enabled,
+            commands::system::saves_auto_sync_set_interval,
+            commands::system::saves_auto_sync_trigger,
             commands::system::lifecycle_get_state,
             commands::system::lifecycle_is_foreground,
             commands::system::lifecycle_transition,
