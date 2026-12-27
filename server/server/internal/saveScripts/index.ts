@@ -142,7 +142,7 @@ class SaveScriptsManager {
           htmlUrl: entry.html_url,
         }));
     } catch (error) {
-      logger.warn(`Failed to fetch ${dir} from community repo:`, error);
+      logger.warn({ err: error, dir }, "Failed to fetch from community repo");
       return [];
     }
   }
