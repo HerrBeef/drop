@@ -94,6 +94,14 @@
             <BuildingStorefrontIcon class="mr-2 size-5" aria-hidden="true" />
             Store
           </NuxtLink>
+          <button
+            v-if="status.type === 'Installed'"
+            class="transition-transform duration-300 hover:scale-105 active:scale-95 inline-flex items-center rounded-md bg-zinc-800/50 px-6 font-semibold text-white shadow-xl backdrop-blur-sm hover:bg-zinc-800/80 uppercase font-display"
+            @click="() => (cloudSavesModalOpen = true)"
+          >
+            <CloudIcon class="mr-2 size-5" aria-hidden="true" />
+            Saves
+          </button>
         </div>
       </div>
 
@@ -770,6 +778,12 @@
     v-if="dependencyRequiredModal"
     v-model="dependencyRequiredModal"
   />
+
+  <CloudSavesModal
+    v-model="cloudSavesModalOpen"
+    :game-id="game.id"
+    :game-name="game.mName"
+  />
 </template>
 
 <script setup lang="ts">
@@ -796,6 +810,7 @@ import { BuildingStorefrontIcon } from "@heroicons/vue/24/outline";
 import {
   ArrowDownTrayIcon,
   CheckCircleIcon,
+  CloudIcon,
   MapPinIcon,
   MinusIcon,
   ServerIcon,
@@ -838,6 +853,7 @@ const currentImageIndex = ref(0);
 
 const configureModalOpen = ref(false);
 const postInstallModalOpen = ref(false);
+const cloudSavesModalOpen = ref(false);
 
 async function installFlow() {
   installFlowOpen.value = true;
