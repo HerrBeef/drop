@@ -449,3 +449,39 @@ model GameRedistributable {
   @@id([gameId, redistributableId])
   @@index([redistributableId])
 }
+
+// A user rating for a community save script
+model ScriptRating {
+  id         String @id @default(uuid())
+  scriptSlug String
+  userId     String
+  user       User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  rating     Int // 1-5 stars
+  comment    String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([scriptSlug, userId])
+  @@index([scriptSlug])
+}
+
+// Verification status for a community save script
+model ScriptVerification {
+  id         String             @id @default(uuid())
+  scriptSlug String             @unique
+  status     VerificationStatus @default(PENDING)
+  verifiedBy String?
+  verifier   User?              @relation(fields: [verifiedBy], references: [id])
+  notes      String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+enum VerificationStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+  NEEDS_WORK
+}

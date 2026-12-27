@@ -10,6 +10,8 @@ const mocks = vi.hoisted(() => ({
   clientUpdateMany: vi.fn(),
   listScripts: vi.fn(),
   getScript: vi.fn(),
+  scriptRatingGroupBy: vi.fn(),
+  scriptVerificationFindMany: vi.fn(),
 }));
 
 vi.mock("~/server/plugins/ca", () => ({
@@ -27,6 +29,12 @@ vi.mock("~/server/internal/db/database", () => ({
     client: {
       findUnique: mocks.clientFindUnique,
       updateMany: mocks.clientUpdateMany,
+    },
+    scriptRating: {
+      groupBy: mocks.scriptRatingGroupBy,
+    },
+    scriptVerification: {
+      findMany: mocks.scriptVerificationFindMany,
     },
   },
 }));
@@ -52,6 +60,8 @@ describe("GET /api/v1/client/saves/scripts", () => {
     mocks.fetchClientCertificate.mockResolvedValue({ cert: "cert-pem" });
     mocks.jwtVerify.mockReturnValue({ sub: "client-1" });
     mocks.clientUpdateMany.mockResolvedValue({ count: 1 });
+    mocks.scriptRatingGroupBy.mockResolvedValue([]);
+    mocks.scriptVerificationFindMany.mockResolvedValue([]);
   });
 
   it("rejects with 403 when the client lacks the CloudSaves capability", async () => {
@@ -80,16 +90,40 @@ describe("GET /api/v1/client/saves/scripts", () => {
       },
     ];
     mocks.listScripts.mockResolvedValue(mockScripts);
+    mocks.scriptRatingGroupBy.mockResolvedValue([
+      {
+        scriptSlug: "unity-template",
+        _avg: { rating: 4.5 },
+        _count: { rating: 10 },
+      },
+    ]);
+    mocks.scriptVerificationFindMany.mockResolvedValue([
+      { scriptSlug: "unity-template", status: "VERIFIED" },
+    ]);
 
     const result = await listHandler(makeClientEvent({}));
 
-    expect(result).toEqual(mockScripts);
+    expect(result).toHaveLength(2);
+    expect(result[0]).toMatchObject({
+      slug: "unity-template",
+      averageRating: 4.5,
+      totalRatings: 10,
+      verificationStatus: "VERIFIED",
+    });
+    expect(result[1]).toMatchObject({
+      slug: "generic-template",
+      averageRating: 0,
+      totalRatings: 0,
+      verificationStatus: "PENDING",
+    });
     expect(mocks.listScripts).toHaveBeenCalledOnce();
   });
 
   it("returns empty list when no scripts available", async () => {
     mockClient(["CloudSaves"]);
     mocks.listScripts.mockResolvedValue([]);
+    mocks.scriptRatingGroupBy.mockResolvedValue([]);
+    mocks.scriptVerificationFindMany.mockResolvedValue([]);
 
     const result = await listHandler(makeClientEvent({}));
 

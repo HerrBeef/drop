@@ -25,6 +25,9 @@ model User {
     playtime         Playtime[]
     playtimeSessions PlaytimeSession[]
 
+    scriptRatings      ScriptRating[]
+    scriptVerifications ScriptVerification[]
+
     groups UserGroup[]
 
     auditLogs AuditLogEntry[]

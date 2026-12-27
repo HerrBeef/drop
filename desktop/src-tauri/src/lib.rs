@@ -318,6 +318,8 @@ pub fn run() {
             cloud_saves::cloud_saves_get_script,
             cloud_saves::cloud_saves_detect_conflicts,
             cloud_saves::cloud_saves_resolve_conflict,
+            cloud_saves::cloud_saves_get_script_ratings,
+            cloud_saves::cloud_saves_submit_rating,
         ])
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_dialog::init())
