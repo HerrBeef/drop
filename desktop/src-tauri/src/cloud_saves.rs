@@ -544,6 +544,113 @@ pub async fn cloud_saves_get_script(slug: String) -> Result<SaveScriptContent, R
     Ok(response.json().await?)
 }
 
+/// Conflict information for a save slot.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SaveConflictInfo {
+    pub slot_index: u32,
+    pub local_checksum: String,
+    pub remote_checksum: String,
+    pub has_local: bool,
+    pub has_remote: bool,
+}
+
+/// Detect conflicts between local files and remote save slots.
+///
+/// Computes a checksum of the provided local paths and compares it with
+/// the remote slot's latest checksum. Returns conflict info for each slot.
+#[tauri::command]
+pub async fn cloud_saves_detect_conflicts(
+    game_id: String,
+    paths: Vec<String>,
+) -> Result<Vec<SaveConflictInfo>, RemoteAccessError> {
+    // Compute local checksum from all provided paths
+    let local_checksum = compute_paths_checksum(&paths);
+    let has_local = !paths.is_empty() && paths.iter().any(|p| Path::new(p).exists());
+
+    // Fetch remote slots
+    let url = generate_url(&["/api/v1/client/saves", &game_id], &[])?;
+    let response = DROP_CLIENT_ASYNC
+        .get(url)
+        .header("Authorization", generate_authorization_header())
+        .send()
+        .await?;
+
+    if response.status() != 200 {
+        return Err(RemoteAccessError::InvalidResponse(DropServerError {
+            status_code: response.status().as_u16() as usize,
+            status_message: "Failed to list save slots".to_owned(),
+            message: response.text().await.unwrap_or_default(),
+        }));
+    }
+
+    let slots: Vec<SaveSlotInfo> = response.json().await?;
+    let mut conflicts = Vec::new();
+
+    for slot in &slots {
+        let remote_checksum = slot.history_checksums.last().cloned().unwrap_or_default();
+        let has_remote = !slot.history_object_ids.is_empty();
+
+        // Only report as conflict if both sides have data and checksums differ
+        if has_local
+            && has_remote
+            && !remote_checksum.is_empty()
+            && local_checksum != remote_checksum
+        {
+            conflicts.push(SaveConflictInfo {
+                slot_index: slot.index as u32,
+                local_checksum: local_checksum.clone(),
+                remote_checksum,
+                has_local,
+                has_remote,
+            });
+        }
+    }
+
+    Ok(conflicts)
+}
+
+/// Resolve a save conflict by keeping either the local or remote version.
+///
+/// - `keep_local = true`: Re-upload local files (overwrites remote)
+/// - `keep_local = false`: Download remote save (overwrites local)
+#[tauri::command]
+pub async fn cloud_saves_resolve_conflict(
+    game_id: String,
+    slot_index: u32,
+    keep_local: bool,
+    paths: Vec<String>,
+) -> Result<String, String> {
+    if keep_local {
+        // Keep local: re-upload local files
+        cloud_saves_backup(game_id, slot_index, paths).await?;
+        Ok("Kept local version (uploaded to server)".to_owned())
+    } else {
+        // Keep remote: download and restore
+        let restored = cloud_saves_restore(game_id, slot_index).await?;
+        Ok(format!(
+            "Kept remote version (restored {} file(s))",
+            restored.len()
+        ))
+    }
+}
+
+/// Compute a checksum for a list of file paths.
+/// Uses a simple hash of file contents and paths.
+fn compute_paths_checksum(paths: &[String]) -> String {
+    use std::collections::hash_map::DefaultHasher;
+    use std::hash::{Hash, Hasher};
+
+    let mut hasher = DefaultHasher::new();
+    for path in paths {
+        path.hash(&mut hasher);
+        if let Ok(data) = std::fs::read(path) {
+            data.hash(&mut hasher);
+        }
+    }
+    format!("{:x}", hasher.finish())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -596,6 +703,56 @@ mod tests {
         assert_eq!(content.slug, "unity-template");
         assert_eq!(content.script_type, "rhai");
         assert!(content.content.contains("paths"));
+    }
+
+    #[test]
+    fn test_save_conflict_info_deserialization() {
+        let json = r#"{
+            "slotIndex": 0,
+            "localChecksum": "abc123",
+            "remoteChecksum": "def456",
+            "hasLocal": true,
+            "hasRemote": true
+        }"#;
+
+        let info: SaveConflictInfo = serde_json::from_str(json).expect("Failed to parse");
+        assert_eq!(info.slot_index, 0);
+        assert_eq!(info.local_checksum, "abc123");
+        assert_eq!(info.remote_checksum, "def456");
+        assert!(info.has_local);
+        assert!(info.has_remote);
+    }
+
+    #[test]
+    fn test_compute_paths_checksum_deterministic() {
+        let temp_dir = tempfile::tempdir().expect("Failed to create temp dir");
+        let save_file = temp_dir.path().join("save.sav");
+        std::fs::write(&save_file, b"test data").expect("Failed to write");
+
+        let paths = vec![save_file.to_string_lossy().to_string()];
+        let checksum1 = compute_paths_checksum(&paths);
+        let checksum2 = compute_paths_checksum(&paths);
+        assert_eq!(checksum1, checksum2);
+        assert!(!checksum1.is_empty());
+    }
+
+    #[test]
+    fn test_compute_paths_checksum_different_content() {
+        let temp_dir = tempfile::tempdir().expect("Failed to create temp dir");
+        let file1 = temp_dir.path().join("save1.sav");
+        let file2 = temp_dir.path().join("save2.sav");
+        std::fs::write(&file1, b"data A").expect("Failed to write");
+        std::fs::write(&file2, b"data B").expect("Failed to write");
+
+        let checksum1 = compute_paths_checksum(&[file1.to_string_lossy().to_string()]);
+        let checksum2 = compute_paths_checksum(&[file2.to_string_lossy().to_string()]);
+        assert_ne!(checksum1, checksum2);
+    }
+
+    #[test]
+    fn test_compute_paths_checksum_empty() {
+        let checksum = compute_paths_checksum(&[]);
+        assert!(!checksum.is_empty());
     }
 
     #[test]

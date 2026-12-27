@@ -9,6 +9,42 @@
         <p class="text-sm text-red-500">{{ error }}</p>
       </div>
 
+      <!-- Conflicts section -->
+      <div v-if="conflicts.length > 0" class="space-y-3">
+        <h3 class="text-sm font-semibold text-red-400 uppercase tracking-wider">
+          Conflicts Detected
+        </h3>
+        <div
+          v-for="conflict in conflicts"
+          :key="conflict.slotIndex"
+          class="rounded-lg bg-red-900/20 border border-red-800 p-4"
+        >
+          <p class="font-medium text-zinc-100">
+            Slot {{ conflict.slotIndex + 1 }} — Local and remote differ
+          </p>
+          <p class="text-xs text-zinc-500 mt-1">
+            Local: {{ conflict.localChecksum.slice(0, 12) }} · Remote:
+            {{ conflict.remoteChecksum.slice(0, 12) }}
+          </p>
+          <div class="flex gap-x-2 mt-3">
+            <button
+              @click="() => handleResolveConflict(conflict.slotIndex, true)"
+              :disabled="loading"
+              class="rounded-md bg-yellow-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-yellow-700 disabled:opacity-50"
+            >
+              Keep Local
+            </button>
+            <button
+              @click="() => handleResolveConflict(conflict.slotIndex, false)"
+              :disabled="loading"
+              class="rounded-md bg-zinc-700 px-3 py-1.5 text-sm font-semibold text-white hover:bg-zinc-600 disabled:opacity-50"
+            >
+              Keep Remote
+            </button>
+          </div>
+        </div>
+      </div>
+
       <div class="space-y-3">
         <div
           v-if="slots.length === 0 && !loading"
@@ -80,6 +116,13 @@
         New Slot
       </LoadingButton>
       <button
+        @click="() => handleCheckConflicts()"
+        :disabled="loading"
+        class="mt-2 w-full rounded-md bg-zinc-700 px-4 py-2 text-sm font-semibold text-white hover:bg-zinc-600 disabled:opacity-50 sm:mt-0 sm:w-fit"
+      >
+        Check Conflicts
+      </button>
+      <button
         @click="close"
         class="mt-2 w-full rounded-md bg-zinc-700 px-4 py-2 text-sm font-semibold text-white hover:bg-zinc-600 sm:mt-0 sm:w-fit"
       >
@@ -103,6 +146,7 @@ const props = defineProps<{
 
 const {
   slots,
+  conflicts,
   loading,
   error,
   listSlots,
@@ -110,9 +154,12 @@ const {
   deleteSlot,
   backupSlot,
   restoreSlot,
+  detectConflicts,
+  resolveConflict,
 } = useCloudSaves(props.gameId);
 
 const statusMessage = ref<string | null>(null);
+const lastPaths = ref<string[]>([]);
 
 watch(open, async (isOpen) => {
   if (isOpen) {
@@ -164,6 +211,7 @@ async function handleBackup(slotIndex: number) {
   const paths = Array.isArray(selected) ? selected : [selected];
   if (paths.length === 0) return;
 
+  lastPaths.value = paths;
   const ok = await backupSlot(slotIndex, paths);
   if (ok) {
     statusMessage.value = `Backed up ${paths.length} path(s) to slot ${slotIndex + 1}`;
@@ -175,6 +223,34 @@ async function handleRestore(slotIndex: number) {
   const restored = await restoreSlot(slotIndex);
   if (restored.length > 0) {
     statusMessage.value = `Restored ${restored.length} file(s) from slot ${slotIndex + 1}`;
+  }
+}
+
+async function handleCheckConflicts() {
+  statusMessage.value = null;
+  const selected = await dialogOpen({
+    multiple: true,
+    directory: true,
+    title: "Select local save files/folders to compare",
+  });
+
+  if (!selected) return;
+
+  const paths = Array.isArray(selected) ? selected : [selected];
+  if (paths.length === 0) return;
+
+  lastPaths.value = paths;
+  const found = await detectConflicts(paths);
+  if (found.length === 0) {
+    statusMessage.value = "No conflicts detected";
+  }
+}
+
+async function handleResolveConflict(slotIndex: number, keepLocal: boolean) {
+  statusMessage.value = null;
+  const message = await resolveConflict(slotIndex, keepLocal, lastPaths.value);
+  if (message) {
+    statusMessage.value = message;
   }
 }
 </script>
