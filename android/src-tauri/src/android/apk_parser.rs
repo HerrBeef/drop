@@ -96,13 +96,11 @@ fn parse_single_apk(path: &Path) -> Result<ApkMetadata, String> {
     use std::fs::File;
     use std::io::BufReader;
 
-    let file = File::open(path)
-        .map_err(|e| format!("Failed to open APK: {e}"))?;
+    let file = File::open(path).map_err(|e| format!("Failed to open APK: {e}"))?;
     let reader = BufReader::new(file);
 
     // Use apk-info crate to parse the APK
-    let apk = apk_info::Apk::new(reader)
-        .map_err(|e| format!("Failed to parse APK: {e}"))?;
+    let apk = apk_info::Apk::new(reader).map_err(|e| format!("Failed to parse APK: {e}"))?;
 
     let manifest = apk
         .manifest()
@@ -130,10 +128,7 @@ fn parse_single_apk(path: &Path) -> Result<ApkMetadata, String> {
         .unwrap_or_default();
 
     // Extract label
-    let label = manifest
-        .label()
-        .unwrap_or(&package_name)
-        .to_string();
+    let label = manifest.label().unwrap_or(&package_name).to_string();
 
     Ok(ApkMetadata {
         package_name,
@@ -149,14 +144,13 @@ fn parse_single_apk(path: &Path) -> Result<ApkMetadata, String> {
 }
 
 /// Parse a split APK format (XAPK/APKM/APKS) by extracting and parsing the base APK.
-fn parse_split_apk(path: &Path, file_type: ApkFileType) -> Result<ApkMetadata, String> {
+fn parse_split_apk(path: &Path, _file_type: ApkFileType) -> Result<ApkMetadata, String> {
     use std::io::Read;
 
-    let file = std::fs::File::open(path)
-        .map_err(|e| format!("Failed to open split APK: {e}"))?;
+    let file = std::fs::File::open(path).map_err(|e| format!("Failed to open split APK: {e}"))?;
 
-    let mut archive = zip::ZipArchive::new(file)
-        .map_err(|e| format!("Failed to read split APK archive: {e}"))?;
+    let mut archive =
+        zip::ZipArchive::new(file).map_err(|e| format!("Failed to read split APK archive: {e}"))?;
 
     // Find the base APK (usually manifest.json for XAPK, or the largest .apk file)
     let mut base_apk_data: Option<Vec<u8>> = None;
@@ -183,14 +177,12 @@ fn parse_split_apk(path: &Path, file_type: ApkFileType) -> Result<ApkMetadata, S
         }
     }
 
-    let apk_data = base_apk_data
-        .ok_or("No APK file found in split archive")?;
+    let apk_data = base_apk_data.ok_or("No APK file found in split archive")?;
 
     // Write to temp file and parse
     let temp_dir = std::env::temp_dir();
     let temp_path = temp_dir.join(format!("headwater_apk_parse_{}.apk", uuid::Uuid::new_v4()));
-    std::fs::write(&temp_path, &apk_data)
-        .map_err(|e| format!("Failed to write temp APK: {e}"))?;
+    std::fs::write(&temp_path, &apk_data).map_err(|e| format!("Failed to write temp APK: {e}"))?;
 
     let result = parse_single_apk(&temp_path);
 

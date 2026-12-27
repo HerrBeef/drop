@@ -60,14 +60,6 @@ export default defineClientEventHandler(async (h3) => {
     };
   }
 
-  // Get download size for the latest version
-  const latestVersionFull = await prisma.gameVersion.findUnique({
-    where: { versionId: latestVersion.versionId },
-    select: {
-      dropletManifest: true,
-    },
-  });
-
   return {
     updateAvailable: true,
     currentVersionCode,
