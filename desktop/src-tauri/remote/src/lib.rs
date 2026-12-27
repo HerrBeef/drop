@@ -1,3 +1,4 @@
+#![feature(sync_nonpoison)]
 #![feature(nonpoison_mutex)]
 
 pub mod auth;
