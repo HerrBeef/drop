@@ -1,5 +1,4 @@
 #![deny(unused_must_use)]
-#![feature(duration_constructors)]
 #![feature(nonpoison_mutex)]
 #![feature(sync_nonpoison)]
 #![deny(clippy::all)]
