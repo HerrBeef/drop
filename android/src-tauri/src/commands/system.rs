@@ -285,6 +285,69 @@ pub async fn saves_auto_sync_trigger(
     Ok(uploaded)
 }
 
+// === Script Browser Commands ===
+
+/// List available community scripts from the server.
+#[tauri::command]
+pub async fn saves_list_scripts(
+    settings: State<'_, ManagedSettings>,
+) -> Result<Vec<crate::cloud_save_sync::ScriptEntry>, String> {
+    let store = settings
+        .0
+        .lock()
+        .map_err(|e| format!("Lock error: {e}"))?
+        .clone();
+    let sync = CloudSaveSync::new(std::sync::Arc::new(store));
+    sync.list_scripts().await
+}
+
+/// Get a specific script's content from the server.
+#[tauri::command]
+pub async fn saves_get_script(
+    settings: State<'_, ManagedSettings>,
+    slug: String,
+) -> Result<crate::cloud_save_sync::ScriptContent, String> {
+    let store = settings
+        .0
+        .lock()
+        .map_err(|e| format!("Lock error: {e}"))?
+        .clone();
+    let sync = CloudSaveSync::new(std::sync::Arc::new(store));
+    sync.get_script(&slug).await
+}
+
+/// Get ratings for a script from the server.
+#[tauri::command]
+pub async fn saves_get_script_ratings(
+    settings: State<'_, ManagedSettings>,
+    slug: String,
+) -> Result<crate::cloud_save_sync::ScriptRatingInfo, String> {
+    let store = settings
+        .0
+        .lock()
+        .map_err(|e| format!("Lock error: {e}"))?
+        .clone();
+    let sync = CloudSaveSync::new(std::sync::Arc::new(store));
+    sync.get_script_ratings(&slug).await
+}
+
+/// Submit a rating for a script.
+#[tauri::command]
+pub async fn saves_submit_rating(
+    settings: State<'_, ManagedSettings>,
+    slug: String,
+    rating: i32,
+    comment: Option<String>,
+) -> Result<(), String> {
+    let store = settings
+        .0
+        .lock()
+        .map_err(|e| format!("Lock error: {e}"))?
+        .clone();
+    let sync = CloudSaveSync::new(std::sync::Arc::new(store));
+    sync.submit_rating(&slug, rating, comment).await
+}
+
 // === Lifecycle Commands ===
 
 #[tauri::command]
