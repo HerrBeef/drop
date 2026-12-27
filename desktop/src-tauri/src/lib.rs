@@ -395,10 +395,14 @@ pub fn run() {
                 if env::var("NO_TRAY_ICON").is_ok_and(|value| value.to_lowercase() == "true") {
                     TRAY_DISABLED.store(true, Ordering::Relaxed);
                 } else if !tray_icon_supported() {
-                    warn!(
-                        "appindicator library not available at runtime, disabling system tray icon"
+                    // Don't disable here — the TrayIconBuilder may still succeed
+                    // (e.g. the tray-icon crate may find the library via different
+                    // search paths, or use a D-Bus StatusNotifierItem fallback).
+                    // The build() result below is the authoritative gatekeeper.
+                    debug!(
+                        "appindicator pre-check failed (flatpak={}), attempting tray setup anyway",
+                        is_flatpak()
                     );
-                    TRAY_DISABLED.store(true, Ordering::Relaxed);
                 }
 
                 run_on_tray(|| {
@@ -505,15 +509,65 @@ pub fn run() {
 static TRAY_DISABLED: AtomicBool = AtomicBool::new(false);
 
 #[cfg(target_os = "linux")]
+fn is_flatpak() -> bool {
+    env::var("FLATPAK_ID").is_ok()
+        || env::var("container").is_ok_and(|v| v == "flatpak")
+        || Path::new("/.flatpak-info").exists()
+}
+
+#[cfg(not(target_os = "linux"))]
+fn is_flatpak() -> bool {
+    false
+}
+
+#[cfg(target_os = "linux")]
 fn tray_icon_supported() -> bool {
-    [
+    // Soname variants across distros (ayatana is the maintained fork,
+    // libappindicator is the legacy name, some distros drop the "3" suffix).
+    const SONAMES: &[&str] = &[
         "libayatana-appindicator3.so.1",
         "libappindicator3.so.1",
+        "libayatana-appindicator.so.1",
+        "libappindicator.so.1",
         "libayatana-appindicator3.so",
         "libappindicator3.so",
-    ]
-    .iter()
-    .any(|name| unsafe { libloading::Library::new(name) }.is_ok())
+    ];
+
+    // Explicit paths for environments where dlopen's default search
+    // path doesn't cover the library location (notably Flatpak sandboxes
+    // and distros with non-standard lib dirs).
+    const EXPLICIT_PATHS: &[&str] = &[
+        "/usr/lib/x86_64-linux-gnu/libayatana-appindicator3.so.1",
+        "/usr/lib/x86_64-linux-gnu/libappindicator3.so.1",
+        "/usr/lib64/libayatana-appindicator3.so.1",
+        "/usr/lib64/libappindicator3.so.1",
+        "/usr/lib/libayatana-appindicator3.so.1",
+        "/usr/lib/libappindicator3.so.1",
+        "/app/lib/libayatana-appindicator3.so.1",
+        "/app/lib/libappindicator3.so.1",
+        "/app/lib/x86_64-linux-gnu/libayatana-appindicator3.so.1",
+        "/app/lib/x86_64-linux-gnu/libappindicator3.so.1",
+        "/run/host/usr/lib64/libayatana-appindicator3.so.1",
+        "/run/host/usr/lib64/libappindicator3.so.1",
+        "/run/host/usr/lib/x86_64-linux-gnu/libayatana-appindicator3.so.1",
+        "/run/host/usr/lib/x86_64-linux-gnu/libappindicator3.so.1",
+    ];
+
+    let found = SONAMES
+        .iter()
+        .chain(EXPLICIT_PATHS.iter())
+        .any(|name| unsafe { libloading::Library::new(name) }.is_ok());
+
+    if !found {
+        debug!(
+            "appindicator library not found (flatpak={}), searched {} sonames + {} paths",
+            is_flatpak(),
+            SONAMES.len(),
+            EXPLICIT_PATHS.len()
+        );
+    }
+
+    found
 }
 
 #[cfg(not(target_os = "linux"))]
@@ -526,6 +580,54 @@ fn run_on_tray<T: FnOnce()>(f: T) {
         return;
     }
     (f)();
+}
+
+#[cfg(test)]
+mod tray_tests {
+    use super::*;
+
+    #[test]
+    fn test_is_flatpak_returns_bool() {
+        // Should not panic; returns false in non-Flatpak environments
+        let _ = is_flatpak();
+    }
+
+    #[test]
+    fn test_tray_icon_supported_returns_bool() {
+        // Should not panic regardless of library availability
+        let _ = tray_icon_supported();
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn test_is_flatpak_false_without_env() {
+        // In a non-Flatpak test environment, should return false
+        // (unless the test itself runs inside Flatpak)
+        if env::var("FLATPAK_ID").is_err() && !Path::new("/.flatpak-info").exists() {
+            assert!(!is_flatpak());
+        }
+    }
+
+    #[test]
+    fn test_run_on_tray_when_enabled() {
+        TRAY_DISABLED.store(false, Ordering::Relaxed);
+        let mut called = false;
+        run_on_tray(|| {
+            called = true;
+        });
+        assert!(called);
+    }
+
+    #[test]
+    fn test_run_on_tray_when_disabled() {
+        TRAY_DISABLED.store(true, Ordering::Relaxed);
+        let mut called = false;
+        run_on_tray(|| {
+            called = true;
+        });
+        assert!(!called);
+        TRAY_DISABLED.store(false, Ordering::Relaxed);
+    }
 }
 
 // TODO: Refactor
