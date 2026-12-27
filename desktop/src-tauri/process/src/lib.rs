@@ -1,5 +1,3 @@
-#![feature(nonpoison_mutex)]
-#![feature(sync_nonpoison)]
 #![feature(extend_one)]
 #![feature(vec_try_remove)]
 
