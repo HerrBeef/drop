@@ -206,8 +206,7 @@
             </div>
             <div class="flex items-center gap-2 mt-1">
               <span class="text-xs text-zinc-500">
-                by
-                {{ entry.user?.displayName ?? entry.user?.username ?? "system" }}
+                by {{ auditUserName(entry) }}
               </span>
               <span
                 class="text-xs px-1.5 py-0.5 rounded"
@@ -313,6 +312,12 @@ function formatAuditDate(iso: string): string {
   } catch {
     return iso;
   }
+}
+
+function auditUserName(entry: {
+  user: { username: string; displayName: string } | null;
+}): string {
+  return entry.user?.displayName ?? entry.user?.username ?? "system";
 }
 
 watch(showAuditLog, (visible) => {

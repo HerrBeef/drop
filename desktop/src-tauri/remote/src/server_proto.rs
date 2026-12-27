@@ -102,19 +102,17 @@ async fn handle_server_proto(request: Request<Vec<u8>>) -> Result<Response<Vec<u
         .status(response_status)
         .header("Access-Control-Allow-Origin", "*");
 
-    {
-        if let Some(client_response_headers) = client_http_response.headers_mut() {
-            for (header, header_value) in response.headers() {
-                if header == CONTENT_SECURITY_POLICY {
-                    continue;
-                }
-                if header == X_FRAME_OPTIONS {
-                    continue;
-                }
-                client_response_headers.insert(header, header_value.clone());
+    if let Some(client_response_headers) = client_http_response.headers_mut() {
+        for (header, header_value) in response.headers() {
+            if header == CONTENT_SECURITY_POLICY {
+                continue;
             }
+            if header == X_FRAME_OPTIONS {
+                continue;
+            }
+            client_response_headers.insert(header, header_value.clone());
         }
-    };
+    }
 
     let response_body = match response.bytes().await {
         Ok(bytes) => bytes,
