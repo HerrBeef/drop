@@ -10,6 +10,7 @@ use remote::{
     utils::DROP_CLIENT_ASYNC,
 };
 
+use crate::cloud_saves_ludusavi::detect_from_manifest;
 use crate::cloud_saves_script::{ScriptContext, ScriptResult, execute_save_script};
 
 /// Save slot information as returned by the server API.
@@ -425,6 +426,46 @@ pub async fn cloud_saves_backup_script(
     }
 
     // Reuse the existing backup flow
+    cloud_saves_backup(game_id, slot_index, result.paths.clone()).await?;
+
+    Ok(result)
+}
+
+/// Detect save files from a Ludusavi manifest (dry run).
+#[tauri::command]
+pub fn cloud_saves_detect_ludusavi(
+    game_id: String,
+    game_name: String,
+    manifest_yaml: String,
+) -> Result<ScriptResult, String> {
+    let context = ScriptContext {
+        game_id,
+        game_name,
+        game_dir: None,
+    };
+    detect_from_manifest(&manifest_yaml, &context)
+}
+
+/// Detect save files from a Ludusavi manifest and back them up.
+#[tauri::command]
+pub async fn cloud_saves_backup_ludusavi(
+    game_id: String,
+    game_name: String,
+    slot_index: u32,
+    manifest_yaml: String,
+) -> Result<ScriptResult, String> {
+    let context = ScriptContext {
+        game_id: game_id.clone(),
+        game_name,
+        game_dir: None,
+    };
+
+    let result = detect_from_manifest(&manifest_yaml, &context)?;
+
+    if result.paths.is_empty() {
+        return Err("Manifest found no save files".to_owned());
+    }
+
     cloud_saves_backup(game_id, slot_index, result.paths.clone()).await?;
 
     Ok(result)
