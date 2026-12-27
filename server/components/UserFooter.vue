@@ -92,7 +92,7 @@
 
         <div class="flex items-center justify-center xl:col-span-3 mt-8">
           <NuxtLink
-            :to="`https://github.com/HerrBeef/drop/releases/tag/${versionInfo.version}`"
+            :to="`https://github.com/HerrBeef/headwater/releases/tag/${versionInfo.version}`"
             class="text-xs text-zinc-700 hover:text-zinc-400 transition-colors duration-200 cursor-default select-none"
           >
             <i18n-t keypath="footer.version" tag="span" scope="global">
@@ -150,14 +150,14 @@ const navigation = computed(() => ({
   ],
   documentation: [
     // TODO: public API docs
-    // { name: t("footer.api"), href: "https://github.com/HerrBeef/drop" },
+    // { name: t("footer.api"), href: "https://github.com/HerrBeef/headwater" },
     {
       name: t("footer.docs.server"),
-      href: "https://github.com/HerrBeef/drop/blob/develop/sites/docs/src/content/docs/admin/quickstart.md",
+      href: "https://github.com/HerrBeef/headwater/blob/develop/sites/docs/src/content/docs/admin/quickstart.md",
     },
     {
       name: t("footer.docs.client"),
-      href: "https://github.com/HerrBeef/drop/blob/develop/sites/docs/src/content/docs/user/index.md",
+      href: "https://github.com/HerrBeef/headwater/blob/develop/sites/docs/src/content/docs/user/index.md",
     },
   ],
   about: [
@@ -166,7 +166,7 @@ const navigation = computed(() => ({
   social: [
     {
       name: t("footer.social.github"),
-      href: "https://github.com/HerrBeef/drop",
+      href: "https://github.com/HerrBeef/headwater",
       icon: IconsGithubLogo,
     },
   ],

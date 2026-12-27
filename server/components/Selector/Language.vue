@@ -3,7 +3,7 @@
     <SelectorLanguageListbox />
     <NuxtLink
       class="mt-1 transition text-blue-500 hover:text-blue-600 text-sm"
-      to="https://github.com/HerrBeef/drop/tree/develop/server/i18n/locales"
+      to="https://github.com/HerrBeef/headwater/tree/develop/server/i18n/locales"
       target="_blank"
     >
       <i18n-t
