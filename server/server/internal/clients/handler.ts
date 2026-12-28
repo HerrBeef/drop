@@ -99,7 +99,7 @@ export class ClientHandler {
 
     this.peerMap.set(entry.id, peer);
 
-    await prisma.clientAuthRequest.update({
+    await prisma.clientAuthRequest.updateMany({
       where: { id: entry.id },
       data: { peerConnected: true },
     });
@@ -161,7 +161,7 @@ export class ClientHandler {
     });
     if (!entry) throw new Error("Invalid clientId for attaching userId");
 
-    await prisma.clientAuthRequest.update({
+    await prisma.clientAuthRequest.updateMany({
       where: { id: clientId },
       data: { userId },
     });
@@ -178,7 +178,7 @@ export class ClientHandler {
 
     const token = randomUUID();
 
-    await prisma.clientAuthRequest.update({
+    await prisma.clientAuthRequest.updateMany({
       where: { id: clientId },
       data: { authToken: token },
     });
@@ -270,7 +270,7 @@ export class ClientHandler {
       );
     }
 
-    await prisma.clientAuthRequest.delete({
+    await prisma.clientAuthRequest.deleteMany({
       where: { id },
     });
 
