@@ -51,10 +51,7 @@ export class ClientHandler {
 
     const code =
       metadata.mode === AuthMode.Code
-        ? randomUUID()
-            .replaceAll(/-/g, "")
-            .slice(0, 7)
-            .toUpperCase()
+        ? randomUUID().replaceAll(/-/g, "").slice(0, 7).toUpperCase()
         : undefined;
 
     await prisma.clientAuthRequest.create({
