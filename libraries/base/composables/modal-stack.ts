@@ -1,4 +1,4 @@
-import type { Component } from "vue";
+import { ref, type Component, type Ref } from "vue";
 import ConfirmationModal from "../components/ConfirmationModal.vue";
 import NotificationModal from "../components/NotificationModal.vue";
 import TextInputModal from "../components/TextInputModal.vue";

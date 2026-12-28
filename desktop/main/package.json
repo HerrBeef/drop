@@ -37,6 +37,7 @@
     "tailwindcss": "^3.4.13",
     "typescript": "^5.8.3",
     "vitest": "^4.1.12",
+    "vue": "latest",
     "vue-tsc": "^2.2.10"
   }
 }

@@ -11,6 +11,7 @@ export default defineConfig({
   test: {
     include: ["composables/**/*.test.ts", "utils/**/*.test.ts"],
     environment: "node",
+    setupFiles: ["./tests/setup.ts"],
     passWithNoTests: true,
   },
 });
