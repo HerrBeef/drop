@@ -1,6 +1,6 @@
 const releaseRepos = ['HerrBeef/headwater'];
 
-const platforms = {
+export const platforms = {
   Windows: {
     name: 'Windows',
     description: 'A setup executable to install the Headwater Desktop Client on your Windows system.',
@@ -21,7 +21,17 @@ const platforms = {
   },
 };
 
-const allFiles = Object.values(platforms).flatMap((p) => Object.values(p.files));
+export const allFiles = Object.values(platforms).flatMap((p) => Object.values(p.files));
+
+export function filterReleases(lists) {
+  return lists
+    .flat()
+    .filter(
+      (release) =>
+        !release.prerelease &&
+        release.assets.some((asset) => allFiles.some((file) => asset.name.endsWith(file))),
+    );
+}
 
 let releases = [];
 let selectedRelease = null;
@@ -54,13 +64,7 @@ async function loadReleases() {
       }),
     );
 
-    releases = lists
-      .flat()
-      .filter(
-        (release) =>
-          !release.prerelease &&
-          release.assets.some((asset) => allFiles.some((file) => asset.name.endsWith(file))),
-      );
+    releases = filterReleases(lists);
 
     try {
       localStorage.setItem('releases', JSON.stringify({ releases, created: Date.now() }));
@@ -136,10 +140,12 @@ function render() {
     .join('');
 }
 
-document.getElementById('version-select')?.addEventListener('change', (e) => {
-  const tag = e.target.value;
-  selectedRelease = releases.find((r) => r.tag_name === tag) ?? null;
-  render();
-});
+if (typeof document !== 'undefined') {
+  document.getElementById('version-select')?.addEventListener('change', (e) => {
+    const tag = e.target.value;
+    selectedRelease = releases.find((r) => r.tag_name === tag) ?? null;
+    render();
+  });
 
-loadReleases();
+  loadReleases();
+}
