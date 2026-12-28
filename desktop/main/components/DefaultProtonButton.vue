@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from "vue";
 import { StarIcon } from "@heroicons/vue/24/solid";
 import { invoke } from "@tauri-apps/api/core";
 
