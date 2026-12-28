@@ -130,7 +130,7 @@ impl StringPool {
                     continue;
                 }
                 let utf16: Vec<u16> = data[start..start + byte_len]
-                    .chunks_exact(2)
+                    .chunks(2)
                     .map(|c| u16::from_le_bytes([c[0], c[1]]))
                     .collect();
                 strings.push(String::from_utf16_lossy(&utf16));
@@ -448,12 +448,12 @@ fn parse_start_element(
                     if !perm.is_empty() && !result.permissions.contains(&perm) {
                         result.permissions.push(perm);
                     }
-                } else if let Some(res_id) = get_attr_resource_id(attr.name_index) {
-                    if res_id == ATTR_NAME {
-                        let perm = get_string_value(attr);
-                        if !perm.is_empty() && !result.permissions.contains(&perm) {
-                            result.permissions.push(perm);
-                        }
+                } else if let Some(res_id) = get_attr_resource_id(attr.name_index)
+                    && res_id == ATTR_NAME
+                {
+                    let perm = get_string_value(attr);
+                    if !perm.is_empty() && !result.permissions.contains(&perm) {
+                        result.permissions.push(perm);
                     }
                 }
             }
@@ -463,10 +463,10 @@ fn parse_start_element(
                 let attr_name = pool.get(attr.name_index);
                 if attr_name == "label" {
                     result.label = get_string_value(attr);
-                } else if let Some(res_id) = get_attr_resource_id(attr.name_index) {
-                    if res_id == ATTR_LABEL {
-                        result.label = get_string_value(attr);
-                    }
+                } else if let Some(res_id) = get_attr_resource_id(attr.name_index)
+                    && res_id == ATTR_LABEL
+                {
+                    result.label = get_string_value(attr);
                 }
             }
         }
@@ -482,14 +482,14 @@ mod tests {
 
     #[test]
     fn test_invalid_magic() {
-        let data = vec![0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00];
+        let data = [0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00];
         let result = parse_manifest(&data[..]);
         assert!(result.is_err());
     }
 
     #[test]
     fn test_too_short() {
-        let data = vec![0x03, 0x00];
+        let data = [0x03, 0x00];
         let result = parse_manifest(&data[..]);
         assert!(result.is_err());
     }
