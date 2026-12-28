@@ -152,7 +152,7 @@ fn sanitize_filename(name: &str) -> String {
 
 /// Parse a Ludusavi manifest YAML string.
 pub fn parse_manifest(yaml: &str) -> Result<LudusaviManifest, String> {
-    serde_yml::from_str(yaml).map_err(|e| format!("Failed to parse manifest: {e}"))
+    serde_yaml_ng::from_str(yaml).map_err(|e| format!("Failed to parse manifest: {e}"))
 }
 
 /// Detect save files from a Ludusavi manifest.

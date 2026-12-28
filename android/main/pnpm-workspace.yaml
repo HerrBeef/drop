@@ -2,3 +2,15 @@ onlyBuiltDependencies:
   - "@parcel/watcher"
   - esbuild
   - sass-embedded
+
+overrides:
+  # Security: node-tar symlink escape / DoS vulnerabilities (GHSA alerts #408-429)
+  # 7.5.24 is the last 7.x; fix requires 8.x. @mapbox/node-pre-gyp wants ^7.4.0
+  # but only uses basic tar extraction from trusted sources.
+  tar@<8.2.3: ">=8.2.3"
+  # Security: Koa host header validation bypass (low severity, dev-only tool)
+  # tailwind-config-viewer wants ^2.14.2; 3.x may have breaking changes.
+  koa@<3.3.1: ">=3.3.1"
+  # Security: minimatch.escape() incorrect matching
+  minimatch@>=10.0.0 <11.0.28: "11.0.28"
+  minimatch@<3.1.5: "3.1.5"
