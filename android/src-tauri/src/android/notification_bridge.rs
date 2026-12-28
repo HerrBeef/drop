@@ -197,12 +197,8 @@ fn show_notification_android(
     }
 
     // Build the notification
-    let notification = match env.call_method(
-        &builder,
-        "build",
-        "()Landroid/app/Notification;",
-        &[],
-    ) {
+    let notification = match env.call_method(&builder, "build", "()Landroid/app/Notification;", &[])
+    {
         Ok(jni::objects::JValue::Object(n)) => n,
         _ => return NotificationResult::failed("Failed to build notification"),
         Err(e) => {
