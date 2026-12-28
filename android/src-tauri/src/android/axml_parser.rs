@@ -51,10 +51,18 @@ impl StringPool {
             return Err("String pool header too short".into());
         }
 
-        let chunk_size = u32::from_le_bytes([data[offset + 4], data[offset + 5], data[offset + 6], data[offset + 7]]) as usize;
-        let string_count =
-            u32::from_le_bytes([data[offset + 8], data[offset + 9], data[offset + 10], data[offset + 11]])
-                as usize;
+        let chunk_size = u32::from_le_bytes([
+            data[offset + 4],
+            data[offset + 5],
+            data[offset + 6],
+            data[offset + 7],
+        ]) as usize;
+        let string_count = u32::from_le_bytes([
+            data[offset + 8],
+            data[offset + 9],
+            data[offset + 10],
+            data[offset + 11],
+        ]) as usize;
         let flags = u32::from_le_bytes([
             data[offset + 16],
             data[offset + 17],
@@ -186,9 +194,12 @@ pub fn parse_manifest<R: Read>(mut reader: R) -> Result<ManifestData, String> {
 
     while offset + 8 <= data.len() {
         let chunk_type = u16::from_le_bytes([data[offset], data[offset + 1]]);
-        let chunk_size =
-            u32::from_le_bytes([data[offset + 4], data[offset + 5], data[offset + 6], data[offset + 7]])
-                as usize;
+        let chunk_size = u32::from_le_bytes([
+            data[offset + 4],
+            data[offset + 5],
+            data[offset + 6],
+            data[offset + 7],
+        ]) as usize;
 
         if chunk_size < 8 || offset + chunk_size > data.len() {
             break;
@@ -263,9 +274,12 @@ fn parse_start_element(
         return Ok(());
     }
 
-    let name_index =
-        u32::from_le_bytes([data[offset + 20], data[offset + 21], data[offset + 22], data[offset + 23]])
-            as usize;
+    let name_index = u32::from_le_bytes([
+        data[offset + 20],
+        data[offset + 21],
+        data[offset + 22],
+        data[offset + 23],
+    ]) as usize;
     let attr_start = u16::from_le_bytes([data[offset + 24], data[offset + 25]]) as usize;
     let attr_size = u16::from_le_bytes([data[offset + 26], data[offset + 27]]) as usize;
     let attr_count = u16::from_le_bytes([data[offset + 28], data[offset + 29]]) as usize;
@@ -346,10 +360,7 @@ fn parse_start_element(
     let get_int_value = |attr: &Attribute| -> Option<i64> {
         match attr.value_type {
             TYPE_INT_DEC | TYPE_INT_HEX | TYPE_INT_BOOLEAN => Some(attr.value_data as i64),
-            TYPE_STRING => pool
-                .get(attr.value_data as usize)
-                .parse::<i64>()
-                .ok(),
+            TYPE_STRING => pool.get(attr.value_data as usize).parse::<i64>().ok(),
             _ => {
                 if attr.raw_value_index != 0xFFFFFFFF {
                     pool.get(attr.raw_value_index).parse::<i64>().ok()

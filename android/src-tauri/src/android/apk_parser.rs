@@ -108,10 +108,9 @@ fn parse_single_apk(path: &Path) -> Result<ApkMetadata, String> {
 
     // Parse the binary AndroidManifest.xml
     let manifest_data = {
-        let file = std::fs::File::open(path)
-            .map_err(|e| format!("Failed to open APK: {e}"))?;
-        let mut archive = zip::ZipArchive::new(file)
-            .map_err(|e| format!("Failed to read APK archive: {e}"))?;
+        let file = std::fs::File::open(path).map_err(|e| format!("Failed to open APK: {e}"))?;
+        let mut archive =
+            zip::ZipArchive::new(file).map_err(|e| format!("Failed to read APK archive: {e}"))?;
 
         let mut manifest_entry = archive
             .by_name("AndroidManifest.xml")
@@ -122,8 +121,7 @@ fn parse_single_apk(path: &Path) -> Result<ApkMetadata, String> {
             .read_to_end(&mut manifest_bytes)
             .map_err(|e| format!("Failed to read manifest: {e}"))?;
 
-        crate::android::axml_parser::parse_manifest(&manifest_bytes[..])
-            .unwrap_or_default()
+        crate::android::axml_parser::parse_manifest(&manifest_bytes[..]).unwrap_or_default()
     };
 
     let min_sdk = if manifest_data.min_sdk > 0 {
