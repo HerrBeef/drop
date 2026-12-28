@@ -1,24 +1,40 @@
-//! Minimal binary AXML (Android XML) parser for extracting manifest metadata.
+//! Binary AXML (Android XML) parser for extracting manifest metadata.
 //!
 //! Parses the binary AndroidManifest.xml format found in APK files to extract:
 //! - Package name, versionCode, versionName
-//! - minSdkVersion, targetSdkVersion
+//! - minSdkVersion, targetSdkVersion, compileSdkVersion
 //! - Requested permissions
-//! - Application label
+//! - Application label (with resource reference resolution)
+//!
+//! Supports an optional [`ResourceTable`] for resolving resource references
+//! like `@string/app_name` to their actual string values.
 
 use std::io::Read;
+
+use super::arsc_parser::ResourceTable;
 
 // Chunk types
 const CHUNK_STRING_POOL: u16 = 0x0001;
 const CHUNK_RESOURCE_MAP: u16 = 0x0180;
 const CHUNK_START_ELEMENT: u16 = 0x0102;
 
-// Attribute value types
+// Attribute value types (from android/util/TypedValue.java)
+const TYPE_NULL: u8 = 0x00;
 const TYPE_REFERENCE: u8 = 0x01;
+const TYPE_ATTRIBUTE: u8 = 0x02;
 const TYPE_STRING: u8 = 0x03;
+const TYPE_FLOAT: u8 = 0x04;
+const TYPE_DIMENSION: u8 = 0x05;
+const TYPE_FRACTION: u8 = 0x06;
+const TYPE_DYNAMIC_REFERENCE: u8 = 0x07;
+const TYPE_DYNAMIC_ATTRIBUTE: u8 = 0x08;
 const TYPE_INT_DEC: u8 = 0x10;
 const TYPE_INT_HEX: u8 = 0x11;
 const TYPE_INT_BOOLEAN: u8 = 0x12;
+const TYPE_INT_COLOR_ARGB8: u8 = 0x1c;
+const TYPE_INT_COLOR_RGB8: u8 = 0x1d;
+const TYPE_INT_COLOR_ARGB4: u8 = 0x1e;
+const TYPE_INT_COLOR_RGB4: u8 = 0x1f;
 
 // Android resource IDs for common attributes
 const ATTR_NAME: u32 = 0x01010003;
@@ -26,6 +42,7 @@ const ATTR_VERSION_CODE: u32 = 0x0101021b;
 const ATTR_VERSION_NAME: u32 = 0x0101021c;
 const ATTR_MIN_SDK_VERSION: u32 = 0x0101020c;
 const ATTR_TARGET_SDK_VERSION: u32 = 0x01010270;
+const ATTR_COMPILE_SDK_VERSION: u32 = 0x01010572;
 const ATTR_LABEL: u32 = 0x01010001;
 
 /// Parsed manifest data.
@@ -36,6 +53,7 @@ pub struct ManifestData {
     pub version_name: String,
     pub min_sdk: i32,
     pub target_sdk: i32,
+    pub compile_sdk: i32,
     pub label: String,
     pub permissions: Vec<String>,
 }
@@ -117,13 +135,23 @@ impl StringPool {
                 let s = String::from_utf8_lossy(&data[start..start + utf8_len]).to_string();
                 strings.push(s);
             } else {
-                // UTF-16: 2 bytes for length, then UTF-16LE data
+                // UTF-16: 2 or 4 bytes for length (high bit = extended), then UTF-16LE data
                 if pos + 2 > data.len() {
                     strings.push(String::new());
                     continue;
                 }
-                let len = u16::from_le_bytes([data[pos], data[pos + 1]]) as usize;
-                let start = pos + 2;
+                let first = u16::from_le_bytes([data[pos], data[pos + 1]]) as usize;
+                let (len, len_bytes) = if first & 0x8000 != 0 {
+                    if pos + 4 > data.len() {
+                        strings.push(String::new());
+                        continue;
+                    }
+                    let second = u16::from_le_bytes([data[pos + 2], data[pos + 3]]) as usize;
+                    ((((first & 0x7fff) << 16) | second), 4)
+                } else {
+                    (first, 2)
+                };
+                let start = pos + len_bytes;
                 let byte_len = len * 2;
                 if start + byte_len > data.len() {
                     strings.push(String::new());
@@ -171,7 +199,13 @@ struct Attribute {
 }
 
 /// Parse the binary AXML manifest and extract metadata.
-pub fn parse_manifest<R: Read>(mut reader: R) -> Result<ManifestData, String> {
+///
+/// If `resources` is provided, resource references (e.g., `@string/app_name`)
+/// are resolved to their actual string values.
+pub fn parse_manifest<R: Read>(
+    mut reader: R,
+    resources: Option<&ResourceTable>,
+) -> Result<ManifestData, String> {
     let mut data = Vec::new();
     reader
         .read_to_end(&mut data)
@@ -213,7 +247,6 @@ pub fn parse_manifest<R: Read>(mut reader: R) -> Result<ManifestData, String> {
                 continue;
             }
             CHUNK_RESOURCE_MAP => {
-                // Resource map: list of resource IDs
                 let count = (chunk_size - 8) / 4;
                 for i in 0..count {
                     let pos = offset + 8 + i * 4;
@@ -232,9 +265,9 @@ pub fn parse_manifest<R: Read>(mut reader: R) -> Result<ManifestData, String> {
                     parse_start_element(
                         &data,
                         offset,
-                        chunk_size,
                         pool,
                         &resource_map,
+                        resources,
                         &mut result,
                     )?;
                 }
@@ -252,24 +285,11 @@ pub fn parse_manifest<R: Read>(mut reader: R) -> Result<ManifestData, String> {
 fn parse_start_element(
     data: &[u8],
     offset: usize,
-    _chunk_size: usize,
     pool: &StringPool,
     resource_map: &[u32],
+    resources: Option<&ResourceTable>,
     result: &mut ManifestData,
 ) -> Result<(), String> {
-    // Start element chunk layout (after 8-byte chunk header):
-    // - lineNumber: u32 (offset + 8)
-    // - comment: u32 (offset + 12)
-    // - namespace: u32 (offset + 16)
-    // - name: u32 (offset + 20)
-    // - attributeStart: u16 (offset + 24)
-    // - attributeSize: u16 (offset + 26)
-    // - attributeCount: u16 (offset + 28)
-    // - idIndex: u16 (offset + 30)
-    // - classIndex: u16 (offset + 32)
-    // - styleIndex: u16 (offset + 34)
-    // Then attributes start at offset + 16 + attributeStart
-
     if offset + 36 > data.len() {
         return Ok(());
     }
@@ -286,7 +306,6 @@ fn parse_start_element(
 
     let element_name = pool.get(name_index);
 
-    // Attributes start at offset + 16 + attr_start (16 = size of node header after chunk header)
     let attrs_offset = offset + 16 + attr_start;
 
     let mut attributes = Vec::with_capacity(attr_count);
@@ -295,15 +314,6 @@ fn parse_start_element(
         if pos + 20 > data.len() {
             break;
         }
-
-        // Attribute layout (20 bytes):
-        // - namespace: u32 (pos + 0)
-        // - name: u32 (pos + 4)
-        // - rawValue: u32 (pos + 8)
-        // - typedValue size: u16 (pos + 12)
-        // - typedValue res0: u8 (pos + 14)
-        // - typedValue dataType: u8 (pos + 15)
-        // - typedValue data: u32 (pos + 16)
 
         let attr_name_index =
             u32::from_le_bytes([data[pos + 4], data[pos + 5], data[pos + 6], data[pos + 7]])
@@ -327,33 +337,25 @@ fn parse_start_element(
         });
     }
 
-    // Get the resource ID for an attribute name
-    let get_attr_resource_id = |name_index: usize| -> Option<u32> {
-        // The resource map maps string pool indices to resource IDs
-        // Attribute name indices in the resource map are offset by the
-        // number of strings in the pool
-        resource_map.get(name_index).copied()
+    // Get the resource ID for an attribute name string pool index
+    let get_attr_resource_id =
+        |name_index: usize| -> Option<u32> { resource_map.get(name_index).copied() };
+
+    // Resolve a resource reference to a string value if possible
+    let resolve_reference = |resource_id: u32| -> Option<String> {
+        resources.and_then(|r| r.resolve_string(resource_id).map(|s| s.to_string()))
     };
 
-    // Get attribute value as string
+    // Get attribute value as string, handling all value types
     let get_string_value = |attr: &Attribute| -> String {
+        // Prefer raw value (the original text from the XML)
         if attr.raw_value_index != 0xFFFFFFFF {
-            return pool.get(attr.raw_value_index).to_string();
-        }
-        match attr.value_type {
-            TYPE_STRING => pool.get(attr.value_data as usize).to_string(),
-            TYPE_INT_DEC => format!("{}", attr.value_data),
-            TYPE_INT_HEX => format!("{:#x}", attr.value_data),
-            TYPE_INT_BOOLEAN => {
-                if attr.value_data != 0 {
-                    "true".to_string()
-                } else {
-                    "false".to_string()
-                }
+            let raw = pool.get(attr.raw_value_index);
+            if !raw.is_empty() {
+                return raw.to_string();
             }
-            TYPE_REFERENCE => format!("@${:08x}", attr.value_data),
-            _ => String::new(),
         }
+        format_typed_value(attr.value_type, attr.value_data, pool, &resolve_reference)
     };
 
     // Get attribute value as integer
@@ -361,6 +363,14 @@ fn parse_start_element(
         match attr.value_type {
             TYPE_INT_DEC | TYPE_INT_HEX | TYPE_INT_BOOLEAN => Some(attr.value_data as i64),
             TYPE_STRING => pool.get(attr.value_data as usize).parse::<i64>().ok(),
+            TYPE_REFERENCE | TYPE_DYNAMIC_REFERENCE => {
+                // Try to resolve the reference to a string, then parse as int
+                if let Some(resolved) = resolve_reference(attr.value_data) {
+                    resolved.parse::<i64>().ok()
+                } else {
+                    None
+                }
+            }
             _ => {
                 if attr.raw_value_index != 0xFFFFFFFF {
                     pool.get(attr.raw_value_index).parse::<i64>().ok()
@@ -387,8 +397,12 @@ fn parse_start_element(
                     "versionName" => {
                         result.version_name = get_string_value(attr);
                     }
+                    "compileSdkVersion" => {
+                        if let Some(v) = get_int_value(attr) {
+                            result.compile_sdk = v as i32;
+                        }
+                    }
                     _ => {
-                        // Try resource ID-based lookup
                         if let Some(res_id) = get_attr_resource_id(attr.name_index) {
                             match res_id {
                                 ATTR_VERSION_CODE => {
@@ -398,6 +412,11 @@ fn parse_start_element(
                                 }
                                 ATTR_VERSION_NAME => {
                                     result.version_name = get_string_value(attr);
+                                }
+                                ATTR_COMPILE_SDK_VERSION => {
+                                    if let Some(v) = get_int_value(attr) {
+                                        result.compile_sdk = v as i32;
+                                    }
                                 }
                                 _ => {}
                             }
@@ -476,6 +495,114 @@ fn parse_start_element(
     Ok(())
 }
 
+/// Format a typed value as a string, handling all Android TypedValue types.
+fn format_typed_value(
+    value_type: u8,
+    value_data: u32,
+    pool: &StringPool,
+    resolve_reference: &dyn Fn(u32) -> Option<String>,
+) -> String {
+    match value_type {
+        TYPE_NULL => String::new(),
+        TYPE_REFERENCE | TYPE_DYNAMIC_REFERENCE => {
+            // Try to resolve the reference to an actual value
+            if let Some(resolved) = resolve_reference(value_data) {
+                resolved
+            } else {
+                format!("@/{:08x}", value_data)
+            }
+        }
+        TYPE_ATTRIBUTE | TYPE_DYNAMIC_ATTRIBUTE => {
+            format!("?/{:08x}", value_data)
+        }
+        TYPE_STRING => pool.get(value_data as usize).to_string(),
+        TYPE_FLOAT => format!("{}", f32::from_bits(value_data)),
+        TYPE_DIMENSION => format_dimension(value_data),
+        TYPE_FRACTION => format_fraction(value_data),
+        TYPE_INT_DEC => format!("{}", value_data as i32),
+        TYPE_INT_HEX => format!("0x{:08x}", value_data),
+        TYPE_INT_BOOLEAN => {
+            if value_data != 0 {
+                "true".to_string()
+            } else {
+                "false".to_string()
+            }
+        }
+        TYPE_INT_COLOR_ARGB8 => format!("#{:08x}", value_data),
+        TYPE_INT_COLOR_RGB8 => format!("#{:06x}", value_data & 0xFFFFFF),
+        TYPE_INT_COLOR_ARGB4 => format!("#{:04x}", value_data & 0xFFFF),
+        TYPE_INT_COLOR_RGB4 => format!("#{:03x}", value_data & 0xFFF),
+        _ => format!("<0x{:02x}:{:08x}>", value_type, value_data),
+    }
+}
+
+/// Format a dimension value (TYPE_DIMENSION).
+/// The data is packed as: mantissa (24 bits) | complexity (4 bits) | unit (4 bits)
+fn format_dimension(data: u32) -> String {
+    const UNIT_NAMES: [&str; 6] = ["px", "dp", "sp", "pt", "in", "mm"];
+    const MANTISSA_MULT: [f32; 16] = [
+        1.0 / (1 << 23) as f32,
+        1.0 / (1 << 15) as f32,
+        1.0 / (1 << 7) as f32,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+    ];
+
+    let unit = (data & 0xF) as usize;
+    let complexity = ((data >> 4) & 0xF) as usize;
+    let mantissa = (data >> 8) as i32;
+
+    let unit_name = UNIT_NAMES.get(unit).unwrap_or(&"?");
+    let mult = MANTISSA_MULT.get(complexity).unwrap_or(&1.0);
+    let value = (mantissa as f32) * mult;
+
+    format!("{value}{unit_name}")
+}
+
+/// Format a fraction value (TYPE_FRACTION).
+fn format_fraction(data: u32) -> String {
+    const UNIT_NAMES: [&str; 2] = ["%", "%p"];
+    const MANTISSA_MULT: [f32; 16] = [
+        1.0 / (1 << 23) as f32,
+        1.0 / (1 << 15) as f32,
+        1.0 / (1 << 7) as f32,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+    ];
+
+    let unit = (data & 0xF) as usize;
+    let complexity = ((data >> 4) & 0xF) as usize;
+    let mantissa = (data >> 8) as i32;
+
+    let unit_name = UNIT_NAMES.get(unit).unwrap_or(&"%");
+    let mult = MANTISSA_MULT.get(complexity).unwrap_or(&1.0);
+    let value = (mantissa as f32) * mult * 100.0;
+
+    format!("{value}{unit_name}")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -483,14 +610,14 @@ mod tests {
     #[test]
     fn test_invalid_magic() {
         let data = [0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00];
-        let result = parse_manifest(&data[..]);
+        let result = parse_manifest(&data[..], None);
         assert!(result.is_err());
     }
 
     #[test]
     fn test_too_short() {
         let data = [0x03, 0x00];
-        let result = parse_manifest(&data[..]);
+        let result = parse_manifest(&data[..], None);
         assert!(result.is_err());
     }
 
@@ -500,5 +627,108 @@ mod tests {
         assert!(data.package_name.is_empty());
         assert_eq!(data.version_code, 0);
         assert!(data.permissions.is_empty());
+        assert_eq!(data.compile_sdk, 0);
+    }
+
+    #[test]
+    fn test_format_typed_value_string() {
+        let pool = StringPool {
+            strings: vec!["hello".to_string(), "world".to_string()],
+        };
+        let resolve = |_: u32| None;
+        assert_eq!(format_typed_value(TYPE_STRING, 0, &pool, &resolve), "hello");
+        assert_eq!(format_typed_value(TYPE_STRING, 1, &pool, &resolve), "world");
+    }
+
+    #[test]
+    fn test_format_typed_value_int() {
+        let pool = StringPool { strings: vec![] };
+        let resolve = |_: u32| None;
+        assert_eq!(format_typed_value(TYPE_INT_DEC, 42, &pool, &resolve), "42");
+        assert_eq!(
+            format_typed_value(TYPE_INT_HEX, 0xFF, &pool, &resolve),
+            "0x000000ff"
+        );
+        assert_eq!(
+            format_typed_value(TYPE_INT_BOOLEAN, 1, &pool, &resolve),
+            "true"
+        );
+        assert_eq!(
+            format_typed_value(TYPE_INT_BOOLEAN, 0, &pool, &resolve),
+            "false"
+        );
+    }
+
+    #[test]
+    fn test_format_typed_value_reference() {
+        let pool = StringPool { strings: vec![] };
+
+        // Without resolver — shows hex format
+        let resolve_none = |_: u32| None;
+        assert_eq!(
+            format_typed_value(TYPE_REFERENCE, 0x7f0b0021, &pool, &resolve_none),
+            "@/7f0b0021"
+        );
+
+        // With resolver — resolves to actual value
+        let resolve_some = |id: u32| {
+            if id == 0x7f0b0021 {
+                Some("My App".to_string())
+            } else {
+                None
+            }
+        };
+        assert_eq!(
+            format_typed_value(TYPE_REFERENCE, 0x7f0b0021, &pool, &resolve_some),
+            "My App"
+        );
+    }
+
+    #[test]
+    fn test_format_typed_value_attribute() {
+        let pool = StringPool { strings: vec![] };
+        let resolve = |_: u32| None;
+        assert_eq!(
+            format_typed_value(TYPE_ATTRIBUTE, 0x7f030001, &pool, &resolve),
+            "?/7f030001"
+        );
+    }
+
+    #[test]
+    fn test_format_typed_value_color() {
+        let pool = StringPool { strings: vec![] };
+        let resolve = |_: u32| None;
+        assert_eq!(
+            format_typed_value(TYPE_INT_COLOR_ARGB8, 0xFF0000FF, &pool, &resolve),
+            "#ff0000ff"
+        );
+        assert_eq!(
+            format_typed_value(TYPE_INT_COLOR_RGB8, 0x00FF0000, &pool, &resolve),
+            "#ff0000"
+        );
+    }
+
+    #[test]
+    fn test_format_typed_value_float() {
+        let pool = StringPool { strings: vec![] };
+        let resolve = |_: u32| None;
+        let bits = 1.5f32.to_bits();
+        assert_eq!(format_typed_value(TYPE_FLOAT, bits, &pool, &resolve), "1.5");
+    }
+
+    #[test]
+    fn test_format_dimension() {
+        // 1.0dp: mantissa=(1<<23), complexity=0, unit=1 (dp)
+        let data = (1u32 << 31) | 1;
+        let result = format_dimension(data);
+        assert!(result.contains("dp"));
+    }
+
+    #[test]
+    fn test_format_fraction() {
+        // 50%: mantissa=(50<<23), complexity=0, unit=0 (%)
+        let data = 50u32 << 31;
+        let result = format_fraction(data);
+        assert!(result.contains('%'));
     }
 }

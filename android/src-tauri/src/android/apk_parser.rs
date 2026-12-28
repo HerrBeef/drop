@@ -10,6 +10,7 @@ pub struct ApkMetadata {
     pub version_name: String,
     pub min_sdk: i32,
     pub target_sdk: i32,
+    pub compile_sdk: i32,
     pub native_abis: Vec<String>,
     pub permissions: Vec<String>,
     pub label: String,
@@ -106,11 +107,21 @@ fn parse_single_apk(path: &Path) -> Result<ApkMetadata, String> {
     let native_abis = extract_native_abis_from_zip(path);
     let has_native_code = !native_abis.is_empty();
 
-    // Parse the binary AndroidManifest.xml
+    // Parse the binary AndroidManifest.xml and resources.arsc
     let manifest_data = {
         let file = std::fs::File::open(path).map_err(|e| format!("Failed to open APK: {e}"))?;
         let mut archive =
             zip::ZipArchive::new(file).map_err(|e| format!("Failed to read APK archive: {e}"))?;
+
+        // Parse resources.arsc for resource reference resolution (optional)
+        let resource_table = archive
+            .by_name("resources.arsc")
+            .ok()
+            .and_then(|mut entry| {
+                let mut bytes = Vec::new();
+                entry.read_to_end(&mut bytes).ok()?;
+                crate::android::arsc_parser::parse_resources(&bytes).ok()
+            });
 
         let mut manifest_entry = archive
             .by_name("AndroidManifest.xml")
@@ -121,7 +132,8 @@ fn parse_single_apk(path: &Path) -> Result<ApkMetadata, String> {
             .read_to_end(&mut manifest_bytes)
             .map_err(|e| format!("Failed to read manifest: {e}"))?;
 
-        crate::android::axml_parser::parse_manifest(&manifest_bytes[..]).unwrap_or_default()
+        crate::android::axml_parser::parse_manifest(&manifest_bytes[..], resource_table.as_ref())
+            .unwrap_or_default()
     };
 
     let min_sdk = if manifest_data.min_sdk > 0 {
@@ -141,6 +153,7 @@ fn parse_single_apk(path: &Path) -> Result<ApkMetadata, String> {
         version_name: manifest_data.version_name,
         min_sdk,
         target_sdk,
+        compile_sdk: manifest_data.compile_sdk,
         native_abis,
         permissions: manifest_data.permissions,
         label: manifest_data.label,
@@ -398,6 +411,7 @@ mod tests {
             version_name: "1.2.0".into(),
             min_sdk: 24,
             target_sdk: 34,
+            compile_sdk: 35,
             native_abis: vec!["arm64-v8a".into()],
             permissions: vec!["android.permission.INTERNET".into()],
             label: "Example Game".into(),
@@ -409,6 +423,7 @@ mod tests {
         assert!(json.contains("versionCode"));
         assert!(json.contains("minSdk"));
         assert!(json.contains("targetSdk"));
+        assert!(json.contains("compileSdk"));
         assert!(json.contains("nativeAbis"));
         assert!(json.contains("hasNativeCode"));
 
@@ -416,6 +431,7 @@ mod tests {
         assert_eq!(deserialized.package_name, "com.example.game");
         assert_eq!(deserialized.version_code, 42);
         assert_eq!(deserialized.min_sdk, 24);
+        assert_eq!(deserialized.compile_sdk, 35);
     }
 
     #[test]
