@@ -1,5 +1,5 @@
 import { vi } from "vitest";
-import { ref } from "vue";
+import { ref, computed, watch, onMounted, onUnmounted } from "vue";
 
 // window mock for Node environment (some code checks typeof window)
 (globalThis as Record<string, unknown>).window = globalThis;
@@ -30,6 +30,10 @@ const stateStore = new Map<string, ReturnType<typeof ref>>();
 );
 
 (globalThis as Record<string, unknown>).ref = ref;
+(globalThis as Record<string, unknown>).computed = computed;
+(globalThis as Record<string, unknown>).watch = watch;
+(globalThis as Record<string, unknown>).onMounted = onMounted;
+(globalThis as Record<string, unknown>).onUnmounted = onUnmounted;
 
 (globalThis as Record<string, unknown>).useRouter = vi.fn(() => ({
   push: vi.fn(),
