@@ -86,9 +86,10 @@ overrides:
   terser@<5.51.3: ">=5.51.3"
   postcss-selector-parser@<6.1.6: "6.1.6"
   postcss-selector-parser@>=7.0.0 <7.2.1: "7.2.1"
-  # Security: domutils deeply nested document DoS (GHSA alerts #400-405)
-  # 3.2.2 is the last 3.x; fix requires 4.x. cheerio@1.2.0 wants ^3.2.2.
-  domutils@<4.1.2: ">=4.1.2"
+  # NOTE: domutils DoS alerts (#400-405) cannot be fixed — 3.2.2 is the last
+  # 3.x and 4.x removes the `isTag` export which cheerio@1.2.0 depends on.
+  # No patched version exists in the 3.x line. Accepted risk: the server only
+  # parses HTML from trusted metadata sources (Steam, PCGamingWiki).
   "@hono/node-server@<1.19.18": ">=1.19.18"
   css-what@<8.1.0: ">=8.1.0"
   glob@>=10.0.0 <13.0.7: ">=13.0.7"
