@@ -1,4 +1,5 @@
 pub mod apk_parser;
+pub mod arsc_parser;
 pub mod axml_parser;
 pub mod deep_link_handler;
 pub mod device_info;
