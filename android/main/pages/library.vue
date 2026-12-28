@@ -174,6 +174,8 @@
 <script setup lang="ts">
 import { Squares2X2Icon, PlayIcon } from "@heroicons/vue/24/outline";
 
+const formatBytes = useFormatBytes();
+
 interface LibraryEntry {
   gameId: string;
   packageName: string;
@@ -335,13 +337,6 @@ async function stopGame(packageName: string) {
     // Ignore errors in dev mode
   }
   await refresh();
-}
-
-function formatBytes(bytes: number): string {
-  if (bytes === 0) return "0 B";
-  const units = ["B", "KB", "MB", "GB"];
-  const i = Math.floor(Math.log(bytes) / Math.log(1024));
-  return `${(bytes / Math.pow(1024, i)).toFixed(1)} ${units[i]}`;
 }
 
 function formatPlaytime(seconds: number): string {

@@ -290,6 +290,8 @@
 </template>
 
 <script setup lang="ts">
+const formatBytes = useFormatBytes();
+
 interface DeviceInfo {
   manufacturer: string;
   model: string;
@@ -518,12 +520,5 @@ function formatDeviceType(info: DeviceCompatibilityInfo): string {
   if (info.isFoldable) return "Foldable";
   if (info.isTablet) return "Tablet";
   return "Phone";
-}
-
-function formatBytes(bytes: number): string {
-  if (bytes === 0) return "0 B";
-  const units = ["B", "KB", "MB", "GB"];
-  const i = Math.floor(Math.log(bytes) / Math.log(1024));
-  return `${(bytes / Math.pow(1024, i)).toFixed(1)} ${units[i]}`;
 }
 </script>
