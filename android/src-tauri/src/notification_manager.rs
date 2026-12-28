@@ -150,10 +150,10 @@ impl NotificationManager {
             system_id,
         );
 
-        if result.success {
-            if let Ok(mut system_ids) = self.system_ids.lock() {
-                system_ids.insert(id.to_string(), system_id);
-            }
+        if result.success
+            && let Ok(mut system_ids) = self.system_ids.lock()
+        {
+            system_ids.insert(id.to_string(), system_id);
         }
     }
 

@@ -9,6 +9,7 @@ pub struct NotificationResult {
 }
 
 impl NotificationResult {
+    #[allow(dead_code)]
     pub fn ok() -> Self {
         Self {
             success: true,
