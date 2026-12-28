@@ -71,9 +71,13 @@ pub fn check_compatibility(
 
 /// Parses an APK file and extracts metadata.
 ///
-/// Currently extracts native ABIs from the lib/ directory via ZIP inspection.
-/// Full manifest parsing (package name, versionCode, permissions, etc.)
-/// requires binary AXML parsing which is not yet implemented.
+/// Extracts from the binary AndroidManifest.xml (AXML):
+/// - Package name, versionCode, versionName
+/// - minSdk, targetSdk
+/// - Requested permissions
+/// - Application label
+///
+/// Also extracts native ABIs from the lib/ directory via ZIP inspection.
 ///
 /// Supports: APK, XAPK, APKM, APKS (split formats extract base APK first).
 /// AAB files are not supported.
@@ -93,29 +97,53 @@ pub fn parse_apk<P: AsRef<Path>>(path: P) -> Result<ApkMetadata, String> {
 
 /// Parse a single APK file.
 ///
-/// Extracts native ABIs from the lib/ directory via ZIP inspection.
-/// Full manifest parsing (package name, versionCode, permissions, etc.)
-/// requires binary AXML parsing which is not yet implemented.
+/// Extracts metadata from the binary AndroidManifest.xml (AXML format)
+/// and native ABIs from the lib/ directory via ZIP inspection.
 fn parse_single_apk(path: &Path) -> Result<ApkMetadata, String> {
+    use std::io::Read;
+
     // Extract native ABIs from lib/ directory using zip inspection
     let native_abis = extract_native_abis_from_zip(path);
     let has_native_code = !native_abis.is_empty();
 
-    // TODO: Parse AndroidManifest.xml (binary AXML) for:
-    // - package_name, version_code, version_name
-    // - min_sdk, target_sdk
-    // - permissions, label
-    // This requires a binary AXML parser (e.g. apk-info crate or custom implementation)
+    // Parse the binary AndroidManifest.xml
+    let manifest_data = {
+        let file = std::fs::File::open(path).map_err(|e| format!("Failed to open APK: {e}"))?;
+        let mut archive =
+            zip::ZipArchive::new(file).map_err(|e| format!("Failed to read APK archive: {e}"))?;
+
+        let mut manifest_entry = archive
+            .by_name("AndroidManifest.xml")
+            .map_err(|e| format!("AndroidManifest.xml not found: {e}"))?;
+
+        let mut manifest_bytes = Vec::new();
+        manifest_entry
+            .read_to_end(&mut manifest_bytes)
+            .map_err(|e| format!("Failed to read manifest: {e}"))?;
+
+        crate::android::axml_parser::parse_manifest(&manifest_bytes[..]).unwrap_or_default()
+    };
+
+    let min_sdk = if manifest_data.min_sdk > 0 {
+        manifest_data.min_sdk
+    } else {
+        1
+    };
+    let target_sdk = if manifest_data.target_sdk > 0 {
+        manifest_data.target_sdk
+    } else {
+        min_sdk
+    };
 
     Ok(ApkMetadata {
-        package_name: String::new(),
-        version_code: 0,
-        version_name: String::new(),
-        min_sdk: 1,
-        target_sdk: 1,
+        package_name: manifest_data.package_name,
+        version_code: manifest_data.version_code,
+        version_name: manifest_data.version_name,
+        min_sdk,
+        target_sdk,
         native_abis,
-        permissions: Vec::new(),
-        label: String::new(),
+        permissions: manifest_data.permissions,
+        label: manifest_data.label,
         has_native_code,
     })
 }
