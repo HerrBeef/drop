@@ -27,6 +27,7 @@ export default defineConfig({
       "~": fileURLToPath(new URL(".", import.meta.url)),
       "@@": fileURLToPath(new URL(".", import.meta.url)),
       "@": fileURLToPath(new URL(".", import.meta.url)),
+      "#imports": fileURLToPath(new URL("./tests/imports-mock.ts", import.meta.url)),
     },
   },
   test: {
