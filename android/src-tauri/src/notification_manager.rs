@@ -53,13 +53,17 @@ impl Notification {
 
 /// Thread-safe notification manager.
 ///
-/// On Android, notifications are displayed via the system NotificationManager.
-/// This module manages the notification queue and state; the actual system
-/// notification display is handled by a JNI bridge (to be integrated).
+/// On Android, notifications are displayed via the system NotificationManager
+/// using the JNI bridge in `android::notification_bridge`.
+/// This module manages the notification queue and state.
 pub struct NotificationManager {
     notifications: Arc<Mutex<HashMap<String, Notification>>>,
     order: Arc<Mutex<Vec<String>>>,
     max_notifications: usize,
+    /// Maps notification IDs to system notification IDs for dismissal.
+    system_ids: Arc<Mutex<HashMap<String, i32>>>,
+    /// Counter for generating system notification IDs.
+    next_system_id: Arc<Mutex<i32>>,
 }
 
 impl Default for NotificationManager {
@@ -74,16 +78,18 @@ impl NotificationManager {
             notifications: Arc::new(Mutex::new(HashMap::new())),
             order: Arc::new(Mutex::new(Vec::new())),
             max_notifications: 50,
+            system_ids: Arc::new(Mutex::new(HashMap::new())),
+            next_system_id: Arc::new(Mutex::new(1)),
         }
     }
 
-    /// Adds a notification to the queue.
+    /// Adds a notification to the queue and displays it as a system notification.
     pub fn notify(&self, notification: Notification) -> String {
         let id = notification.id.clone();
 
         {
             let mut notifications = self.notifications.lock().unwrap_or_else(|e| e.into_inner());
-            notifications.insert(id.clone(), notification);
+            notifications.insert(id.clone(), notification.clone());
         }
 
         {
@@ -97,13 +103,58 @@ impl NotificationManager {
                     if let Ok(mut notifications) = self.notifications.lock() {
                         notifications.remove(&oldest_id);
                     }
+                    if let Ok(mut system_ids) = self.system_ids.lock() {
+                        system_ids.remove(&oldest_id);
+                    }
                 } else {
                     break;
                 }
             }
         }
 
+        // Display as system notification on Android
+        self.show_system_notification(&id, &notification);
+
         id
+    }
+
+    /// Displays a notification via the system NotificationManager (Android only).
+    fn show_system_notification(&self, id: &str, notification: &Notification) {
+        // Generate a system notification ID
+        let system_id = {
+            let mut counter = match self.next_system_id.lock() {
+                Ok(c) => c,
+                Err(_) => return,
+            };
+            let id_val = *counter;
+            *counter += 1;
+            id_val
+        };
+
+        let (channel_id, channel_name) = match notification.notification_type {
+            NotificationType::DownloadCompleted | NotificationType::DownloadFailed => {
+                ("downloads", "Downloads")
+            }
+            NotificationType::UpdateAvailable => ("updates", "Updates"),
+            NotificationType::SaveSyncConflict | NotificationType::SaveSyncCompleted => {
+                ("cloud_saves", "Cloud Saves")
+            }
+            NotificationType::General => ("general", "General"),
+        };
+
+        let result = crate::android::notification_bridge::show_notification(
+            channel_id,
+            channel_name,
+            &notification.title,
+            &notification.body,
+            system_id,
+        );
+
+        if result.success
+            && let Ok(mut system_ids) = self.system_ids.lock()
+        {
+            system_ids.insert(id.to_string(), system_id);
+        }
     }
 
     /// Creates and queues a download completed notification.
@@ -205,6 +256,18 @@ impl NotificationManager {
 
     /// Dismisses (removes) a notification.
     pub fn dismiss(&self, id: &str) -> Result<(), String> {
+        // Dismiss the system notification if it was displayed
+        let system_id = {
+            let mut system_ids = self
+                .system_ids
+                .lock()
+                .map_err(|e| format!("Lock error: {e}"))?;
+            system_ids.remove(id)
+        };
+        if let Some(sys_id) = system_id {
+            let _ = crate::android::notification_bridge::dismiss_notification(sys_id);
+        }
+
         {
             let mut notifications = self
                 .notifications
@@ -223,6 +286,13 @@ impl NotificationManager {
 
     /// Clears all notifications.
     pub fn clear_all(&self) {
+        // Dismiss all system notifications
+        if let Ok(mut system_ids) = self.system_ids.lock() {
+            for (_, sys_id) in system_ids.drain() {
+                let _ = crate::android::notification_bridge::dismiss_notification(sys_id);
+            }
+        }
+
         if let Ok(mut notifications) = self.notifications.lock() {
             notifications.clear();
         }
