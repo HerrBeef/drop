@@ -7,3 +7,4 @@ sites/promo/.next/
 sites/promo/out/
 sites/promo/.content-collections/
 sites/promo/next-env.d.ts
+coverage/
