@@ -9,6 +9,7 @@ export enum RealtimeChannel {
   TaskUpdate = "drop_task_update",
   Notification = "drop_notification",
   SystemData = "drop_system_data",
+  ClientAuth = "drop_client_auth",
 }
 
 export interface TaskUpdateEvent {
@@ -30,10 +31,17 @@ export interface SystemDataEvent {
   data: unknown;
 }
 
+export interface ClientAuthTokenEvent {
+  type: RealtimeChannel.ClientAuth;
+  clientId: string;
+  token: string;
+}
+
 export type RealtimeEvent =
   | TaskUpdateEvent
   | NotificationEvent
-  | SystemDataEvent;
+  | SystemDataEvent
+  | ClientAuthTokenEvent;
 
 export type RealtimeEventHandler = (event: RealtimeEvent) => void;
 

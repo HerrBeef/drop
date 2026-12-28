@@ -10,4 +10,5 @@ export type {
   TaskUpdateEvent,
   NotificationEvent,
   SystemDataEvent,
+  ClientAuthTokenEvent,
 } from "./bus";

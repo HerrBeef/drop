@@ -86,14 +86,20 @@ describe("client auth code endpoints", () => {
     });
 
     it("rejects with 500 when no client is listening", async () => {
-      mocks.fetchClient.mockResolvedValue({ userId: "user-1", peer: null });
+      mocks.fetchClient.mockResolvedValue({
+        userId: "user-1",
+        peerConnected: false,
+      });
       await expect(
         postHandler(makeEvent({ body: { id: "c1" } })),
       ).rejects.toMatchObject({ statusCode: 500 });
     });
 
     it("generates and sends the auth token to the listening client", async () => {
-      mocks.fetchClient.mockResolvedValue({ userId: "user-1", peer: {} });
+      mocks.fetchClient.mockResolvedValue({
+        userId: "user-1",
+        peerConnected: true,
+      });
       mocks.generateAuthToken.mockResolvedValue("token-1");
       mocks.sendAuthToken.mockResolvedValue(undefined);
 

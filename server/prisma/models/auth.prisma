@@ -87,3 +87,18 @@ model Session {
 
     data Json // misc extra data
 }
+
+model ClientAuthRequest {
+    id            String   @id @default(uuid())
+    code          String?  @unique
+    mode          String
+    data          Json
+    userId        String?
+    authToken     String?
+    peerConnected Boolean  @default(false)
+    expiresAt     DateTime
+    createdAt     DateTime @default(now())
+
+    @@index([authToken])
+    @@index([expiresAt])
+}

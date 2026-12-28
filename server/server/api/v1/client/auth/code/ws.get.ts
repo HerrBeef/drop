@@ -1,6 +1,9 @@
 import type { FetchError } from "ofetch";
 import clientHandler from "~/server/internal/clients/handler";
 
+// Peer ID to client ID (local instance only)
+const peerClientMap = new Map<string, string>();
+
 export default defineWebSocketHandler({
   async open(peer) {
     try {
@@ -11,7 +14,8 @@ export default defineWebSocketHandler({
           statusCode: 400,
           statusMessage: "Code required in Authorization header.",
         });
-      await clientHandler.connectCodeListener(code, peer);
+      const clientId = await clientHandler.connectCodeListener(code, peer);
+      peerClientMap.set(peer.id, clientId);
     } catch (e) {
       peer.send(
         JSON.stringify({
@@ -21,5 +25,11 @@ export default defineWebSocketHandler({
       );
       peer.close();
     }
+  },
+  async close(peer, _details) {
+    const clientId = peerClientMap.get(peer.id);
+    if (!clientId) return;
+    peerClientMap.delete(peer.id);
+    await clientHandler.disconnectCodeListener(clientId);
   },
 });

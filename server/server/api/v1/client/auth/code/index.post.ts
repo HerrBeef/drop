@@ -21,7 +21,7 @@ export default defineEventHandler(async (h3) => {
       statusMessage: "Not allowed to authorize this client.",
     });
 
-  if (!client.peer)
+  if (!client.peerConnected)
     throw createError({
       statusCode: 500,
       statusMessage: "No client listening for authorization.",
