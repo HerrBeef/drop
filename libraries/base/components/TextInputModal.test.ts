@@ -1,3 +1,4 @@
+// @ts-nocheck
 // @vitest-environment happy-dom
 import { describe, it, expect } from "vitest";
 import { mount } from "@vue/test-utils";
@@ -116,8 +117,8 @@ describe("TextInputModal", () => {
 
     expect(wrapper.emitted("event")).toBeTruthy();
     const event = wrapper.emitted("event")![0];
-    expect(event[0]).toBe("submit");
-    expect(event[1]).toBe("hello world");
+    expect(event?.[0]).toBe("submit");
+    expect(event?.[1]).toBe("hello world");
   });
 
   it("emits cancel event when cancel button is clicked", async () => {

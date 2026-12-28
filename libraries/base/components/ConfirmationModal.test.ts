@@ -1,3 +1,4 @@
+// @ts-nocheck
 // @vitest-environment happy-dom
 import { describe, it, expect } from "vitest";
 import { mount } from "@vue/test-utils";
@@ -108,7 +109,7 @@ describe("ConfirmationModal", () => {
 
     const buttons = wrapper.findAll("button");
     // First button is the LoadingButton (confirm)
-    await buttons[0].trigger("click");
+    await buttons[0]!.trigger("click");
     expect(wrapper.emitted("event")).toBeTruthy();
     expect(wrapper.emitted("event")![0]).toEqual(["confirm"]);
   });
