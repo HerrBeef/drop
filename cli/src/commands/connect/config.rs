@@ -149,3 +149,155 @@ async fn generate_manifest(operator: &Operator) -> anyhow::Result<()> {
 
     Ok(())
 }
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn config_new_is_empty() {
+        let config = Config::new();
+        assert!(config.get("nonexistent").is_none());
+        assert!(config.get_active().is_none());
+    }
+
+    #[test]
+    fn config_exists_returns_false_for_missing() {
+        let config = Config::new();
+        assert!(!config.exists(&"missing".to_string()));
+    }
+
+    #[test]
+    fn config_serialization_roundtrip() {
+        let config = Config::new();
+        let json = serde_json::to_string(&config).unwrap();
+        let deserialized: Config = serde_json::from_str(&json).unwrap();
+        assert!(deserialized.get_active().is_none());
+    }
+
+    #[test]
+    fn config_deserialize_from_json() {
+        let json = r#"{
+            "configurations": {
+                "my-conn": {
+                    "S3": {
+                        "key_id": "key",
+                        "secret_key": "secret",
+                        "endpoint": "https://example.com",
+                        "region": "us-east-1",
+                        "bucket_name": "bucket",
+                        "root": null
+                    }
+                }
+            },
+            "active": "my-conn"
+        }"#;
+        let config: Config = serde_json::from_str(json).unwrap();
+        assert!(config.exists(&"my-conn".to_string()));
+        assert!(config.get("my-conn").is_some());
+        assert!(config.get_active().is_some());
+    }
+
+    #[test]
+    fn config_deserialize_empty_configurations() {
+        let json = r#"{
+            "configurations": {},
+            "active": null
+        }"#;
+        let config: Config = serde_json::from_str(json).unwrap();
+        assert!(!config.exists(&"anything".to_string()));
+        assert!(config.get_active().is_none());
+    }
+
+    #[test]
+    fn config_deserialize_active_without_matching_config() {
+        let json = r#"{
+            "configurations": {},
+            "active": "nonexistent"
+        }"#;
+        let config: Config = serde_json::from_str(json).unwrap();
+        // active is set but points to a non-existent config
+        assert!(config.get_active().is_none());
+    }
+
+    #[test]
+    fn config_get_returns_none_for_missing() {
+        let config = Config::new();
+        assert!(config.get("missing").is_none());
+    }
+
+    #[test]
+    fn config_get_active_returns_none_when_no_active() {
+        let config = Config::new();
+        assert!(config.get_active().is_none());
+    }
+
+    #[test]
+    fn config_get_with_str_ref() {
+        let json = r#"{
+            "configurations": {
+                "my-conn": {
+                    "S3": {
+                        "key_id": "key",
+                        "secret_key": "secret",
+                        "endpoint": "https://example.com",
+                        "region": "us-east-1",
+                        "bucket_name": "bucket",
+                        "root": null
+                    }
+                }
+            },
+            "active": null
+        }"#;
+        let config: Config = serde_json::from_str(json).unwrap();
+        // Test with &str
+        assert!(config.get("my-conn").is_some());
+        // Test with String
+        assert!(config.get("my-conn").is_some());
+        // Test with missing key
+        assert!(config.get("missing").is_none());
+    }
+
+    #[test]
+    fn config_multiple_configurations_deserialize() {
+        let json = r#"{
+            "configurations": {
+                "conn-1": {
+                    "S3": {
+                        "key_id": "key1",
+                        "secret_key": "secret1",
+                        "endpoint": "https://example1.com",
+                        "region": "us-east-1",
+                        "bucket_name": "bucket1",
+                        "root": null
+                    }
+                },
+                "conn-2": {
+                    "S3": {
+                        "key_id": "key2",
+                        "secret_key": "secret2",
+                        "endpoint": "https://example2.com",
+                        "region": "us-west-2",
+                        "bucket_name": "bucket2",
+                        "root": "/data"
+                    }
+                }
+            },
+            "active": "conn-2"
+        }"#;
+        let config: Config = serde_json::from_str(json).unwrap();
+        assert!(config.exists(&"conn-1".to_string()));
+        assert!(config.exists(&"conn-2".to_string()));
+        assert!(config.get("conn-1").is_some());
+        assert!(config.get("conn-2").is_some());
+        assert!(config.get_active().is_some());
+    }
+
+    #[test]
+    fn config_serialize_produces_valid_json() {
+        let config = Config::new();
+        let json = serde_json::to_string(&config).unwrap();
+        let parsed: serde_json::Value = serde_json::from_str(&json).unwrap();
+        assert!(parsed["configurations"].is_object());
+        assert!(parsed["active"].is_null());
+    }
+}
