@@ -117,7 +117,7 @@ export default defineClientEventHandler(async (h3) => {
           },
         },
       },
-      setups: true,
+      setups: { orderBy: { position: "asc" } },
       postInstallScripts: { select: { platform: true } },
       uninstallConfigurations: true,
     },

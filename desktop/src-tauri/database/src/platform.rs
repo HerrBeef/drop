@@ -7,6 +7,8 @@ pub enum Platform {
     Linux,
     #[allow(non_camel_case_types)]
     macOS,
+    // Targeted by Android clients; desktop builds never use it as a host
+    Android,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -31,7 +33,7 @@ impl Platform {
     pub fn is_case_sensitive(&self) -> bool {
         match self {
             Self::Windows | Self::macOS => false,
-            Self::Linux => true,
+            Self::Linux | Self::Android => true,
         }
     }
 }
@@ -44,6 +46,7 @@ impl std::str::FromStr for Platform {
             "windows" => Ok(Self::Windows),
             "linux" => Ok(Self::Linux),
             "mac" | "macos" => Ok(Self::macOS),
+            "android" => Ok(Self::Android),
             other => Err(PlatformParseError(other.to_string())),
         }
     }

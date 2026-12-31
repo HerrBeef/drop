@@ -11,6 +11,7 @@ use crate::redistributables::detect::get_proton_prefix_path;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum CommandOperation {
+    Setup,
     PostInstall,
     Uninstall,
 }
@@ -18,6 +19,7 @@ pub enum CommandOperation {
 impl CommandOperation {
     fn as_str(self) -> &'static str {
         match self {
+            Self::Setup => "setup",
             Self::PostInstall => "post-install",
             Self::Uninstall => "uninstall",
         }
@@ -25,6 +27,7 @@ impl CommandOperation {
 
     fn noun(self) -> &'static str {
         match self {
+            Self::Setup => "setup installer",
             Self::PostInstall => "post-install script",
             Self::Uninstall => "uninstaller",
         }
@@ -32,6 +35,7 @@ impl CommandOperation {
 
     fn plural_noun(self) -> &'static str {
         match self {
+            Self::Setup => "setup installers",
             Self::PostInstall => "post-install scripts",
             Self::Uninstall => "uninstallers",
         }
@@ -49,6 +53,10 @@ impl CommandMode {
         match value.to_lowercase().as_str() {
             "native" => Ok(Self::Native),
             "proton-prefix" | "protonprefix" => Ok(Self::ProtonPrefix),
+            "apk" => Err(format!(
+                "APK {} are installed by Android clients, not the desktop client",
+                operation.plural_noun()
+            )),
             _ => Err(format!("unsupported {} mode: {value}", operation.as_str())),
         }
     }
@@ -106,6 +114,7 @@ fn context_environment(context: &CommandContext) -> Vec<(OsString, OsString)> {
         ),
     ];
     let operation_id = match context.operation {
+        CommandOperation::Setup => "HEADWATER_SETUP_ID",
         CommandOperation::PostInstall => "HEADWATER_SCRIPT_ID",
         CommandOperation::Uninstall => "HEADWATER_UNINSTALL_ID",
     };

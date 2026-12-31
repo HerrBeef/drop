@@ -23,6 +23,15 @@
     >
       <p>{{ props.config.command }}</p>
     </div>
+    <p v-if="isSetup(props.config)" class="text-xs text-zinc-500">
+      {{
+        $t("library.admin.version.setupChainEntry", {
+          position: props.config.position + 1,
+          hostPlatform: props.config.hostPlatform,
+          installMode: props.config.installMode,
+        })
+      }}
+    </p>
     <EmulatorWidget
       v-if="!isSetup(props.config) && props.config.emulator"
       :emulator="{

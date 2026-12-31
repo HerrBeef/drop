@@ -231,6 +231,100 @@ describe("admin import version endpoints", () => {
       expect(mocks.importVersion).not.toHaveBeenCalled();
     });
 
+    it("accepts chained setup installers", async () => {
+      mocks.importVersion.mockResolvedValue("task-1");
+      const setups = [
+        {
+          platform: "Windows",
+          hostPlatform: "Linux",
+          installMode: "ProtonPrefix",
+          launch: "setup.exe",
+        },
+        {
+          platform: "Windows",
+          hostPlatform: "Linux",
+          installMode: "ProtonPrefix",
+          launch: "dlc-setup.exe",
+        },
+      ];
+
+      await postHandler(makeEvent({ body: { ...validBody, setups } }));
+
+      expect(mocks.importVersion).toHaveBeenCalledWith(
+        "g1",
+        validBody.version,
+        expect.objectContaining({ setups }),
+      );
+    });
+
+    it("accepts chained APK setup installers for Android", async () => {
+      mocks.importVersion.mockResolvedValue("task-1");
+      const setups = [
+        {
+          platform: "Android",
+          hostPlatform: "Android",
+          installMode: "Apk",
+          launch: "base.apk",
+        },
+        {
+          platform: "Android",
+          hostPlatform: "Android",
+          installMode: "Apk",
+          launch: "companion.apk",
+        },
+      ];
+
+      await postHandler(makeEvent({ body: { ...validBody, setups } }));
+
+      expect(mocks.importVersion).toHaveBeenCalledWith(
+        "g1",
+        validBody.version,
+        expect.objectContaining({ setups }),
+      );
+    });
+
+    it("rejects native setup installers with mismatched platforms", async () => {
+      await expect(
+        postHandler(
+          makeEvent({
+            body: {
+              ...validBody,
+              setups: [
+                {
+                  platform: "Windows",
+                  hostPlatform: "Linux",
+                  installMode: "Native",
+                  launch: "setup.exe",
+                },
+              ],
+            },
+          }),
+        ),
+      ).rejects.toMatchObject({ statusCode: 400 });
+      expect(mocks.importVersion).not.toHaveBeenCalled();
+    });
+
+    it("rejects APK setup installers for non-Android targets", async () => {
+      await expect(
+        postHandler(
+          makeEvent({
+            body: {
+              ...validBody,
+              setups: [
+                {
+                  platform: "Windows",
+                  hostPlatform: "Windows",
+                  installMode: "Apk",
+                  launch: "setup.exe",
+                },
+              ],
+            },
+          }),
+        ),
+      ).rejects.toMatchObject({ statusCode: 400 });
+      expect(mocks.importVersion).not.toHaveBeenCalled();
+    });
+
     it("rejects duplicate uninstallers for a target platform", async () => {
       await expect(
         postHandler(

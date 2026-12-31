@@ -774,6 +774,21 @@
     </template>
   </ModalTemplate>
 
+  <ModalTemplate v-model="setupModalOpen" size-class="max-w-3xl">
+    <template #default>
+      <GameOptionsSetup :game-id="game.id" />
+    </template>
+    <template #buttons>
+      <button
+        type="button"
+        class="mt-3 inline-flex w-full justify-center rounded-md bg-zinc-800 px-3 py-2 text-sm font-semibold text-zinc-100 shadow-sm ring-1 ring-inset ring-zinc-700 hover:bg-zinc-900 sm:mt-0 sm:w-auto"
+        @click="setupModalOpen = false"
+      >
+        Close
+      </button>
+    </template>
+  </ModalTemplate>
+
   <DependencyRequiredModal
     v-if="dependencyRequiredModal"
     v-model="dependencyRequiredModal"
@@ -822,6 +837,7 @@ import { micromark } from "micromark";
 import {
   InstalledType,
   type PendingPostInstallScript,
+  type PendingSetup,
   type PendingUninstallConfiguration,
   type UninstallError,
 } from "~/types";
@@ -853,6 +869,7 @@ const currentImageIndex = ref(0);
 
 const configureModalOpen = ref(false);
 const postInstallModalOpen = ref(false);
+const setupModalOpen = ref(false);
 const cloudSavesModalOpen = ref(false);
 
 async function installFlow() {
@@ -957,6 +974,26 @@ async function launch() {
         ModalType.Notification,
         {
           title: `Couldn't load post-install scripts for "${game.mName}"`,
+          description: String(error),
+          buttonText: "Close",
+        },
+        (e, c) => c(),
+      );
+      return;
+    }
+    try {
+      const pendingSetups = await invoke<PendingSetup[]>("fetch_pending_setups", {
+        gameId: game.id,
+      });
+      if (pendingSetups.length > 0) {
+        setupModalOpen.value = true;
+        return;
+      }
+    } catch (error) {
+      createModal(
+        ModalType.Notification,
+        {
+          title: `Couldn't load setup installers for "${game.mName}"`,
           description: String(error),
           buttonText: "Close",
         },

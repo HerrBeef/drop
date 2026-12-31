@@ -111,18 +111,40 @@
           class="divide-y-1 divide-zinc-700"
         >
           <li
-            v-for="(launch, launchIdx) in versionSettings.setups"
-            :key="launchIdx"
+            v-for="(setup, setupIdx) in versionSettings.setups"
+            :key="setupIdx"
             class="py-2 inline-flex items-start gap-x-1 w-full"
           >
-            <ImportVersionLaunchRow
-              v-model="versionSettings.setups[launchIdx]"
+            <div
+              class="flex flex-col justify-start gap-y-1 pt-1"
+              :title="$t('library.admin.import.version.setupOrder')"
+            >
+              <span
+                class="text-xs font-display font-bold text-zinc-500 text-center"
+                >{{ setupIdx + 1 }}</span
+              >
+              <button
+                :disabled="setupIdx === 0"
+                class="transition rounded p-0.5 bg-zinc-900/30 hover:enabled:bg-zinc-700/30 disabled:opacity-30"
+                @click="() => moveSetup(setupIdx, -1)"
+              >
+                <ChevronUpIcon class="transition size-4 text-zinc-400" />
+              </button>
+              <button
+                :disabled="setupIdx === versionSettings.setups.length - 1"
+                class="transition rounded p-0.5 bg-zinc-900/30 hover:enabled:bg-zinc-700/30 disabled:opacity-30"
+                @click="() => moveSetup(setupIdx, 1)"
+              >
+                <ChevronDownIcon class="transition size-4 text-zinc-400" />
+              </button>
+            </div>
+            <ImportVersionSetupRow
+              v-model="versionSettings.setups[setupIdx]"
               :version-guesses="versionGuesses"
-              :needs-name="false"
             />
             <button
               class="transition rounded p-1 bg-zinc-900/30 group hover:bg-red-600/30"
-              @click="() => versionSettings.setups.splice(launchIdx, 1)"
+              @click="() => versionSettings.setups.splice(setupIdx, 1)"
             >
               <TrashIcon
                 class="transition size-5 text-zinc-700 group-hover:text-red-700"
@@ -135,12 +157,9 @@
           class="text-sm text-zinc-700 uppercase font-display font-bold"
           >{{ $t("library.admin.import.version.noSetups") }}</span
         >
-        <LoadingButton
-          :loading="false"
-          class="w-fit"
-          @click="() => versionSettings.setups.push({} as any)"
-          >{{ $t("common.add") }}</LoadingButton
-        >
+        <LoadingButton :loading="false" class="w-fit" @click="addSetup">
+          {{ $t("common.add") }}
+        </LoadingButton>
       </div>
       <div class="bg-zinc-800 p-4 rounded-xl relative flex flex-col gap-y-2">
         <div>
@@ -461,6 +480,8 @@ import { XCircleIcon } from "@heroicons/vue/16/solid";
 import {
   CheckIcon,
   ChevronUpDownIcon,
+  ChevronUpIcon,
+  ChevronDownIcon,
   TrashIcon,
   MinusIcon,
   PlusIcon,
@@ -519,6 +540,23 @@ async function updateCurrentlySelectedVersion(value: number) {
   } catch {
     currentlySelectedVersion.value = -1;
   }
+}
+
+function addSetup() {
+  versionSettings.value.setups.push({
+    launch: "",
+    platform: Platform.Windows,
+    hostPlatform: Platform.Windows,
+    installMode: PostInstallMode.Native,
+  });
+}
+
+function moveSetup(index: number, direction: -1 | 1) {
+  const setups = versionSettings.value.setups;
+  const target = index + direction;
+  if (target < 0 || target >= setups.length) return;
+  const [moved] = setups.splice(index, 1);
+  setups.splice(target, 0, moved);
 }
 
 function addPostInstallScript() {

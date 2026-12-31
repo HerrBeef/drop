@@ -4,6 +4,7 @@ import { aclManager } from "~/server/internal/acls";
 import { libraryManager } from "~/server/internal/library";
 import { taskHandler, wrapTaskContext } from "~/server/internal/tasks";
 import type { Platform } from "~/prisma/client/client";
+import { PostInstallMode } from "~/prisma/client/enums";
 
 const MassImport = type({
   versions: type({
@@ -59,11 +60,18 @@ export default defineEventHandler(async (h3) => {
           launch: string;
           name: string;
         }> = [];
-        const setups: Array<{ platform: Platform; launch: string }> = [];
+        const setups: Array<{
+          platform: Platform;
+          hostPlatform: Platform;
+          installMode: PostInstallMode;
+          launch: string;
+        }> = [];
 
         if (version.setupMode) {
           setups.push({
             platform: chosenPreload.platform,
+            hostPlatform: chosenPreload.platform,
+            installMode: PostInstallMode.Native,
             launch: chosenPreload.filename,
           });
         } else {

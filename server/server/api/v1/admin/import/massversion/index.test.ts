@@ -211,7 +211,14 @@ describe("POST /api/v1/admin/import/massversion", () => {
       expect.anything(),
       expect.objectContaining({
         launches: [],
-        setups: [{ platform: "Linux", launch: "setup.sh" }],
+        setups: [
+          {
+            platform: "Linux",
+            hostPlatform: "Linux",
+            installMode: "Native",
+            launch: "setup.sh",
+          },
+        ],
         onlySetup: true,
       }),
       expect.anything(),
