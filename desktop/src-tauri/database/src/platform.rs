@@ -36,10 +36,10 @@ impl Platform {
     }
 }
 
-impl TryFrom<&str> for Platform {
-    type Error = PlatformParseError;
+impl std::str::FromStr for Platform {
+    type Err = PlatformParseError;
 
-    fn try_from(value: &str) -> Result<Self, Self::Error> {
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
         match value.to_lowercase().trim() {
             "windows" => Ok(Self::Windows),
             "linux" => Ok(Self::Linux),
