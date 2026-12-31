@@ -175,11 +175,7 @@ fn handle_invalid_database(
     cache_dir: PathBuf,
 ) -> Result<DatabaseInterface, Error> {
     if let Some(io_err) = error.downcast_ref::<std::io::Error>() {
-        warn!(
-            "Database IO error at {}: {}",
-            db_path.display(),
-            io_err
-        );
+        warn!("Database IO error at {}: {}", db_path.display(), io_err);
     } else if error.downcast_ref::<std::string::FromUtf8Error>().is_some() {
         warn!(
             "Database at {} contains invalid UTF-8 (possible corruption)",
@@ -191,7 +187,10 @@ fn handle_invalid_database(
             db_path.display()
         );
     } else {
-        warn!("Database at {} failed to open: {error:?}", db_path.display());
+        warn!(
+            "Database at {} failed to open: {error:?}",
+            db_path.display()
+        );
     }
 
     let new_path = {

@@ -110,5 +110,4 @@ describe("client capabilities", () => {
       ),
     ).rejects.toThrow("Invalid client ID");
   });
-
 });

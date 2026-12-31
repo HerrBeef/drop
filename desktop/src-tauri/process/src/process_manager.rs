@@ -512,7 +512,7 @@ impl ProcessManager<'_> {
                     return Err(ProcessError::RequiredDependency(
                         emulator.game_id.clone(),
                         emulator.version_id.clone(),
-                    ))
+                    ));
                 }
                 _ => Err(err.clone()),
             }?;

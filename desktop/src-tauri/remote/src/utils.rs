@@ -156,7 +156,10 @@ fn fetch_certificates() -> Vec<Certificate> {
                         }
                     }
                     Err(e) => {
-                        warn!("Failed to read certificate directory entry with error {}", e);
+                        warn!(
+                            "Failed to read certificate directory entry with error {}",
+                            e
+                        );
                         continue;
                     }
                 }

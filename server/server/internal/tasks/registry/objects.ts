@@ -112,7 +112,10 @@ async function findReferencedIds(
         }))
       : [];
 
-    const allConditions = [...singleFieldOrConditions, ...arrayFieldOrConditions];
+    const allConditions = [
+      ...singleFieldOrConditions,
+      ...arrayFieldOrConditions,
+    ];
     if (allConditions.length === 0) continue;
 
     const selectFields = [...(fields ?? []), ...(arrayFields ?? [])].reduce(
