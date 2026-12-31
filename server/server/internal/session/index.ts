@@ -132,8 +132,10 @@ export class SessionHandler {
     // if expired session
     if (new Date(session.expiresAt).getTime() < Date.now()) {
       await this.sessionProvider.removeSession(token);
-      // TODO: should probably call signout to clear the cookie
-      // session expired
+      // Clear the session cookie if we have a full H3Event (with response)
+      if ("res" in request) {
+        deleteCookie(request as H3Event, dropTokenCookieName);
+      }
       return undefined;
     }
     return session;

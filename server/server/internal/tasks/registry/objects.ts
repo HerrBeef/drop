@@ -83,61 +83,72 @@ function buildRefMap(): FieldReferenceMap {
 }
 
 /**
- * Searches all models for a given id in their fields
- * @param id
+ * Searches all models for any of the given ids in their fields.
+ * Returns a Set of ids that are referenced.
+ * @param ids
  * @param fieldRefMap
  * @returns
  */
-async function isReferencedInModelFields(
-  id: string,
+async function findReferencedIds(
+  ids: string[],
   fieldRefMap: FieldReferenceMap,
-): Promise<boolean> {
-  // TODO: optimize the built queries
-  // rn it runs a query for every id over each db table
+): Promise<Set<string>> {
+  const referenced = new Set<string>();
+  if (ids.length === 0) return referenced;
+
   for (const { model, fields, arrayFields } of Object.values(fieldRefMap)) {
     const singleFieldOrConditions = fields
       ? fields.map((field) => ({
           [field]: {
-            equals: id,
+            in: ids,
           },
         }))
       : [];
     const arrayFieldOrConditions = arrayFields
       ? arrayFields.map((field) => ({
           [field]: {
-            has: id,
+            hasSome: ids,
           },
         }))
       : [];
 
-    // prisma.game.findFirst({
-    //   where: {
-    //     OR: [
-    //       // single item
-    //       {
-    //         mIconId: {
-    //           equals: "",
-    //         },
-    //       },
-    //       // array
-    //       {
-    //         mImageCarousel: {
-    //           has: "",
-    //         },
-    //       },
-    //     ],
-    //   },
-    // });
+    const allConditions = [...singleFieldOrConditions, ...arrayFieldOrConditions];
+    if (allConditions.length === 0) continue;
+
+    const selectFields = [...(fields ?? []), ...(arrayFields ?? [])].reduce(
+      (acc, field) => ({ ...acc, [field]: true }),
+      {} as Record<string, boolean>,
+    );
 
     // @ts-expect-error using unknown because im not typing this mess omg
-    const found = await model.findFirst({
-      where: { OR: [...singleFieldOrConditions, ...arrayFieldOrConditions] },
+    const found = await model.findMany({
+      where: { OR: allConditions },
+      select: selectFields,
     });
 
-    if (found) return true;
+    if (!found || found.length === 0) continue;
+
+    for (const row of found) {
+      for (const field of fields ?? []) {
+        const value = (row as Record<string, unknown>)[field];
+        if (typeof value === "string" && ids.includes(value)) {
+          referenced.add(value);
+        }
+      }
+      for (const field of arrayFields ?? []) {
+        const value = (row as Record<string, unknown>)[field];
+        if (Array.isArray(value)) {
+          for (const item of value) {
+            if (typeof item === "string" && ids.includes(item)) {
+              referenced.add(item);
+            }
+          }
+        }
+      }
+    }
   }
 
-  return false;
+  return referenced;
 }
 
 /**
@@ -150,12 +161,6 @@ async function findUnreferencedStrings(
   objects: string[],
   fieldRefMap: FieldReferenceMap,
 ): Promise<string[]> {
-  const unreferenced: string[] = [];
-
-  for (const obj of objects) {
-    const isRef = await isReferencedInModelFields(obj, fieldRefMap);
-    if (!isRef) unreferenced.push(obj);
-  }
-
-  return unreferenced;
+  const referenced = await findReferencedIds(objects, fieldRefMap);
+  return objects.filter((obj) => !referenced.has(obj));
 }

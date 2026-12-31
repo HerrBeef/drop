@@ -33,7 +33,6 @@ impl<T> From<io::Error> for DownloadManagerError<T> {
     }
 }
 
-// TODO: Rename / separate from downloads
 #[derive(Debug, SerializeDisplay)]
 pub enum ApplicationDownloadError {
     NotInitialized,

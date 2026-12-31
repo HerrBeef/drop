@@ -129,11 +129,12 @@ fn fetch_certificates() -> Vec<Certificate> {
                         }
                         .read_to_end(&mut buf)
                         .unwrap_or_else(|e| {
-                            panic!(
+                            warn!(
                                 "Failed to read to end of certificate file {} with error {}",
                                 c.path().display(),
                                 e
-                            )
+                            );
+                            0
                         });
 
                         match Certificate::from_pem_bundle(&buf) {
@@ -154,7 +155,10 @@ fn fetch_certificates() -> Vec<Certificate> {
                             ),
                         }
                     }
-                    Err(_) => todo!(),
+                    Err(e) => {
+                        warn!("Failed to read certificate directory entry with error {}", e);
+                        continue;
+                    }
                 }
             }
         }

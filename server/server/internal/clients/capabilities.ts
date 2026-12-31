@@ -128,8 +128,25 @@ class CapabilityManager {
           },
         });
       },
-      [InternalClientCapability.UserStatus]: function (): Promise<void> | void {
-        throw new Error("Function not implemented.");
+      [InternalClientCapability.UserStatus]: async function () {
+        const currentClient = await prisma.client.findUnique({
+          where: { id: clientId },
+          select: {
+            capabilities: true,
+          },
+        });
+        if (!currentClient) throw new Error("Invalid client ID");
+        if (currentClient.capabilities.includes(ClientCapabilities.UserStatus))
+          return;
+
+        await prisma.client.updateMany({
+          where: { id: clientId },
+          data: {
+            capabilities: {
+              push: ClientCapabilities.UserStatus,
+            },
+          },
+        });
       },
       [InternalClientCapability.CloudSaves]: async function () {
         const currentClient = await prisma.client.findUnique({

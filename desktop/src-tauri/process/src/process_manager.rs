@@ -228,9 +228,15 @@ impl ProcessManager<'_> {
         }
 
         let version_data = match db_handle.applications.game_versions.get(&meta.version) {
-            // This unwrap here should be resolved by just making the hashmap accept an option rather than just a String
             Some(res) => res,
-            None => todo!(),
+            None => {
+                warn!(
+                    "Could not get version data for {} ({}), skipping update",
+                    game_id, meta.version
+                );
+                let _ = self.app_handle.emit("launch_external_error", &game_id);
+                return Err(ProcessError::InvalidVersion);
+            }
         };
 
         let status = GameStatusManager::fetch_state(&game_id, &db_handle);
@@ -502,7 +508,12 @@ impl ProcessManager<'_> {
                 GameDownloadStatus::Installed {
                     install_type: InstalledGameType::SetupRequired,
                     ..
-                } => todo!(),
+                } => {
+                    return Err(ProcessError::RequiredDependency(
+                        emulator.game_id.clone(),
+                        emulator.version_id.clone(),
+                    ))
+                }
                 _ => Err(err.clone()),
             }?;
 
