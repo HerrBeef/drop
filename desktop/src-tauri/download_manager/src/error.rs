@@ -34,7 +34,14 @@ impl<T> From<io::Error> for DownloadManagerError<T> {
 }
 
 #[derive(Debug, SerializeDisplay)]
-pub enum ApplicationDownloadError {
+pub enum ApplicationError {
+    NotInitialized,
+    InvalidCommand,
+    Download(DownloadError),
+}
+
+#[derive(Debug, SerializeDisplay)]
+pub enum DownloadError {
     NotInitialized,
     Communication(RemoteAccessError),
     DiskFull(u64, u64),
@@ -42,53 +49,69 @@ pub enum ApplicationDownloadError {
     Checksum,
     Lock,
     IoError(Arc<io::Error>),
-    DownloadError(RemoteAccessError),
-    InvalidCommand,
+    Transfer(RemoteAccessError),
 }
 
-impl Display for ApplicationDownloadError {
+impl Display for ApplicationError {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         match self {
-            ApplicationDownloadError::NotInitialized => {
+            ApplicationError::NotInitialized => {
                 write!(f, "Download not initalized, did something go wrong?")
             }
-            ApplicationDownloadError::DiskFull(required, available) => write!(
+            ApplicationError::InvalidCommand => write!(f, "Invalid command state"),
+            ApplicationError::Download(error) => write!(f, "{error}"),
+        }
+    }
+}
+
+impl Display for DownloadError {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        match self {
+            DownloadError::NotInitialized => {
+                write!(f, "Download not initalized, did something go wrong?")
+            }
+            DownloadError::DiskFull(required, available) => write!(
                 f,
                 "Game requires {}, {} remaining left on disk.",
                 format_size(*required, BINARY),
                 format_size(*available, BINARY),
             ),
-            ApplicationDownloadError::Communication(error) => write!(f, "{error}"),
-            ApplicationDownloadError::Lock => write!(
+            DownloadError::Communication(error) => write!(f, "{error}"),
+            DownloadError::Lock => write!(
                 f,
                 "failed to acquire lock. Something has gone very wrong internally. Please restart the application"
             ),
-            ApplicationDownloadError::Checksum => {
+            DownloadError::Checksum => {
                 write!(f, "checksum failed to validate for download")
             }
-            ApplicationDownloadError::IoError(error) => write!(f, "io error: {error}"),
-            ApplicationDownloadError::DownloadError(error) => {
+            DownloadError::IoError(error) => write!(f, "io error: {error}"),
+            DownloadError::Transfer(error) => {
                 write!(f, "Download failed with error {error:?}")
             }
-            ApplicationDownloadError::InvalidCommand => write!(f, "Invalid command state"),
         }
     }
 }
 
-impl From<io::Error> for ApplicationDownloadError {
+impl From<DownloadError> for ApplicationError {
+    fn from(value: DownloadError) -> Self {
+        ApplicationError::Download(value)
+    }
+}
+
+impl From<io::Error> for DownloadError {
     fn from(value: io::Error) -> Self {
-        ApplicationDownloadError::IoError(Arc::new(value))
+        DownloadError::IoError(Arc::new(value))
     }
 }
 
-impl From<RemoteAccessError> for ApplicationDownloadError {
+impl From<RemoteAccessError> for DownloadError {
     fn from(value: RemoteAccessError) -> Self {
-        ApplicationDownloadError::Communication(value)
+        DownloadError::Communication(value)
     }
 }
 
-impl From<StripPrefixError> for ApplicationDownloadError {
+impl From<StripPrefixError> for DownloadError {
     fn from(value: StripPrefixError) -> Self {
-        ApplicationDownloadError::IoError(Arc::new(io::Error::other(value)))
+        DownloadError::IoError(Arc::new(io::Error::other(value)))
     }
 }

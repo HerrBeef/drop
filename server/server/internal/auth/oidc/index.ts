@@ -15,8 +15,6 @@ import type { SessionSearchTerms } from "../../session/types";
 import { queryParamBuilder } from "../../utils/query";
 import { encryptToken, decryptToken } from "./token-crypto";
 
-// TODO: monitor https://github.com/goauthentik/authentik/issues/8751 for easier?? OIDC setup by end users
-
 // Schema for OIDC well-known configuration
 const OIDCWellKnownV1 = type({
   issuer: "string",
@@ -25,10 +23,54 @@ const OIDCWellKnownV1 = type({
   userinfo_endpoint: "string.url.parse",
   jwks_uri: "string.url.parse",
   scopes_supported: "string[]",
+  "registration_endpoint?": "string.url.parse",
 });
 
 // Represents required OIDC configuration
 type OIDCConfiguration = typeof OIDCWellKnownV1.infer;
+
+const OIDCRegistrationResponseV1 = type({
+  client_id: "string",
+  client_secret: "string",
+  "token_endpoint_auth_method?": "string",
+});
+
+async function registerOIDCClient(
+  registrationEndpoint: URL,
+  redirectUrl: URL,
+  registrationToken: string,
+) {
+  const response = await $fetch<unknown>(registrationEndpoint.toString(), {
+    method: "POST",
+    headers: { Authorization: `Bearer ${registrationToken}` },
+    body: {
+      client_name: "Headwater",
+      redirect_uris: [redirectUrl.toString()],
+      grant_types: ["authorization_code", "refresh_token"],
+      response_types: ["code"],
+      token_endpoint_auth_method: "client_secret_post",
+    },
+  });
+  const registration = OIDCRegistrationResponseV1(response);
+  if (registration instanceof type.errors) {
+    throw new Error(
+      `Failed to parse OIDC registration response: ${registration.summary}`,
+    );
+  }
+  if (
+    registration.token_endpoint_auth_method &&
+    registration.token_endpoint_auth_method !== "client_secret_post"
+  ) {
+    throw new Error(
+      "OIDC dynamic registration must use client_secret_post authentication",
+    );
+  }
+
+  return {
+    clientId: registration.client_id,
+    clientSecret: registration.client_secret,
+  };
+}
 
 interface OIDCAuthSessionOptions {
   redirect: string | undefined;
@@ -62,7 +104,10 @@ interface OIDCUserInfo {
   groups?: Array<string>;
 }
 
-type OIDCUrlKey = Exclude<keyof OIDCConfiguration, "scopes_supported">;
+type OIDCUrlKey = Exclude<
+  keyof OIDCConfiguration,
+  "scopes_supported" | "registration_endpoint"
+>;
 
 /**
  * @see https://openid.net/specs/openid-connect-core-1_0.html#TokenResponse
@@ -202,6 +247,7 @@ export class OIDCManager {
         scopes_supported: wellKnown.scopes_supported,
         issuer: wellKnown.issuer,
         jwks_uri: wellKnown.jwks_uri,
+        registration_endpoint: wellKnown.registration_endpoint,
       };
     } else {
       const authorizationEndpoint = process.env.OIDC_AUTHORIZATION as
@@ -263,18 +309,57 @@ export class OIDCManager {
           throw new Error(`OIDC ${endpoint} is not using HTTPS`);
         }
       }
+      if (
+        configuration.registration_endpoint &&
+        !isHttps(configuration.registration_endpoint)
+      ) {
+        throw new Error("OIDC registration_endpoint is not using HTTPS");
+      }
     }
 
-    const clientId = process.env.OIDC_CLIENT_ID as string | undefined;
-    const clientSecret = process.env.OIDC_CLIENT_SECRET as string | undefined;
+    const configuredClientId = process.env.OIDC_CLIENT_ID as string | undefined;
+    const configuredClientSecret = process.env.OIDC_CLIENT_SECRET as
+      | string
+      | undefined;
     const externalUrl = new URL(systemConfig.getExternalUrl());
 
-    if (!clientId || !clientSecret)
-      throw new Error("Missing client ID or secret for OIDC");
+    let credentials: { clientId: string; clientSecret: string };
+    if (configuredClientId && configuredClientSecret) {
+      credentials = {
+        clientId: configuredClientId,
+        clientSecret: configuredClientSecret,
+      };
+    } else {
+      if (configuredClientId || configuredClientSecret) {
+        throw new Error(
+          "OIDC_CLIENT_ID and OIDC_CLIENT_SECRET must be provided together",
+        );
+      }
 
-    if (!externalUrl) throw new Error("EXTERNAL_URL required for OIDC");
+      const registrationEndpoint = configuration.registration_endpoint;
+      const registrationToken = process.env.OIDC_REGISTRATION_TOKEN;
+      if (!registrationEndpoint || !registrationToken) {
+        throw new Error(
+          "Missing client ID or secret for OIDC; set OIDC_REGISTRATION_TOKEN to use dynamic registration",
+        );
+      }
 
-    return new OIDCManager(configuration, clientId, clientSecret, externalUrl);
+      const redirectUrl = new URL(
+        `${externalUrl.toString()}api/v1/auth/oidc/callback`,
+      );
+      credentials = await registerOIDCClient(
+        registrationEndpoint,
+        redirectUrl,
+        registrationToken,
+      );
+    }
+
+    return new OIDCManager(
+      configuration,
+      credentials.clientId,
+      credentials.clientSecret,
+      externalUrl,
+    );
   }
 
   generateConfiguration() {

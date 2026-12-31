@@ -28,6 +28,9 @@ It exposes an API that should stay static, but there are plenty of opportunities
 
 // 10 minutes
 const SUPERLEVEL_LENGTH = 10 * 60 * 1000;
+const PASSWORD_RESET_LENGTH = 10 * 60 * 1000;
+
+export const PASSWORD_RESET_SESSION_KEY = "passwordResetUserId";
 
 const dropTokenCookieName = "headwater-token";
 const normalSessionLength: DurationLike = {
@@ -191,9 +194,22 @@ export class SessionHandler {
   async signout(h3: H3Event) {
     const token = await this.getSessionToken(h3);
     if (!token) return false;
-    if (!this.signoutByToken(token)) return false;
+    if (!(await this.signoutByToken(token))) return false;
     deleteCookie(h3, dropTokenCookieName);
     return true;
+  }
+
+  async startPasswordReset(h3: H3Event, userId: string) {
+    const existingToken = await this.getSessionToken(h3);
+    if (existingToken && !(await this.signout(h3))) return false;
+
+    const expiresAt = new Date(Date.now() + PASSWORD_RESET_LENGTH);
+    const token = await this.createSessionCookie(h3, expiresAt);
+    const session = await this.sessionProvider.setSession(token, {
+      expiresAt,
+      data: { [PASSWORD_RESET_SESSION_KEY]: userId },
+    });
+    return session !== undefined;
   }
 
   /**

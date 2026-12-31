@@ -2,7 +2,6 @@ import type { TaskMessage } from "~/server/internal/tasks";
 import { WebSocketHandler } from "./ws";
 
 const websocketHandler = new WebSocketHandler("/api/v1/task");
-// const taskStates: { [key: string]:  } = {};
 const taskStates = new Map<string, Ref<TaskMessage | undefined>>();
 
 function handleUpdateMessage(msg: TaskMessage) {
@@ -71,9 +70,9 @@ export const useTask = (taskId: string): Ref<TaskMessage | undefined> => {
   const task = taskStates.get(taskId);
   if (task && task.value && !task.value.error) return task;
 
-  taskStates.set(taskId, ref(undefined));
+  const newTask = ref<TaskMessage | undefined>(undefined);
+  taskStates.set(taskId, newTask);
   console.log("connecting to " + taskId);
   websocketHandler.send(`connect/${taskId}`);
-  // TODO: this may have changed behavior
-  return taskStates.get(taskId) ?? ref(undefined);
+  return newTask;
 };

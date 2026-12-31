@@ -172,6 +172,16 @@ async function signin() {
     router.push({ query: route.query, path: "/auth/mfa" });
     return;
   }
+  if (result == "mustResetPassword") {
+    router.push({
+      query: {
+        ...route.query,
+        rememberMe: rememberMe.value ? "true" : undefined,
+      },
+      path: "/auth/reset-password",
+    });
+    return;
+  }
 
   await completeSignin();
 }

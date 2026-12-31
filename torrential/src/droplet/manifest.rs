@@ -7,7 +7,7 @@ use droplet_rs::manifest::ManifestWriterFactory;
 use log::info;
 use protobuf::Message;
 use serde_json::json;
-use tokio::{io::{BufWriter, SimplexStream}, spawn, sync::Semaphore};
+use tokio::{io::SimplexStream, spawn, sync::Semaphore};
 
 use crate::{
     proto::{
@@ -17,14 +17,13 @@ use crate::{
     server::DropServer,
 };
 
-// TODO: re-write the droplet interface so it takes a 'static reference instead of an arc
-static READER_SEMAPHORE: LazyLock<Arc<Semaphore>> = LazyLock::new(|| {
+static READER_SEMAPHORE: LazyLock<Semaphore> = LazyLock::new(|| {
     let cores = std::env::var("READER_THREADS")
         .ok()
         .and_then(|v| str::parse::<usize>(&v).ok())
         .unwrap_or(num_cpus::get() / 2);
     info!("using {cores} import threads");
-    Arc::new(Semaphore::new(cores))
+    Semaphore::new(cores)
 });
 
 pub async fn generate_manifest_rpc(

@@ -15,7 +15,7 @@ use utils::{app_emit, lock, send};
 use crate::{
     depot_manager::DepotManager,
     download_manager_frontend::DownloadStatus,
-    error::ApplicationDownloadError,
+    error::DownloadError,
     frontend_updates::{DownloadStatsUpdateEvent, QueueUpdateEvent, QueueUpdateEventQueueData},
 };
 
@@ -344,7 +344,7 @@ impl DownloadManagerBuilder {
         self.push_ui_queue_update();
         send!(self.sender, DownloadManagerSignal::Go);
     }
-    async fn manage_error_signal(&mut self, error: ApplicationDownloadError) {
+    async fn manage_error_signal(&mut self, error: DownloadError) {
         warn!("got signal Error");
         if let Some(metadata) = self.download_queue.read().front()
             && let Some(current_agent) = self.download_agent_registry.get(metadata)

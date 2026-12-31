@@ -5,9 +5,7 @@ use database::{
     models::data::{InstalledGameType, UserConfiguration},
     platform::Platform,
 };
-use download_manager::{
-    DOWNLOAD_MANAGER, downloadable::Downloadable, error::ApplicationDownloadError,
-};
+use download_manager::{DOWNLOAD_MANAGER, downloadable::Downloadable, error::ApplicationError};
 use games::downloads::download_agent::GameDownloadAgent;
 
 #[tauri::command]
@@ -17,7 +15,7 @@ pub async fn download_game(
     target_platform: Platform,
     install_dir: usize,
     enable_updates: bool,
-) -> Result<(), ApplicationDownloadError> {
+) -> Result<(), ApplicationError> {
     let sender = { DOWNLOAD_MANAGER.get_sender().clone() };
 
     let meta = DownloadableMetadata {
@@ -62,27 +60,27 @@ pub async fn download_game(
     DOWNLOAD_MANAGER
         .queue_download(game_download_agent.clone())
         .await
-        .map_err(|_| ApplicationDownloadError::NotInitialized)?;
+        .map_err(|_| ApplicationError::NotInitialized)?;
 
     Ok(())
 }
 
 #[tauri::command]
-pub async fn resume_download(game_id: String) -> Result<(), ApplicationDownloadError> {
+pub async fn resume_download(game_id: String) -> Result<(), ApplicationError> {
     let (meta, (install_dir, configuration)) = {
         let db_lock = borrow_db_checked();
         let status = db_lock
             .applications
             .game_statuses
             .get(&game_id)
-            .ok_or(ApplicationDownloadError::InvalidCommand)?
+            .ok_or(ApplicationError::InvalidCommand)?
             .clone();
 
         let meta = db_lock
             .applications
             .installed_game_version
             .get(&game_id)
-            .ok_or(ApplicationDownloadError::InvalidCommand)?
+            .ok_or(ApplicationError::InvalidCommand)?
             .clone();
 
         let install_dir = match status {
@@ -91,7 +89,7 @@ pub async fn resume_download(game_id: String) -> Result<(), ApplicationDownloadE
                 install_dir,
                 ..
             } => Ok((install_dir, configuration)),
-            _ => Err(ApplicationDownloadError::InvalidCommand),
+            _ => Err(ApplicationError::InvalidCommand),
         }?;
         (meta, install_dir)
     };
@@ -101,7 +99,7 @@ pub async fn resume_download(game_id: String) -> Result<(), ApplicationDownloadE
     let install_dir = PathBuf::from(install_dir);
     let install_dir = install_dir
         .parent()
-        .ok_or(ApplicationDownloadError::InvalidCommand)?;
+        .ok_or(ApplicationError::InvalidCommand)?;
 
     let game_download_agent = Arc::new(Box::new(
         GameDownloadAgent::new(
@@ -117,6 +115,6 @@ pub async fn resume_download(game_id: String) -> Result<(), ApplicationDownloadE
     DOWNLOAD_MANAGER
         .queue_download(game_download_agent)
         .await
-        .map_err(|_| ApplicationDownloadError::NotInitialized)?;
+        .map_err(|_| ApplicationError::NotInitialized)?;
     Ok(())
 }

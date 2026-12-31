@@ -181,11 +181,19 @@ export class PCGamingWikiClient {
 
     const infoBoxEle = $(".template-infobox").first();
     const reception = parseReception($, infoBoxEle);
+    const coverImageSrc = infoBoxEle
+      .find(".template-infobox-cover img")
+      .first()
+      .attr("src");
+    const coverImage = coverImageSrc
+      ? new URL(coverImageSrc, "https://www.pcgamingwiki.com").toString()
+      : undefined;
 
     return {
       shortIntro: introductionEle.find("p").first().text().trim(),
       introduction: introductionEle.text().trim(),
       reception,
+      coverImage,
     };
   }
 }

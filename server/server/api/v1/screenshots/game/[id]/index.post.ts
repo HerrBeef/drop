@@ -1,14 +1,10 @@
 // create new screenshot
-import aclManager from "~/server/internal/acls";
 import prisma from "~/server/internal/db/database";
 import screenshotManager from "~/server/internal/screenshots";
+import { defineClientEventHandler } from "~/server/internal/clients/event-handler";
 
-// TODO: make defineClientEventHandler instead?
-// only clients will be upload screenshots yea??
-export default defineEventHandler(async (h3) => {
-  const userId = await aclManager.getUserIdACL(h3, ["screenshots:new"]);
-  if (!userId) throw createError({ statusCode: 403 });
-
+export default defineClientEventHandler(async (h3, { fetchUser }) => {
+  const user = await fetchUser();
   const gameId = getRouterParam(h3, "id");
   if (!gameId)
     throw createError({
@@ -25,5 +21,5 @@ export default defineEventHandler(async (h3) => {
 
   const capturedAt = getHeader(h3, "x-screenshot-captured-at");
 
-  await screenshotManager.upload(userId, gameId, h3.node.req, capturedAt);
+  await screenshotManager.upload(user.id, gameId, h3.node.req, capturedAt);
 });

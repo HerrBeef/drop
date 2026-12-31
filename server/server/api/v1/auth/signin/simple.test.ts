@@ -6,6 +6,7 @@ import handler from "./simple.post";
 const mocks = vi.hoisted(() => ({
   linkedAuthMecFindFirst: vi.fn(),
   sessionSignin: vi.fn(),
+  startPasswordReset: vi.fn(),
   getAuthProviders: vi.fn(),
   checkHashArgon2: vi.fn(),
   checkHashBcrypt: vi.fn(),
@@ -18,7 +19,10 @@ vi.mock("~/server/internal/db/database", () => ({
 }));
 
 vi.mock("~/server/internal/session", () => ({
-  default: { signin: mocks.sessionSignin },
+  default: {
+    signin: mocks.sessionSignin,
+    startPasswordReset: mocks.startPasswordReset,
+  },
 }));
 
 vi.mock("~/server/internal/auth", () => ({
@@ -43,6 +47,7 @@ describe("POST /api/v1/auth/signin/simple", () => {
     vi.clearAllMocks();
     mocks.getAuthProviders.mockReturnValue({ Simple: true, OpenID: undefined });
     mocks.sessionSignin.mockResolvedValue("session-token");
+    mocks.startPasswordReset.mockResolvedValue(true);
   });
 
   it("rejects with 403 when simple auth is disabled", async () => {
@@ -165,7 +170,7 @@ describe("POST /api/v1/auth/signin/simple", () => {
     );
   });
 
-  it("signs in with a correct bcrypt password (legacy v1)", async () => {
+  it("requires a password reset after a correct bcrypt password (legacy v1)", async () => {
     mocks.linkedAuthMecFindFirst.mockResolvedValue({
       userId: "user-1",
       version: 1,
@@ -176,7 +181,31 @@ describe("POST /api/v1/auth/signin/simple", () => {
 
     const result = await handler(makeEvent({ body: validBody }));
 
-    expect(result).toEqual({ userId: "user-1", result: "session-token" });
+    expect(result).toEqual({
+      userId: "user-1",
+      result: "mustResetPassword",
+    });
+    expect(mocks.startPasswordReset).toHaveBeenCalledWith(
+      expect.anything(),
+      "user-1",
+    );
+    expect(mocks.sessionSignin).not.toHaveBeenCalled();
+  });
+
+  it("rejects when the legacy reset session cannot be created", async () => {
+    mocks.linkedAuthMecFindFirst.mockResolvedValue({
+      userId: "user-1",
+      version: 1,
+      credentials: ["alice", "bcrypt-hash"],
+      user: { enabled: true },
+    });
+    mocks.checkHashBcrypt.mockResolvedValue(true);
+    mocks.startPasswordReset.mockResolvedValue(false);
+
+    await expect(handler(makeEvent({ body: validBody }))).rejects.toMatchObject(
+      { statusCode: 500 },
+    );
+    expect(mocks.sessionSignin).not.toHaveBeenCalled();
   });
 
   it("passes rememberMe through to the session handler", async () => {

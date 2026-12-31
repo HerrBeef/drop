@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { makeEvent } from "~/tests/helpers";
+import { makeClientEvent, makeEvent } from "~/tests/helpers";
 import getHandler from "./index.get";
 import postHandler from "./index.post";
 
@@ -8,6 +8,10 @@ const mocks = vi.hoisted(() => ({
   getUserAllByGame: vi.fn(),
   upload: vi.fn(),
   gameFindUnique: vi.fn(),
+  fetchClientCertificate: vi.fn(),
+  jwtVerify: vi.fn(),
+  clientFindUnique: vi.fn(),
+  clientUpdateMany: vi.fn(),
 }));
 
 vi.mock("~/server/internal/acls", () => ({
@@ -24,13 +28,33 @@ vi.mock("~/server/internal/screenshots", () => ({
 vi.mock("~/server/internal/db/database", () => ({
   default: {
     game: { findUnique: mocks.gameFindUnique },
+    client: {
+      findUnique: mocks.clientFindUnique,
+      updateMany: mocks.clientUpdateMany,
+    },
   },
+}));
+
+vi.mock("~/server/plugins/ca", () => ({
+  useCertificateAuthority: () => ({
+    fetchClientCertificate: mocks.fetchClientCertificate,
+  }),
+}));
+
+vi.mock("jsonwebtoken", () => ({
+  default: { verify: mocks.jwtVerify },
 }));
 
 describe("screenshots for a game", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.getUserIdACL.mockResolvedValue("user-1");
+    mocks.fetchClientCertificate.mockResolvedValue({ cert: "cert-pem" });
+    mocks.jwtVerify.mockReturnValue({ sub: "client-1" });
+    mocks.clientFindUnique.mockResolvedValue({
+      user: { id: "user-1", username: "alice" },
+    });
+    mocks.clientUpdateMany.mockResolvedValue({ count: 1 });
   });
 
   describe("GET /api/v1/screenshots/game/[id]", () => {
@@ -60,14 +84,13 @@ describe("screenshots for a game", () => {
 
   describe("POST /api/v1/screenshots/game/[id]", () => {
     it("rejects unauthenticated requests with 403", async () => {
-      mocks.getUserIdACL.mockResolvedValue(undefined);
       await expect(
         postHandler(makeEvent({ params: { id: "g1" } })),
       ).rejects.toMatchObject({ statusCode: 403 });
     });
 
     it("rejects with 400 when the game ID is missing", async () => {
-      await expect(postHandler(makeEvent({}))).rejects.toMatchObject({
+      await expect(postHandler(makeClientEvent({}))).rejects.toMatchObject({
         statusCode: 400,
       });
     });
@@ -75,15 +98,15 @@ describe("screenshots for a game", () => {
     it("rejects with 400 for an invalid game ID", async () => {
       mocks.gameFindUnique.mockResolvedValue(null);
       await expect(
-        postHandler(makeEvent({ params: { id: "nope" } })),
+        postHandler(makeClientEvent({ params: { id: "nope" } })),
       ).rejects.toMatchObject({ statusCode: 400 });
     });
 
-    it("uploads the screenshot via the manager", async () => {
+    it("uploads the screenshot as the user attached to the client", async () => {
       mocks.gameFindUnique.mockResolvedValue({ id: "g1" });
       mocks.upload.mockResolvedValue(undefined);
 
-      const event = makeEvent({ params: { id: "g1" } });
+      const event = makeClientEvent({ params: { id: "g1" } });
       await postHandler(event);
 
       expect(mocks.upload).toHaveBeenCalledWith(
@@ -99,7 +122,7 @@ describe("screenshots for a game", () => {
       mocks.upload.mockResolvedValue(undefined);
 
       const capturedAt = "2025-01-15T10:30:00.000Z";
-      const event = makeEvent({
+      const event = makeClientEvent({
         params: { id: "g1" },
         headers: { "x-screenshot-captured-at": capturedAt },
       });

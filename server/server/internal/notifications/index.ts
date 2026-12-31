@@ -16,7 +16,11 @@ import {
 
 // type Optional<T, K extends keyof T> = Pick<Partial<T>, K> & Omit<T, K>;
 
-// TODO: document notification action format
+/**
+ * Actions are formatted as `Label|URL`, for example `View|/admin/library/123`.
+ * The label is displayed to the user and the URL is opened by the notification
+ * link. URLs can be absolute or relative to the Headwater application.
+ */
 export type NotificationCreateArgs = Pick<
   NotificationModel,
   "title" | "description" | "actions" | "nonce"
