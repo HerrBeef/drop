@@ -8,7 +8,7 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use aes::cipher::{KeyIvInit, StreamCipher};
-use download_manager::error::ApplicationDownloadError;
+use download_manager::error::DownloadError;
 use download_manager::util::download_thread_control_flag::{
     DownloadThreadControl, DownloadThreadControlFlag,
 };
@@ -43,7 +43,7 @@ pub async fn download_game_chunk(
     download_progress: &ProgressHandle,
     // How much we're writing to disk
     disk_progress: &ProgressHandle,
-) -> Result<bool, ApplicationDownloadError> {
+) -> Result<bool, DownloadError> {
     // If we're paused
     if control_flag.get() == DownloadThreadControlFlag::Stop {
         download_progress.set(0);
@@ -56,29 +56,29 @@ pub async fn download_game_chunk(
     let header = generate_authorization_header();
 
     let url = Url::parse(depot)
-        .map_err(|v| ApplicationDownloadError::DownloadError(v.into()))?
+        .map_err(|v| DownloadError::Transfer(v.into()))?
         .join(&format!("content/{}/{}/{}", game_id, version_id, chunk_id))
-        .map_err(|v| ApplicationDownloadError::DownloadError(v.into()))?;
+        .map_err(|v| DownloadError::Transfer(v.into()))?;
 
     let response = DROP_CLIENT_ASYNC
         .get(url)
         .header("Authorization", header)
         .send()
         .await
-        .map_err(|e| ApplicationDownloadError::Communication(e.into()))?;
+        .map_err(|e| DownloadError::Communication(e.into()))?;
 
     if response.status() != 200 {
         info!("chunk request got status code: {}", response.status());
         let raw_res = response.text().await.map_err(|e| {
-            ApplicationDownloadError::Communication(RemoteAccessError::FetchErrorLegacy(e.into()))
+            DownloadError::Communication(RemoteAccessError::FetchErrorLegacy(e.into()))
         })?;
         info!("{raw_res}");
         if let Ok(err) = serde_json::from_str::<DropServerError>(&raw_res) {
-            return Err(ApplicationDownloadError::Communication(
+            return Err(DownloadError::Communication(
                 RemoteAccessError::InvalidResponse(err),
             ));
         }
-        return Err(ApplicationDownloadError::Communication(
+        return Err(DownloadError::Communication(
             RemoteAccessError::UnparseableResponse(raw_res),
         ));
     }
@@ -149,8 +149,7 @@ pub async fn download_game_chunk(
                 file.permissions
             };
             let permissions = Permissions::from_mode(permissions);
-            set_permissions(path, permissions)
-                .map_err(|e| ApplicationDownloadError::IoError(Arc::new(e)))?;
+            set_permissions(path, permissions).map_err(|e| DownloadError::IoError(Arc::new(e)))?;
         }
 
         if control_flag.get() == DownloadThreadControlFlag::Stop {
@@ -161,7 +160,7 @@ pub async fn download_game_chunk(
 
     let digest = hex::encode(hasher.finalize());
     if digest != chunk_data.checksum {
-        return Err(ApplicationDownloadError::Checksum);
+        return Err(DownloadError::Checksum);
     }
 
     Ok(true)

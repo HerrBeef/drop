@@ -185,9 +185,6 @@ export class PCGamingWikiProvider implements MetadataProvider {
 
     const res = await this.client.cargoQuery<PCGamingWikiCompany>(searchParams);
 
-    // TODO: replace with company logo
-    const icon = createObject(jdenticon.toPng(query, 512));
-
     for (let i = 0; i < res.cargoquery.length; i++) {
       const row = res.cargoquery[i];
       if (!row) continue;
@@ -195,6 +192,10 @@ export class PCGamingWikiProvider implements MetadataProvider {
 
       const fixedCompanyName =
         parseWikiStringArray(company.PageName)[0] ?? company.PageName;
+      const pageContent = await this.client.getPageContent(company.PageID);
+      const icon = createObject(
+        pageContent.coverImage || jdenticon.toPng(fixedCompanyName, 512),
+      );
 
       const metadata: CompanyMetadata = {
         id: company.PageID,

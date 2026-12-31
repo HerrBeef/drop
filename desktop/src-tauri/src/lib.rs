@@ -253,7 +253,7 @@ pub fn run() {
             auth_initiate,
             auth_initiate_code,
             retry_connect,
-            manual_recieve_handshake,
+            manual_receive_handshake,
             sign_out,
             // Remote
             use_remote,
@@ -372,12 +372,12 @@ pub fn run() {
                     let url = match binding.first() {
                         Some(url) => url,
                         None => {
-                            warn!("No value recieved from deep link. Is this a drop server?");
+                            warn!("No value received from deep link. Is this a drop server?");
                             return;
                         }
                     };
                     if let Some("handshake") = url.host_str() {
-                        tauri::async_runtime::spawn(recieve_handshake(
+                        tauri::async_runtime::spawn(receive_handshake(
                             handle.clone(),
                             url.path().to_string(),
                         ));
@@ -598,12 +598,11 @@ fn run_on_tray<T: FnOnce()>(f: T) {
     (f)();
 }
 
-// TODO: Refactor
-pub async fn recieve_handshake(app: AppHandle, path: String) {
+pub async fn receive_handshake(app: AppHandle, path: String) {
     // Tell the app we're processing
     app_emit!(&app, "auth/processing", ());
 
-    let handshake_result = recieve_handshake_logic(&app, path).await;
+    let handshake_result = receive_handshake_logic(&app, path).await;
     if let Err(e) = handshake_result {
         warn!("error with authentication: {e}");
         app_emit!(&app, "auth/failed", e.to_string());
@@ -633,8 +632,7 @@ pub async fn recieve_handshake(app: AppHandle, path: String) {
     app_emit!(&app, "auth/finished", ());
 }
 
-// TODO: Refactor
-async fn recieve_handshake_logic(app: &AppHandle, path: String) -> Result<(), RemoteAccessError> {
+async fn receive_handshake_logic(app: &AppHandle, path: String) -> Result<(), RemoteAccessError> {
     let path_chunks: Vec<&str> = path.split('/').collect();
     if path_chunks.len() != 3 {
         app_emit!(app, "auth/failed", ());
@@ -648,18 +646,18 @@ async fn recieve_handshake_logic(app: &AppHandle, path: String) -> Result<(), Re
         Url::parse(handle.base_url.as_str())?
     };
 
-    let client_id = path_chunks
-        .get(1)
-        .expect("Failed to get client id from path chunks");
-    let token = path_chunks
-        .get(2)
-        .expect("Failed to get token from path chunks");
+    let client_id = path_chunks.get(1).ok_or_else(|| {
+        RemoteAccessError::HandshakeFailed("Failed to get client id from path".to_string())
+    })?;
+    let token = path_chunks.get(2).ok_or_else(|| {
+        RemoteAccessError::HandshakeFailed("Failed to get token from path".to_string())
+    })?;
     let body = HandshakeRequestBody::new((client_id).to_string(), (token).to_string());
 
     let endpoint = base_url.join("/api/v1/client/auth/handshake")?;
     let client = DROP_CLIENT_ASYNC.clone();
     let response = client.post(endpoint).json(&body).send().await?;
-    debug!("handshake responsded with {}", response.status().as_u16());
+    debug!("handshake responded with {}", response.status().as_u16());
     if !response.status().is_success() {
         return Err(RemoteAccessError::InvalidResponse(response.json().await?));
     }

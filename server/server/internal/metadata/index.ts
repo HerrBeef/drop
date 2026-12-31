@@ -91,17 +91,20 @@ export class MetadataHandler {
   async search(query: string) {
     const promises: Promise<InternalGameMetadataResult[]>[] = [];
     for (const provider of this.providers.values()) {
-      const queryTransformationPromise = new Promise<
-        InternalGameMetadataResult[]
-        // TODO: fix eslint error
-        // eslint-disable-next-line no-async-promise-executor
-      >(async (resolve, reject) => {
-        setTimeout(
-          () => reject(new Error("Timeout while fetching results")),
-          systemConfig.getMetadataTimeout(),
-        );
+      const queryTransformationPromise = (async () => {
+        let timeout: ReturnType<typeof setTimeout> | undefined;
+        const timeoutPromise = new Promise<never>((_, reject) => {
+          timeout = setTimeout(
+            () => reject(new Error("Timeout while fetching results")),
+            systemConfig.getMetadataTimeout(),
+          );
+        });
+
         try {
-          const results = await provider.search(query);
+          const results = await Promise.race([
+            provider.search(query),
+            timeoutPromise,
+          ]);
           const mappedResults: InternalGameMetadataResult[] = results.map(
             (result) =>
               Object.assign({}, result, {
@@ -109,12 +112,14 @@ export class MetadataHandler {
                 sourceName: provider.name(),
               }),
           );
-          resolve(mappedResults);
+          return mappedResults;
         } catch (e) {
           logger.warn(e);
-          reject(e);
+          throw e;
+        } finally {
+          clearTimeout(timeout);
         }
-      });
+      })();
       promises.push(queryTransformationPromise);
     }
 

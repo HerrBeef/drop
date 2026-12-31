@@ -86,4 +86,5 @@ export interface PCGamingWikiPageContent {
   shortIntro: string;
   introduction: string;
   reception: import("../types").GameMetadataRating[];
+  coverImage: string | undefined;
 }

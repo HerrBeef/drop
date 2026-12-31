@@ -4,7 +4,7 @@ use async_trait::async_trait;
 use database::DownloadableMetadata;
 use tauri::AppHandle;
 
-use crate::error::ApplicationDownloadError;
+use crate::error::DownloadError;
 
 use super::{
     download_manager_frontend::DownloadStatus,
@@ -19,8 +19,8 @@ use super::{
  */
 #[async_trait]
 pub trait Downloadable: Send + Sync + Debug {
-    async fn download(&self, app_handle: &AppHandle) -> Result<bool, ApplicationDownloadError>;
-    fn validate(&self, app_handle: &AppHandle) -> Result<bool, ApplicationDownloadError>;
+    async fn download(&self, app_handle: &AppHandle) -> Result<bool, DownloadError>;
+    fn validate(&self, app_handle: &AppHandle) -> Result<bool, DownloadError>;
 
     fn dl_progress(&self) -> &Arc<ProgressObject>;
     fn disk_progress(&self) -> &Arc<ProgressObject>;
@@ -28,7 +28,7 @@ pub trait Downloadable: Send + Sync + Debug {
     fn status(&self) -> DownloadStatus;
     fn metadata(&self) -> DownloadableMetadata;
     fn on_queued(&self, app_handle: &AppHandle);
-    fn on_error(&self, app_handle: &AppHandle, error: &ApplicationDownloadError);
+    fn on_error(&self, app_handle: &AppHandle, error: &DownloadError);
     async fn on_complete(&self, app_handle: &AppHandle);
     fn on_cancelled(&self, app_handle: &AppHandle);
 }

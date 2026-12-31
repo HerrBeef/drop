@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+use std::fmt::{Display, Formatter};
 
 #[derive(Eq, Hash, PartialEq, Serialize, Deserialize, Clone, Copy, Debug, PartialOrd, Ord)]
 pub enum Platform {
@@ -7,6 +8,17 @@ pub enum Platform {
     #[allow(non_camel_case_types)]
     macOS,
 }
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PlatformParseError(pub String);
+
+impl Display for PlatformParseError {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        write!(f, "Unknown platform: {}", self.0)
+    }
+}
+
+impl std::error::Error for PlatformParseError {}
 
 impl Platform {
     #[cfg(target_os = "windows")]
@@ -24,24 +36,31 @@ impl Platform {
     }
 }
 
-impl From<&str> for Platform {
-    fn from(value: &str) -> Self {
+impl std::str::FromStr for Platform {
+    type Err = PlatformParseError;
+
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
         match value.to_lowercase().trim() {
-            "windows" => Self::Windows,
-            "linux" => Self::Linux,
-            "mac" | "macos" => Self::macOS,
-            _ => unimplemented!(),
+            "windows" => Ok(Self::Windows),
+            "linux" => Ok(Self::Linux),
+            "mac" | "macos" => Ok(Self::macOS),
+            other => Err(PlatformParseError(other.to_string())),
         }
     }
 }
 
-impl From<whoami::Platform> for Platform {
-    fn from(value: whoami::Platform) -> Self {
+impl TryFrom<whoami::Platform> for Platform {
+    type Error = PlatformParseError;
+
+    fn try_from(value: whoami::Platform) -> Result<Self, Self::Error> {
         match value {
-            whoami::Platform::Windows => Platform::Windows,
-            whoami::Platform::Linux => Platform::Linux,
-            whoami::Platform::MacOS => Platform::macOS,
-            platform => unimplemented!("Playform {} is not supported", platform),
+            whoami::Platform::Windows => Ok(Platform::Windows),
+            whoami::Platform::Linux => Ok(Platform::Linux),
+            whoami::Platform::MacOS => Ok(Platform::macOS),
+            platform => Err(PlatformParseError(format!(
+                "Platform {} is not supported",
+                platform
+            ))),
         }
     }
 }

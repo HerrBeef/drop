@@ -168,14 +168,31 @@ impl DatabaseInterface {
     }
 }
 
-// TODO: Make the error relelvant rather than just assume that it's a Deserialize error
 fn handle_invalid_database(
     error: Error,
     db_path: PathBuf,
     games_base_dir: PathBuf,
     cache_dir: PathBuf,
 ) -> Result<DatabaseInterface, Error> {
-    warn!("{error:?}");
+    if let Some(io_err) = error.downcast_ref::<std::io::Error>() {
+        warn!("Database IO error at {}: {}", db_path.display(), io_err);
+    } else if error.downcast_ref::<std::string::FromUtf8Error>().is_some() {
+        warn!(
+            "Database at {} contains invalid UTF-8 (possible corruption)",
+            db_path.display()
+        );
+    } else if error.downcast_ref::<ron::Error>().is_some() {
+        warn!(
+            "Database at {} failed to deserialize (possible corruption or version mismatch)",
+            db_path.display()
+        );
+    } else {
+        warn!(
+            "Database at {} failed to open: {error:?}",
+            db_path.display()
+        );
+    }
+
     let new_path = {
         let time = OffsetDateTime::now_utc().unix_timestamp();
         let mut base = db_path.clone();

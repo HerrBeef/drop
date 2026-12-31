@@ -106,24 +106,24 @@ export default defineEventHandler<{
       });
     }
 
-    // TODO: send user to forgot password screen or something to force them to change their password to new system
-    const result = await sessionHandler.signin(h3, authMek.userId, {
-      rememberMe: body.rememberMe ?? false,
-    });
-    if (result === "fail")
+    const resetStarted = await sessionHandler.startPasswordReset(
+      h3,
+      authMek.userId,
+    );
+    if (!resetStarted)
       throw createError({
         statusCode: 500,
-        message: "Failed to create session",
+        message: "Failed to create password reset session",
       });
 
     auditHandler.logFromRequest(h3, AuditEvent.AuthSignin, {
-      description: `User "${body.username}" successfully signed-in.`,
+      description: `User "${body.username}" verified a legacy password and must reset it.`,
       success: true,
       userId: authMek.userId,
-      metadata: { username: body.username },
+      metadata: { username: body.username, reason: "password_reset_required" },
     });
 
-    return { result: result, userId: authMek.userId };
+    return { result: "mustResetPassword", userId: authMek.userId };
   }
 
   // V2: argon2

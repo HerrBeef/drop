@@ -12,7 +12,7 @@ use tokio::sync::mpsc::Sender;
 use tokio::sync::mpsc::error::SendError;
 use utils::{lock, send};
 
-use crate::{depot_manager::DepotManager, error::ApplicationDownloadError};
+use crate::{depot_manager::DepotManager, error::DownloadError};
 
 use super::{
     download_manager_builder::{CurrentProgressObject, DownloadAgent},
@@ -37,7 +37,7 @@ pub enum DownloadManagerSignal {
     /// Stops, removes, and tells a download to cleanup
     Cancel(DownloadableMetadata),
     /// Any error which occurs in the agent
-    Error(ApplicationDownloadError),
+    Error(DownloadError),
     /// Pushes UI update
     UpdateUIQueue,
     UpdateUIDownloadStats(usize, usize), //kb/s and seconds

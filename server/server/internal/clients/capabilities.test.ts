@@ -21,6 +21,7 @@ vi.mock("../db/database", () => ({
 
 const databaseCapabilities = [
   [InternalClientCapability.PeerAPI, ClientCapabilities.PeerAPI],
+  [InternalClientCapability.UserStatus, ClientCapabilities.UserStatus],
   [InternalClientCapability.CloudSaves, ClientCapabilities.CloudSaves],
   [InternalClientCapability.TrackPlaytime, ClientCapabilities.TrackPlaytime],
   [InternalClientCapability.ApkInstall, ClientCapabilities.ApkInstall],
@@ -108,15 +109,5 @@ describe("client capabilities", () => {
         "missing",
       ),
     ).rejects.toThrow("Invalid client ID");
-  });
-
-  it("reports user status upserts as unimplemented", async () => {
-    await expect(
-      capabilityManager.upsertClientCapability(
-        InternalClientCapability.UserStatus,
-        {},
-        "client-1",
-      ),
-    ).rejects.toThrow("Function not implemented.");
   });
 });

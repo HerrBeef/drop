@@ -65,7 +65,9 @@ async fn handle_server_proto(request: Request<Vec<u8>>) -> Result<Response<Vec<u
         (remote_uri, web_token)
     };
 
-    let mut new_uri = request.uri().clone().into_parts();
+    let (parts, body) = request.into_parts();
+
+    let mut new_uri = parts.uri.into_parts();
     new_uri.authority = remote_uri.authority().cloned();
     new_uri.scheme = remote_uri.scheme().cloned();
     let new_uri = Uri::from_parts(new_uri)
@@ -73,7 +75,7 @@ async fn handle_server_proto(request: Request<Vec<u8>>) -> Result<Response<Vec<u
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
     let mut headers = HeaderMap::new();
-    request.headers().clone_into(&mut headers);
+    parts.headers.clone_into(&mut headers);
     headers.remove(USER_AGENT);
     headers.append(
         USER_AGENT,
@@ -84,9 +86,9 @@ async fn handle_server_proto(request: Request<Vec<u8>>) -> Result<Response<Vec<u
     headers.append("Authorization", auth_header);
 
     let response = match DROP_CLIENT_ASYNC
-        .request(request.method().clone(), new_uri.to_string())
+        .request(parts.method, new_uri.to_string())
         .headers(headers)
-        .body(request.body().clone()) // TODO: refactor this into a move
+        .body(body)
         .send()
         .await
     {

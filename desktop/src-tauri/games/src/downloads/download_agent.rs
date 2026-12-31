@@ -6,7 +6,7 @@ use database::{
 use download_manager::depot_manager::DepotManager;
 use download_manager::download_manager_frontend::{DownloadManagerSignal, DownloadStatus};
 use download_manager::downloadable::Downloadable;
-use download_manager::error::ApplicationDownloadError;
+use download_manager::error::DownloadError;
 use download_manager::util::download_thread_control_flag::{
     DownloadThreadControl, DownloadThreadControlFlag,
 };
@@ -76,7 +76,7 @@ impl GameDownloadAgent {
         sender: Sender<DownloadManagerSignal>,
         depot_manager: Arc<DepotManager>,
         configuration: UserConfiguration,
-    ) -> Result<Self, ApplicationDownloadError> {
+    ) -> Result<Self, DownloadError> {
         // Don't run by default
         let control_flag = DownloadThreadControl::new(DownloadThreadControlFlag::Stop);
 
@@ -129,10 +129,7 @@ impl GameDownloadAgent {
         let available_space = get_disk_available(data_base_dir_path)? as u64;
 
         if required_space > available_space {
-            return Err(ApplicationDownloadError::DiskFull(
-                required_space,
-                available_space,
-            ));
+            return Err(DownloadError::DiskFull(required_space, available_space));
         }
 
         Ok(result)
@@ -154,7 +151,7 @@ impl GameDownloadAgent {
     }
 
     // Blocking
-    pub fn setup_download(&self, app_handle: &AppHandle) -> Result<(), ApplicationDownloadError> {
+    pub fn setup_download(&self, app_handle: &AppHandle) -> Result<(), DownloadError> {
         let mut db_lock = borrow_db_mut_checked();
         let status = ApplicationTransientStatus::Downloading {
             version_id: self.metadata.version.clone(),
@@ -167,7 +164,7 @@ impl GameDownloadAgent {
         push_game_update(app_handle, &self.metadata().id, None, (None, Some(status)));
 
         if !self.check_manifest_exists() {
-            return Err(ApplicationDownloadError::NotInitialized);
+            return Err(DownloadError::NotInitialized);
         }
 
         self.control_flag.set(DownloadThreadControlFlag::Go);
@@ -176,7 +173,7 @@ impl GameDownloadAgent {
     }
 
     // Blocking
-    pub async fn download(&self, app_handle: &AppHandle) -> Result<bool, ApplicationDownloadError> {
+    pub async fn download(&self, app_handle: &AppHandle) -> Result<bool, DownloadError> {
         self.setup_download(app_handle)?;
         let timer = Instant::now();
 
@@ -196,7 +193,7 @@ impl GameDownloadAgent {
         lock!(self.dl_info).is_some()
     }
 
-    pub async fn ensure_manifest_exists(&self) -> Result<(), ApplicationDownloadError> {
+    pub async fn ensure_manifest_exists(&self) -> Result<(), DownloadError> {
         if lock!(self.dl_info).is_some() {
             return Ok(());
         }
@@ -204,7 +201,7 @@ impl GameDownloadAgent {
         self.download_manifest().await
     }
 
-    async fn download_manifest(&self) -> Result<(), ApplicationDownloadError> {
+    async fn download_manifest(&self) -> Result<(), DownloadError> {
         let client = DROP_CLIENT_ASYNC.clone();
         let url = generate_url(
             &["/api/v1/client/game/manifest"],
@@ -220,17 +217,17 @@ impl GameDownloadAgent {
                 ),
             ],
         )
-        .map_err(ApplicationDownloadError::Communication)?;
+        .map_err(DownloadError::Communication)?;
 
         let response = client
             .get(url)
             .header("Authorization", generate_authorization_header())
             .send()
             .await
-            .map_err(|e| ApplicationDownloadError::Communication(e.into()))?;
+            .map_err(|e| DownloadError::Communication(e.into()))?;
 
         if response.status() != 200 {
-            return Err(ApplicationDownloadError::Communication(
+            return Err(DownloadError::Communication(
                 RemoteAccessError::ManifestDownloadFailed(
                     response.status(),
                     response.text().await.unwrap(),
@@ -241,14 +238,14 @@ impl GameDownloadAgent {
         let manifest_download: DownloadInformation = response
             .json()
             .await
-            .map_err(|e| ApplicationDownloadError::Communication(e.into()))?;
+            .map_err(|e| DownloadError::Communication(e.into()))?;
 
         if let Ok(mut manifest) = self.dl_info.lock() {
             *manifest = Some(manifest_download);
             return Ok(());
         }
 
-        Err(ApplicationDownloadError::Lock)
+        Err(DownloadError::Lock)
     }
 
     // Sets up progress for download writes
@@ -273,7 +270,7 @@ impl GameDownloadAgent {
         self.disk_progress.reset();
     }
 
-    async fn run(&self) -> Result<bool, ApplicationDownloadError> {
+    async fn run(&self) -> Result<bool, DownloadError> {
         self.depot_manager.sync_depots().await?;
         info!("synced depots");
         self.setup_progress();
@@ -325,16 +322,15 @@ impl GameDownloadAgent {
 
         let mut outputs = Vec::new();
 
-        let mut handle_output =
-            |value: Result<Option<String>, ApplicationDownloadError>| match value {
-                Ok(value) => {
-                    if let Some(chunk_id) = value {
-                        outputs.push(chunk_id);
-                    }
-                    Ok(())
+        let mut handle_output = |value: Result<Option<String>, DownloadError>| match value {
+            Ok(value) => {
+                if let Some(chunk_id) = value {
+                    outputs.push(chunk_id);
                 }
-                Err(err) => Err(err),
-            };
+                Ok(())
+            }
+            Err(err) => Err(err),
+        };
 
         let mut index = 0;
         for (version_id, chunks, key) in manifests_chunks.into_iter() {
@@ -401,10 +397,10 @@ impl GameDownloadAgent {
 
                                 let retry = true; /*matches!(
                                 &e,
-                                ApplicationDownloadError::Communication(_)
-                                | ApplicationDownloadError::Checksum
-                                | ApplicationDownloadError::Lock
-                                | ApplicationDownloadError::IoError(_)
+                                DownloadError::Communication(_)
+                                | DownloadError::Checksum
+                                | DownloadError::Lock
+                                | DownloadError::IoError(_)
                                 );*/
 
                                 if i == RETRY_COUNT - 1 || !retry {
@@ -468,7 +464,7 @@ impl GameDownloadAgent {
         push_game_update(app_handle, &self.metadata().id, None, (None, Some(status)));
     }
 
-    pub fn validate(&self, _app_handle: &AppHandle) -> Result<bool, ApplicationDownloadError> {
+    pub fn validate(&self, _app_handle: &AppHandle) -> Result<bool, DownloadError> {
         /*
         self.setup_validate(app_handle);
 
@@ -543,12 +539,12 @@ impl GameDownloadAgent {
 
 #[async_trait]
 impl Downloadable for GameDownloadAgent {
-    async fn download(&self, app_handle: &AppHandle) -> Result<bool, ApplicationDownloadError> {
+    async fn download(&self, app_handle: &AppHandle) -> Result<bool, DownloadError> {
         *lock!(self.status) = DownloadStatus::Downloading;
         self.download(app_handle).await
     }
 
-    fn validate(&self, app_handle: &AppHandle) -> Result<bool, ApplicationDownloadError> {
+    fn validate(&self, app_handle: &AppHandle) -> Result<bool, DownloadError> {
         *lock!(self.status) = DownloadStatus::Validating;
         self.validate(app_handle)
     }
@@ -582,7 +578,7 @@ impl Downloadable for GameDownloadAgent {
         push_game_update(app_handle, &self.metadata.id, None, (None, Some(status)));
     }
 
-    fn on_error(&self, app_handle: &tauri::AppHandle, error: &ApplicationDownloadError) {
+    fn on_error(&self, app_handle: &tauri::AppHandle, error: &DownloadError) {
         *lock!(self.status) = DownloadStatus::Error;
         app_emit!(app_handle, "download_error", error.to_string());
 
@@ -616,7 +612,7 @@ impl Downloadable for GameDownloadAgent {
                 error!("could not mark game as complete: {e}");
                 send!(
                     self.sender,
-                    DownloadManagerSignal::Error(ApplicationDownloadError::DownloadError(e))
+                    DownloadManagerSignal::Error(DownloadError::Transfer(e))
                 );
             }
         }
