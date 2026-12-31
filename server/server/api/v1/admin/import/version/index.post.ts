@@ -26,6 +26,8 @@ export const ImportVersion = type({
 
   setups: type({
     platform: type.valueOf(Platform),
+    hostPlatform: type.valueOf(Platform),
+    installMode: type.valueOf(PostInstallMode),
     launch: "string",
   }).array(),
 
@@ -81,6 +83,40 @@ export default defineEventHandler(async (h3) => {
         statusCode: 400,
         statusMessage:
           "ProtonPrefix post-install scripts require a Windows target on Linux",
+      });
+    }
+  }
+
+  for (const setup of body.setups) {
+    if (
+      setup.installMode === PostInstallMode.Native &&
+      setup.platform !== setup.hostPlatform
+    ) {
+      throw createError({
+        statusCode: 400,
+        statusMessage: "Native setup installers require matching platforms",
+      });
+    }
+    if (
+      setup.installMode === PostInstallMode.ProtonPrefix &&
+      (setup.platform !== Platform.Windows ||
+        setup.hostPlatform !== Platform.Linux)
+    ) {
+      throw createError({
+        statusCode: 400,
+        statusMessage:
+          "ProtonPrefix setup installers require a Windows target on Linux",
+      });
+    }
+    if (
+      setup.installMode === PostInstallMode.Apk &&
+      (setup.platform !== Platform.Android ||
+        setup.hostPlatform !== Platform.Android)
+    ) {
+      throw createError({
+        statusCode: 400,
+        statusMessage:
+          "Apk setup installers require an Android target and host",
       });
     }
   }

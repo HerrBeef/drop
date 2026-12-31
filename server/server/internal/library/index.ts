@@ -574,9 +574,12 @@ class LibraryManager {
               onlySetup: metadata.onlySetup,
               setups: {
                 createMany: {
-                  data: metadata.setups.map((v) => ({
-                    command: v.launch,
-                    platform: v.platform,
+                  data: metadata.setups.map((setup, position) => ({
+                    command: setup.launch,
+                    platform: setup.platform,
+                    hostPlatform: setup.hostPlatform,
+                    installMode: setup.installMode,
+                    position,
                   })),
                 },
               },

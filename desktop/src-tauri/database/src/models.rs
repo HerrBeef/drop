@@ -31,6 +31,9 @@ pub mod data {
     pub type PostInstallScriptState = v1::PostInstallScriptState;
     pub type PostInstallScriptStatus = v1::PostInstallScriptStatus;
     pub type PostInstallBehavior = v1::PostInstallBehavior;
+    pub type SetupConfiguration = v1::SetupConfiguration;
+    pub type SetupState = v1::SetupState;
+    pub type SetupStatus = v1::SetupStatus;
     pub type UninstallConfiguration = v1::UninstallConfiguration;
 
     use std::collections::HashMap;
@@ -203,8 +206,20 @@ pub mod data {
         #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
         #[serde(rename_all = "camelCase")]
         pub struct SetupConfiguration {
+            #[serde(default)]
+            pub setup_id: String,
             pub command: String,
             pub platform: Platform,
+            #[serde(default = "default_setup_host_platform")]
+            pub host_platform: Platform,
+            #[serde(default)]
+            pub install_mode: String,
+            #[serde(default)]
+            pub position: usize,
+        }
+
+        fn default_setup_host_platform() -> Platform {
+            Platform::HOST
         }
 
         #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
@@ -236,6 +251,22 @@ pub mod data {
             pub version_id: String,
             pub fingerprint: String,
             pub status: PostInstallScriptStatus,
+        }
+
+        #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+        #[serde(rename_all = "camelCase")]
+        pub struct SetupState {
+            pub setup_id: String,
+            pub version_id: String,
+            pub fingerprint: String,
+            pub status: SetupStatus,
+        }
+
+        #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+        #[serde(rename_all = "camelCase")]
+        pub enum SetupStatus {
+            Completed,
+            Failed { reason: String },
         }
 
         #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
@@ -413,6 +444,9 @@ pub mod data {
             #[serde(default)]
             pub post_install_scripts: HashMap<String, Vec<PostInstallScriptState>>,
 
+            #[serde(default)]
+            pub setup_states: HashMap<String, Vec<SetupState>>,
+
             #[serde(skip)]
             pub transient_statuses: HashMap<DownloadableMetadata, ApplicationTransientStatus>,
         }
@@ -472,6 +506,7 @@ pub mod data {
                     default_proton_path: None,
                     redistributables: HashMap::new(),
                     post_install_scripts: HashMap::new(),
+                    setup_states: HashMap::new(),
                 },
                 prev_database,
                 base_url: String::new(),

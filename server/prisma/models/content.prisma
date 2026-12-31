@@ -190,15 +190,21 @@ model SetupConfiguration {
 
   command String
 
-  platform Platform
+  platform     Platform
+  hostPlatform Platform
+  installMode  PostInstallMode @default(Native)
+  position     Int             @default(0)
 
   versionId   String
   gameVersion GameVersion @relation(fields: [versionId], references: [versionId], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([versionId])
 }
 
 enum PostInstallMode {
   Native       @map("native")
   ProtonPrefix @map("proton-prefix")
+  Apk          @map("apk")
 }
 
 model PostInstallScript {

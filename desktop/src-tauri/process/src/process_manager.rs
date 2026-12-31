@@ -21,6 +21,7 @@ use games::{
     library::{push_game_update, report_playtime},
     post_install::PostInstallManager,
     redistributables::{RedistributableManager, native::apply_native_launch_environment},
+    setup::SetupManager,
     state::GameStatusManager,
 };
 use log::{debug, info, warn};
@@ -191,7 +192,12 @@ impl ProcessManager<'_> {
                 .game_versions
                 .get(&meta.version)
                 .is_some_and(|version| {
-                    PostInstallManager::required_satisfied_with_database(
+                    SetupManager::required_satisfied_with_database(
+                        &db_handle,
+                        &game_id,
+                        version,
+                        meta.target_platform,
+                    ) && PostInstallManager::required_satisfied_with_database(
                         &db_handle,
                         &game_id,
                         version,
@@ -468,13 +474,7 @@ impl ProcessManager<'_> {
                 install_type: InstalledGameType::SetupRequired,
                 ..
             } => {
-                let setup_config = game_version
-                    .setups
-                    .iter()
-                    .find(|v| v.platform == target_platform)
-                    .ok_or(ProcessError::NotInstalled)?;
-
-                (setup_config.command.clone(), None)
+                return Err(ProcessError::SetupRequired);
             }
             _ => unreachable!("Game registered as 'Partially Installed'"),
         };

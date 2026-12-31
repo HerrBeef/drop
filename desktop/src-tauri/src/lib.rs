@@ -63,6 +63,7 @@ mod redistributables;
 mod remote;
 mod scheduler;
 mod settings;
+mod setup;
 mod updates;
 
 use client::*;
@@ -74,6 +75,7 @@ use process::*;
 use redistributables::*;
 use remote::*;
 use settings::*;
+use setup::*;
 
 use crate::scheduler::scheduler_task;
 
@@ -275,6 +277,9 @@ pub fn run() {
             skip_game_redistributable,
             fetch_pending_post_install_scripts,
             run_post_install_scripts,
+            // Setup installers
+            fetch_pending_setups,
+            run_setup_chain,
             // Downloads
             download_game,
             resume_download,

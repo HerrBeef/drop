@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use database::{
     Database, DownloadableMetadata, GameDownloadStatus, GameVersion, PostInstallBehavior,
     PostInstallScript, PostInstallScriptState, PostInstallScriptStatus, borrow_db_checked,
-    borrow_db_mut_checked, db::DATA_ROOT_DIR, models::data::InstalledGameType, platform::Platform,
+    borrow_db_mut_checked, db::DATA_ROOT_DIR, platform::Platform,
 };
 use log::{error, info};
 use serde::Serialize;
@@ -16,7 +16,6 @@ use crate::{
         CommandContext, CommandOperation, CommandSpec, execute_command, platform_name,
     },
     library::push_game_update,
-    redistributables::RedistributableManager,
     state::GameStatusManager,
 };
 
@@ -259,22 +258,9 @@ impl PostInstallManager {
         version: &GameVersion,
         install_dir: &Path,
     ) -> Result<(), PostInstallError> {
-        let setup_pending = version
-            .setups
-            .iter()
-            .any(|setup| setup.platform == meta.target_platform);
-        let redistributables_satisfied = RedistributableManager::all_required_installed(
-            &meta.id,
-            &version.redistributables,
-            meta.target_platform,
-        );
-        let post_install_satisfied =
-            Self::required_satisfied(&meta.id, version, meta.target_platform);
-        let install_type = if !setup_pending && redistributables_satisfied && post_install_satisfied
-        {
-            InstalledGameType::Installed
-        } else {
-            InstalledGameType::SetupRequired
+        let install_type = {
+            let database = borrow_db_checked();
+            crate::setup::compute_install_type(&database, &meta.id, version, meta.target_platform)
         };
 
         {

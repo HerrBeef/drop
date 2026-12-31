@@ -13,6 +13,7 @@ pub enum ProcessError {
     InvalidID,
     InvalidVersion,
     RequiredDependency(String, String),
+    SetupRequired,
     IOError(Arc<Error>),
     FormatError(String), // String errors supremacy
     InvalidPlatform,
@@ -47,6 +48,9 @@ impl Display for ProcessError {
                 "Missing a required dependency to launch this game: {} {}",
                 game_id, version_id
             ),
+            ProcessError::SetupRequired => {
+                "This game has pending setup installers. Run them from the game page first."
+            }
             ProcessError::NoCompat => {
                 "No Proton compatibility layer could be found for this tool. Add an override or set your global default in settings."
             }

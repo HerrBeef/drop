@@ -73,6 +73,28 @@ export type PostInstallRunReport = {
   }>;
 };
 
+export type SetupConfiguration = {
+  setupId: string;
+  command: string;
+  platform: string;
+  hostPlatform: string;
+  installMode: "Native" | "ProtonPrefix" | "Apk";
+  position: number;
+};
+
+export type PendingSetup = SetupConfiguration & {
+  fingerprint: string;
+  lastError: string | null;
+};
+
+export type SetupRunReport = {
+  results: Array<{
+    setupId: string;
+    success: boolean;
+    error: string | null;
+  }>;
+};
+
 export type UninstallConfiguration = {
   uninstallId: string;
   command: string;
@@ -102,7 +124,7 @@ export type GameVersion = {
     enableUpdates: boolean;
     manualLaunchExecutable: boolean;
   };
-  setups: Array<{ platform: string }>;
+  setups: Array<SetupConfiguration>;
   launches: Array<{ platform: string }>;
   postInstallScripts: Array<PostInstallScript>;
   uninstallConfigurations: Array<UninstallConfiguration>;

@@ -205,30 +205,21 @@ pub async fn on_game_complete(
             })
     };
 
-    let post_install_satisfied = if redistributables_satisfied {
+    if redistributables_satisfied {
         PostInstallManager::new(app_handle.clone())
             .process_for_game(meta, std::path::Path::new(&install_dir), &game_version)
-            .await
-    } else {
-        PostInstallManager::required_satisfied(&meta.id, &game_version, meta.target_platform)
-    };
+            .await;
+    }
 
-    let setup_configuration = game_version
-        .setups
-        .iter()
-        .find(|v| v.platform == meta.target_platform);
+    let install_type = {
+        let database = borrow_db_checked();
+        crate::setup::compute_install_type(&database, &meta.id, &game_version, meta.target_platform)
+    };
 
     let status = GameDownloadStatus::Installed {
         version_id: meta.version.clone(),
         install_dir,
-        install_type: if setup_configuration.is_none()
-            && redistributables_satisfied
-            && post_install_satisfied
-        {
-            InstalledGameType::Installed
-        } else {
-            InstalledGameType::SetupRequired
-        },
+        install_type,
         update_available: false,
     };
 
