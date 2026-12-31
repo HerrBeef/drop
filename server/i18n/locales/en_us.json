@@ -494,6 +494,7 @@
         "selectGameSearch": "Select game",
         "selectPlatform": "Please select a platform…",
         "version": {
+          "apkMode": "APK (Android clients)",
           "displayName": "Display Name",
           "displayNameDesc": "Optionally, set the display name of the version. If not set, uses the name in the headwaterdown.",
           "displayNamePlaceholder": "My New Version",
@@ -519,9 +520,10 @@
           "protonPrefixMode": "Proton prefix",
           "requiredScript": "Required for installation",
           "setupCmd": "Setup executable/command",
-          "setupDesc": "Ran once when the game is installed",
+          "setupDesc": "Installers run in order after the base install. Additional installers (e.g. DLC) run after the main setup, inside the same Proton prefix on Linux. Use the arrows to reorder.",
           "setupMode": "Setup mode",
           "setupModeDesc": "When enabled, this version does not have a launch command, and simply runs the executable on the user's computer. Useful for games that only distribute installer and not portable files.",
+          "setupOrder": "Execution order",
           "uninstallCmd": "Uninstaller command",
           "uninstallDesc": "An optional publisher uninstaller that clients always ask you to review before running. Headwater files are deleted only after it succeeds, or when you choose deletion only.",
           "uninstallPlaceholder": "\"uninstall.exe\" /S",
@@ -732,6 +734,7 @@
         "description": "All versions imported for your game.",
         "noSetups": "No setups configured.",
         "noVersions": "You have no versions of this game available.",
+        "setupChainEntry": "Installer #{position} · {hostPlatform} host · {installMode}",
         "setupOnly": "Version configured as in setup-only mode.",
         "table": {
           "delta": "Update mode",
