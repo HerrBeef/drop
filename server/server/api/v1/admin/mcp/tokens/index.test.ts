@@ -15,6 +15,7 @@ vi.mock("~/server/internal/acls", () => ({
   default: { allowSystemACL: mocks.allowSystemACL },
   systemACLs: [
     "mcp:access",
+    "mcp:tokens:manage",
     "runtime-logs:read",
     "task:read",
     "task:start",
@@ -56,10 +57,10 @@ describe("GET /api/v1/admin/mcp/presets", () => {
     });
   });
 
-  it("requires settings:update ACL", async () => {
+  it("requires mcp:tokens:manage ACL", async () => {
     await presetsHandler(makeEvent({}));
     expect(mocks.allowSystemACL).toHaveBeenCalledWith(expect.anything(), [
-      "settings:update",
+      "mcp:tokens:manage",
     ]);
   });
 

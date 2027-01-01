@@ -138,6 +138,7 @@ export const systemACLDescriptions: ObjectFromList<typeof systemACLs> = {
 
   "mcp:access":
     "Access the MCP (Model Context Protocol) endpoint with instance-admin tools.",
+  "mcp:tokens:manage": "Create, list, and revoke dedicated MCP tokens.",
   "runtime-logs:read":
     "Read rotating runtime logs for diagnostic purposes via MCP.",
 };

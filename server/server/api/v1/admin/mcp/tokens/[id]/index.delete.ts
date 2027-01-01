@@ -4,7 +4,7 @@ import { AuditEvent } from "~/server/internal/audit/events";
 import { revokeMcpToken } from "~/server/internal/mcp/token";
 
 export default defineEventHandler(async (h3) => {
-  const allowed = await aclManager.allowSystemACL(h3, ["settings:update"]);
+  const allowed = await aclManager.allowSystemACL(h3, ["mcp:tokens:manage"]);
   if (!allowed) throw createError({ statusCode: 403 });
 
   const id = getRouterParam(h3, "id");

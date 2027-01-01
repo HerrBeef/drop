@@ -126,6 +126,7 @@ export const systemACLs = [
   "system-data:listen",
 
   "mcp:access",
+  "mcp:tokens:manage",
   "runtime-logs:read",
 ] as const;
 const systemACLPrefix = "system:";

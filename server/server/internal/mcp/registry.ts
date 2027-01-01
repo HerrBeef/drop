@@ -66,14 +66,16 @@ export class McpToolRegistry {
     const tool = this.tools.get(name);
 
     if (!tool) {
+      // Do not record the caller-controlled tool name — it could contain
+      // secrets or personal data. Record only that an unknown tool was tried.
       auditHandler.log(AuditEvent.McpToolDenied, {
-        description: `MCP tool call denied: unknown tool "${name}".`,
+        description: "MCP tool call denied: unknown tool.",
         success: false,
         userId: principal.userId,
         metadata: {
           principalType: principal.profile,
           tokenId: principal.tokenId,
-          tool: name,
+          tool: "unknown",
           requestId,
           outcome: "denied",
         },
@@ -88,13 +90,13 @@ export class McpToolRegistry {
     );
     if (!allowed) {
       auditHandler.log(AuditEvent.McpToolDenied, {
-        description: `MCP tool call denied: "${name}" (profile/ACL mismatch).`,
+        description: `MCP tool call denied: "${tool.name}" (profile/ACL mismatch).`,
         success: false,
         userId: principal.userId,
         metadata: {
           principalType: principal.profile,
           tokenId: principal.tokenId,
-          tool: name,
+          tool: tool.name,
           requestId,
           outcome: "denied",
         },
@@ -105,29 +107,34 @@ export class McpToolRegistry {
     try {
       const result = await tool.handler(principal, input);
       auditHandler.log(AuditEvent.McpToolCall, {
-        description: `MCP tool "${name}" invoked successfully.`,
+        description: `MCP tool "${tool.name}" invoked successfully.`,
         success: true,
         userId: principal.userId,
         metadata: {
           principalType: principal.profile,
           tokenId: principal.tokenId,
-          tool: name,
+          tool: tool.name,
           requestId,
           outcome: "success",
         },
       });
       return result;
     } catch (error) {
+      // Do not record raw error messages — they may contain secrets or
+      // personal data. Record only the tool name and error category.
+      const errorCategory =
+        error instanceof Error ? error.constructor.name : "UnknownError";
       auditHandler.log(AuditEvent.McpToolCall, {
-        description: `MCP tool "${name}" failed: ${error instanceof Error ? error.message : "unknown error"}.`,
+        description: `MCP tool "${tool.name}" failed (${errorCategory}).`,
         success: false,
         userId: principal.userId,
         metadata: {
           principalType: principal.profile,
           tokenId: principal.tokenId,
-          tool: name,
+          tool: tool.name,
           requestId,
           outcome: "error",
+          errorCategory,
         },
       });
       throw error;

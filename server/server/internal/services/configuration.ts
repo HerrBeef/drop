@@ -1,4 +1,5 @@
 import { applicationSettings } from "../config/application-configuration";
+import type { Settings } from "../utils/types";
 import type { ConfigValue } from "./types";
 
 /**
@@ -9,6 +10,14 @@ import type { ConfigValue } from "./types";
  * this service rather than reading applicationSettings directly.
  */
 class ConfigurationService {
+  /**
+   * Get the full settings object for REST handlers that need the
+   * complete configuration shape (e.g. the settings UI endpoint).
+   */
+  async getSettings(): Promise<Settings> {
+    return applicationSettings.getSettings();
+  }
+
   /**
    * Get sanitized current configuration values.
    * Secret fields are reported as "configured" / "not-configured" only.

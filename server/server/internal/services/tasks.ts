@@ -44,9 +44,11 @@ class TaskService {
 
   /**
    * List historical tasks visible to the caller, paginated.
-   * Uses OR semantics for the database query (matching the existing admin
-   * task list endpoint), then applies AND-semantics filtering in memory
-   * for entries with specific ACL requirements.
+   *
+   * Authorization uses AND semantics: the caller must hold every ACL
+   * listed on a task (matching getTaskDetail and the WebSocket connect
+   * path). The database query uses hasSome as a superset filter, then
+   * AND-filtering is applied in memory before pagination and counting.
    */
   async listHistoricalTasks(
     callerAcls: GlobalACL[],
@@ -55,21 +57,26 @@ class TaskService {
     const page = Math.max(1, options.page ?? 1);
     const pageSize = Math.min(100, Math.max(1, options.pageSize ?? 32));
 
+    // Superset query: tasks sharing at least one ACL with the caller,
+    // plus tasks with no ACLs (visible to everyone).
     const where = {
       OR: [{ acls: { hasSome: callerAcls } }, { acls: { isEmpty: true } }],
     };
 
-    const [total, historical] = await Promise.all([
-      prisma.task.count({ where }),
-      prisma.task.findMany({
-        where,
-        orderBy: { ended: "desc" },
-        skip: (page - 1) * pageSize,
-        take: pageSize,
-      }),
-    ]);
+    const candidates = await prisma.task.findMany({
+      where,
+      orderBy: { ended: "desc" },
+    });
 
-    const entries: TaskSummary[] = historical.map((t) => ({
+    // Apply AND-semantics authorization filter in memory.
+    const authorized = candidates.filter((t) =>
+      this.checkTaskAcls(t.acls, callerAcls),
+    );
+
+    const total = authorized.length;
+    const paginated = authorized.slice((page - 1) * pageSize, page * pageSize);
+
+    const entries: TaskSummary[] = paginated.map((t) => ({
       id: t.id,
       name: t.name,
       taskGroup: t.taskGroup,

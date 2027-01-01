@@ -193,6 +193,47 @@ describe("McpToolRegistry", () => {
     for (const call of auditLog.mock.calls) {
       const metadataStr = JSON.stringify(call[1]?.metadata ?? {});
       expect(metadataStr).not.toContain("super-secret-value");
+      const descStr = String(call[1]?.description ?? "");
+      expect(descStr).not.toContain("super-secret-value");
+    }
+  });
+
+  it("does not record caller-controlled unknown tool names in audit", async () => {
+    const auditModule = await import("~/server/internal/audit");
+    const auditLog = auditModule.default.log as ReturnType<typeof vi.fn>;
+    auditLog.mockClear();
+
+    await expect(
+      registry.invoke(adminPrincipal, "secret-tool-name-leak", {}),
+    ).rejects.toThrow("Unknown MCP tool");
+
+    for (const call of auditLog.mock.calls) {
+      const metadataStr = JSON.stringify(call[1]?.metadata ?? {});
+      expect(metadataStr).not.toContain("secret-tool-name-leak");
+      const descStr = String(call[1]?.description ?? "");
+      expect(descStr).not.toContain("secret-tool-name-leak");
+    }
+  });
+
+  it("does not record raw handler error messages in audit", async () => {
+    const auditModule = await import("~/server/internal/audit");
+    const auditLog = auditModule.default.log as ReturnType<typeof vi.fn>;
+    auditLog.mockClear();
+
+    const handler = vi
+      .fn()
+      .mockRejectedValue(new Error("database password is hunter2"));
+    registry.register(makeTool({ handler }));
+
+    await expect(
+      registry.invoke(adminPrincipal, "test_tool", {}),
+    ).rejects.toThrow("database password is hunter2");
+
+    for (const call of auditLog.mock.calls) {
+      const metadataStr = JSON.stringify(call[1]?.metadata ?? {});
+      expect(metadataStr).not.toContain("hunter2");
+      const descStr = String(call[1]?.description ?? "");
+      expect(descStr).not.toContain("hunter2");
     }
   });
 });
