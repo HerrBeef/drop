@@ -53,6 +53,9 @@ export const userACLDescriptions: ObjectFromList<typeof userACLs> = {
   "hiddentags:update": "Choose which tags to hide from your store and library.",
   "system-data:listen":
     "Connect to a websocket to receive system data updates.",
+
+  "mcp:access":
+    "Access the MCP (Model Context Protocol) endpoint with end-user tools.",
 };
 
 export const systemACLDescriptions: ObjectFromList<typeof systemACLs> = {
@@ -131,4 +134,9 @@ export const systemACLDescriptions: ObjectFromList<typeof systemACLs> = {
 
   "system-data:listen":
     "Connect to a websocket to receive system data updates.",
+
+  "mcp:access":
+    "Access the MCP (Model Context Protocol) endpoint with instance-admin tools.",
+  "runtime-logs:read":
+    "Read rotating runtime logs for diagnostic purposes via MCP.",
 };

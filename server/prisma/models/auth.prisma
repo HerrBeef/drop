@@ -66,7 +66,13 @@ model APIToken {
 
     expiresAt DateTime?
 
+    // For MCP-dedicated tokens, the raw secret is never stored.
+    // tokenHash holds the SHA-256 hash of the raw token; token is set to a
+    // random placeholder UUID. The raw token is shown exactly once at creation.
+    tokenHash String? @unique
+
     @@index([token])
+    @@index([tokenHash])
 }
 
 model Certificate {

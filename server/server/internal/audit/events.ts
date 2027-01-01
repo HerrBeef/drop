@@ -92,6 +92,13 @@ export const AuditEvent = {
 
   // Account settings: Authorize client
   AccountSettingsAuthorizeClient: "account:settings:authorize-client",
+
+  // MCP (Model Context Protocol)
+  McpTokenCreate: "mcp:token:create",
+  McpTokenRevoke: "mcp:token:revoke",
+  McpToolCall: "mcp:tool:call",
+  McpToolDenied: "mcp:tool:denied",
+  McpAuthFailed: "mcp:auth:failed",
 } as const;
 
 export type AuditEventName = (typeof AuditEvent)[keyof typeof AuditEvent];

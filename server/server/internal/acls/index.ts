@@ -47,6 +47,8 @@ export const userACLs = [
   "hiddentags:update",
 
   "system-data:listen",
+
+  "mcp:access",
 ] as const;
 const userACLPrefix = "user:";
 
@@ -121,6 +123,9 @@ export const systemACLs = [
   "audit:read",
 
   "system-data:listen",
+
+  "mcp:access",
+  "runtime-logs:read",
 ] as const;
 const systemACLPrefix = "system:";
 
