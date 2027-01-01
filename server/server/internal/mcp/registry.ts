@@ -1,5 +1,8 @@
+import { randomUUID } from "node:crypto";
 import type { McpPrincipal, McpToolDefinition } from "./types";
 import mcpAuthenticator from "./auth";
+import auditHandler from "../audit";
+import { AuditEvent } from "../audit/events";
 
 /**
  * Registry of all MCP tools. Each entry declares its schema, profile,
@@ -8,6 +11,10 @@ import mcpAuthenticator from "./auth";
  * Tools are registered here and become discoverable/invocable through the
  * MCP endpoint (added in a later phase). The registry is the single source
  * of truth for tool metadata — transport layers must not duplicate it.
+ *
+ * Every invocation is audited with the principal type, token ID, tool name,
+ * request ID, and outcome. Raw tokens, secrets, and input values are never
+ * recorded in audit metadata.
  */
 export class McpToolRegistry {
   private tools = new Map<string, McpToolDefinition>();
@@ -48,15 +55,29 @@ export class McpToolRegistry {
   /**
    * Reauthorize and invoke a tool. Every call is checked against the
    * principal's profile and ACLs, regardless of what was advertised
-   * during discovery.
+   * during discovery. Every call — allowed or denied — is audited.
    */
   async invoke(
     principal: McpPrincipal,
     name: string,
     input: unknown,
   ): Promise<unknown> {
+    const requestId = randomUUID();
     const tool = this.tools.get(name);
+
     if (!tool) {
+      auditHandler.log(AuditEvent.McpToolDenied, {
+        description: `MCP tool call denied: unknown tool "${name}".`,
+        success: false,
+        userId: principal.userId,
+        metadata: {
+          principalType: principal.profile,
+          tokenId: principal.tokenId,
+          tool: name,
+          requestId,
+          outcome: "denied",
+        },
+      });
       throw new Error(`Unknown MCP tool: ${name}`);
     }
 
@@ -66,10 +87,51 @@ export class McpToolRegistry {
       tool.requiredAcl,
     );
     if (!allowed) {
+      auditHandler.log(AuditEvent.McpToolDenied, {
+        description: `MCP tool call denied: "${name}" (profile/ACL mismatch).`,
+        success: false,
+        userId: principal.userId,
+        metadata: {
+          principalType: principal.profile,
+          tokenId: principal.tokenId,
+          tool: name,
+          requestId,
+          outcome: "denied",
+        },
+      });
       throw new Error(`Access denied for MCP tool: ${name}`);
     }
 
-    return tool.handler(principal, input);
+    try {
+      const result = await tool.handler(principal, input);
+      auditHandler.log(AuditEvent.McpToolCall, {
+        description: `MCP tool "${name}" invoked successfully.`,
+        success: true,
+        userId: principal.userId,
+        metadata: {
+          principalType: principal.profile,
+          tokenId: principal.tokenId,
+          tool: name,
+          requestId,
+          outcome: "success",
+        },
+      });
+      return result;
+    } catch (error) {
+      auditHandler.log(AuditEvent.McpToolCall, {
+        description: `MCP tool "${name}" failed: ${error instanceof Error ? error.message : "unknown error"}.`,
+        success: false,
+        userId: principal.userId,
+        metadata: {
+          principalType: principal.profile,
+          tokenId: principal.tokenId,
+          tool: name,
+          requestId,
+          outcome: "error",
+        },
+      });
+      throw error;
+    }
   }
 
   /**

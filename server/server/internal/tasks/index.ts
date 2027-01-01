@@ -387,6 +387,16 @@ class TaskHandler {
       .toArray();
   }
 
+  /**
+   * Get a full running task entry including logs.
+   * Returns undefined if the task is not currently running.
+   */
+  getRunningTask(id: string) {
+    const entry = this.taskPool.get(id);
+    if (!entry) return undefined;
+    return { ...entry, id };
+  }
+
   hasTaskID(id: string) {
     return this.taskPool.has(id);
   }

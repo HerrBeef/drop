@@ -1,13 +1,5 @@
-import { applicationSettings } from "~/server/internal/config/application-configuration";
-import { systemConfig } from "~/server/internal/config/sys-conf";
+import { instanceService } from "~/server/internal/services/instance";
 
 export default defineEventHandler(async (_h3) => {
-  return {
-    appName: "Headwater",
-    version: systemConfig.getHeadwaterVersion(),
-    gitRef: `#${systemConfig.getGitRef()}`,
-    external: systemConfig.getExternalUrl(),
-    serverName: await applicationSettings.get("serverName"),
-    mLogoObjectId: await applicationSettings.get("mLogoObjectId"),
-  };
+  return instanceService.getPublicInfo();
 });

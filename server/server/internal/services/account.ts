@@ -1,6 +1,8 @@
 import prisma from "../db/database";
 import type {
   OwnUserProfile,
+  OwnSessionDto,
+  OwnClientDto,
   PaginatedResult,
   AuditLogEntryDto,
 } from "./types";
@@ -81,25 +83,45 @@ class AccountService {
 
   /**
    * Get the authenticated user's active sessions.
+   * Returns minimized DTOs — raw session tokens and session data are
+   * never exposed through this service.
    */
-  async getOwnSessions(userId: string) {
-    return prisma.session.findMany({
+  async getOwnSessions(userId: string): Promise<OwnSessionDto[]> {
+    const sessions = await prisma.session.findMany({
       where: { userId },
       select: {
         token: true,
         expiresAt: true,
-        data: true,
       },
     });
+    return sessions.map((s) => ({
+      tokenHint: s.token.substring(0, 8),
+      expiresAt: s.expiresAt,
+    }));
   }
 
   /**
    * Get the authenticated user's registered clients.
+   * Returns minimized DTOs without sensitive fields.
    */
-  async getOwnClients(userId: string) {
-    return prisma.client.findMany({
+  async getOwnClients(userId: string): Promise<OwnClientDto[]> {
+    const clients = await prisma.client.findMany({
       where: { userId },
+      select: {
+        id: true,
+        name: true,
+        platform: true,
+        capabilities: true,
+        lastConnected: true,
+      },
     });
+    return clients.map((c) => ({
+      id: c.id,
+      name: c.name,
+      platform: c.platform,
+      capabilities: c.capabilities,
+      lastConnected: c.lastConnected,
+    }));
   }
 
   /**

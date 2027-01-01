@@ -19,6 +19,21 @@ class InstanceService {
       uptime: Math.floor((Date.now() - startedAt) / 1000),
     };
   }
+
+  /**
+   * Get public instance info (no auth required).
+   * Matches the shape of the existing GET /api/v1 endpoint.
+   */
+  async getPublicInfo() {
+    return {
+      appName: "Headwater",
+      version: systemConfig.getHeadwaterVersion(),
+      gitRef: `#${systemConfig.getGitRef()}`,
+      external: systemConfig.getExternalUrl(),
+      serverName: await applicationSettings.get("serverName"),
+      mLogoObjectId: await applicationSettings.get("mLogoObjectId"),
+    };
+  }
 }
 
 export const instanceService = new InstanceService();

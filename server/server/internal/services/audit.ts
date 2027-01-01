@@ -17,6 +17,7 @@ class AuditService {
     eventName?: string;
     userId?: string;
     success?: boolean;
+    includeUser?: boolean;
   }): Promise<PaginatedResult<AuditLogEntryDto>> {
     const page = Math.max(1, options.page ?? 1);
     const pageSize = Math.min(200, Math.max(1, options.pageSize ?? 50));
@@ -32,6 +33,8 @@ class AuditService {
       where.success = options.success;
     }
 
+    const includeUser = options.includeUser ?? false;
+
     const [total, entries] = await Promise.all([
       prisma.auditLogEntry.count({ where }),
       prisma.auditLogEntry.findMany({
@@ -39,19 +42,35 @@ class AuditService {
         orderBy: { createdAt: "desc" },
         skip: (page - 1) * pageSize,
         take: pageSize,
+        include: includeUser
+          ? {
+              user: { select: { id: true, username: true, displayName: true } },
+            }
+          : undefined,
       }),
     ]);
 
     return {
-      entries: entries.map((e) => ({
-        id: e.id,
-        eventName: e.eventName,
-        description: e.description,
-        metadata: e.metadata as Record<string, unknown> | undefined,
-        success: e.success,
-        createdAt: e.createdAt,
-        userId: e.userId ?? undefined,
-      })),
+      entries: entries.map((e) => {
+        const dto: AuditLogEntryDto = {
+          id: e.id,
+          eventName: e.eventName,
+          description: e.description,
+          metadata: e.metadata as Record<string, unknown> | undefined,
+          success: e.success,
+          createdAt: e.createdAt,
+          userId: e.userId ?? undefined,
+        };
+        if (includeUser) {
+          const withUser = e as typeof e & {
+            user: { id: string; username: string; displayName: string } | null;
+          };
+          if (withUser.user) {
+            dto.user = withUser.user;
+          }
+        }
+        return dto;
+      }),
       total,
       page,
       pageSize,

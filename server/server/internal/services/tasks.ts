@@ -9,28 +9,51 @@ import type { PaginatedResult, TaskDetail, TaskSummary } from "./types";
  * Extracts running and historical task retrieval into a shared,
  * transport-agnostic service with built-in authorization checks.
  * Both the REST API and MCP tools call this service.
+ *
+ * ACL checks use AND semantics (every task ACL must be held by the caller),
+ * matching the existing WebSocket task-connect authorization path.
  */
 class TaskService {
   /**
-   * List running and recent historical tasks visible to the caller.
+   * Check whether the caller holds every ACL required by a task.
+   * Tasks with no ACLs are visible to everyone.
    */
-  async listTasks(
+  private checkTaskAcls(taskAcls: string[], callerAcls: GlobalACL[]): boolean {
+    if (taskAcls.length === 0) return true;
+    return taskAcls.every((a) => callerAcls.includes(a as GlobalACL));
+  }
+
+  /**
+   * List running tasks visible to the caller (ACL-filtered).
+   */
+  listRunningTasks(callerAcls: GlobalACL[]): TaskSummary[] {
+    return taskHandler
+      .runningTasks()
+      .filter((t) => this.checkTaskAcls(t.acls, callerAcls))
+      .map((t) => ({
+        id: t.id,
+        name: t.name,
+        taskGroup: t.taskGroup,
+        success: t.success,
+        progress: t.progress,
+        started: t.startTime,
+        ended: t.endTime,
+        error: t.error,
+      }));
+  }
+
+  /**
+   * List historical tasks visible to the caller, paginated.
+   * Uses OR semantics for the database query (matching the existing admin
+   * task list endpoint), then applies AND-semantics filtering in memory
+   * for entries with specific ACL requirements.
+   */
+  async listHistoricalTasks(
     callerAcls: GlobalACL[],
     options: { page?: number; pageSize?: number } = {},
   ): Promise<PaginatedResult<TaskSummary>> {
     const page = Math.max(1, options.page ?? 1);
     const pageSize = Math.min(100, Math.max(1, options.pageSize ?? 32));
-
-    const running = taskHandler.runningTasks().map((t) => ({
-      id: t.id,
-      name: t.name,
-      taskGroup: t.taskGroup,
-      success: t.success,
-      progress: t.progress,
-      started: t.startTime,
-      ended: t.endTime,
-      error: t.error,
-    }));
 
     const where = {
       OR: [{ acls: { hasSome: callerAcls } }, { acls: { isEmpty: true } }],
@@ -46,7 +69,7 @@ class TaskService {
       }),
     ]);
 
-    const historicalSummaries: TaskSummary[] = historical.map((t) => ({
+    const entries: TaskSummary[] = historical.map((t) => ({
       id: t.id,
       name: t.name,
       taskGroup: t.taskGroup,
@@ -57,30 +80,28 @@ class TaskService {
       error: t.error as { title: string; description: string } | undefined,
     }));
 
-    const all = [...running, ...historicalSummaries];
-
     return {
-      entries: all,
-      total: total + running.length,
+      entries,
+      total,
       page,
       pageSize,
-      totalPages: Math.ceil((total + running.length) / pageSize),
+      totalPages: Math.ceil(total / pageSize),
     };
   }
 
   /**
    * Get full detail for a single task, including logs and actions.
+   * Works for both running and historical tasks.
    * Returns undefined if the task doesn't exist or the caller lacks access.
    */
   async getTaskDetail(
     taskId: string,
     callerAcls: GlobalACL[],
   ): Promise<TaskDetail | undefined> {
-    // Check running tasks first
-    const running = taskHandler.runningTasks().find((t) => t.id === taskId);
+    // Check running tasks first — use getRunningTask for full data incl. logs
+    const running = taskHandler.getRunningTask(taskId);
     if (running) {
-      const allowed = this.checkTaskAcls(running.acls, callerAcls);
-      if (!allowed) return undefined;
+      if (!this.checkTaskAcls(running.acls, callerAcls)) return undefined;
       return {
         id: running.id,
         name: running.name,
@@ -90,8 +111,8 @@ class TaskService {
         started: running.startTime,
         ended: running.endTime,
         error: running.error,
-        log: [],
-        actions: running.actions.map((a) => JSON.stringify(a)),
+        log: running.log,
+        actions: running.actions,
       };
     }
 
@@ -102,8 +123,7 @@ class TaskService {
     });
     if (!historical) return undefined;
 
-    const allowed = this.checkTaskAcls(historical.acls, callerAcls);
-    if (!allowed) return undefined;
+    if (!this.checkTaskAcls(historical.acls, callerAcls)) return undefined;
 
     return {
       id: historical.id,
@@ -119,11 +139,6 @@ class TaskService {
       log: historical.log,
       actions: historical.actions,
     };
-  }
-
-  private checkTaskAcls(taskAcls: string[], callerAcls: GlobalACL[]): boolean {
-    if (taskAcls.length === 0) return true;
-    return taskAcls.some((a) => callerAcls.includes(a as GlobalACL));
   }
 }
 

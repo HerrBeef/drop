@@ -56,6 +56,13 @@ describe("GET /api/v1/admin/mcp/presets", () => {
     });
   });
 
+  it("requires settings:update ACL", async () => {
+    await presetsHandler(makeEvent({}));
+    expect(mocks.allowSystemACL).toHaveBeenCalledWith(expect.anything(), [
+      "settings:update",
+    ]);
+  });
+
   it("returns all MCP token presets", async () => {
     const result = await presetsHandler(makeEvent({}));
     expect(Array.isArray(result)).toBe(true);
@@ -132,7 +139,9 @@ describe("POST /api/v1/admin/mcp/tokens", () => {
 
     expect(result).toHaveProperty("id");
     expect(result).toHaveProperty("token");
-    expect((result as { token: string }).token.startsWith("hw_mcp_")).toBe(true);
+    expect((result as { token: string }).token.startsWith("hw_mcp_")).toBe(
+      true,
+    );
     expect(result).toHaveProperty("expiresAt");
   });
 

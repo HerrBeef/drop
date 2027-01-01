@@ -53,6 +53,8 @@ export interface AuditLogEntryDto {
   success: boolean;
   createdAt: Date;
   userId?: string;
+  /** Included only when the caller requests user details (admin REST). */
+  user?: { id: string; username: string; displayName: string };
 }
 
 /** Sanitized configuration value — secrets are never included. */
@@ -70,4 +72,25 @@ export interface OwnUserProfile {
   email: string;
   admin: boolean;
   profilePictureObjectId: string;
+}
+
+/**
+ * Minimized session DTO. Never includes the raw session token or
+ * session data — only safe metadata for display/diagnostics.
+ */
+export interface OwnSessionDto {
+  /** Truncated token hint for identification (first 8 chars), not the full token. */
+  tokenHint: string;
+  expiresAt: Date;
+}
+
+/**
+ * Minimized client DTO. Excludes secrets and sensitive fields.
+ */
+export interface OwnClientDto {
+  id: string;
+  name: string;
+  platform: string;
+  capabilities: string[];
+  lastConnected: Date;
 }

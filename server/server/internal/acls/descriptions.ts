@@ -122,6 +122,7 @@ export const systemACLDescriptions: ObjectFromList<typeof systemACLs> = {
   "maintenance:read":
     "Read tasks and maintenance information, like updates available and cleanup.",
 
+  "settings:read": "Read system settings.",
   "settings:update": "Update system settings.",
 
   "audit:read": "Read the server audit log.",

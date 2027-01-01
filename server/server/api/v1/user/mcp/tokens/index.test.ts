@@ -136,7 +136,9 @@ describe("POST /api/v1/user/mcp/tokens", () => {
     );
 
     expect(result).toHaveProperty("token");
-    expect((result as { token: string }).token.startsWith("hw_mcp_")).toBe(true);
+    expect((result as { token: string }).token.startsWith("hw_mcp_")).toBe(
+      true,
+    );
     expect(mocks.aPITokenCreate).toHaveBeenCalledWith({
       data: expect.objectContaining({ userId: "user-1" }),
     });

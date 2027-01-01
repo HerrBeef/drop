@@ -118,6 +118,7 @@ export const systemACLs = [
 
   "maintenance:read",
 
+  "settings:read",
   "settings:update",
 
   "audit:read",

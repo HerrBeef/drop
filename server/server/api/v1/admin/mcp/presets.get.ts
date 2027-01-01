@@ -2,7 +2,7 @@ import aclManager from "~/server/internal/acls";
 import { MCP_TOKEN_PRESETS } from "~/server/internal/mcp/token";
 
 export default defineEventHandler(async (h3) => {
-  const allowed = await aclManager.allowSystemACL(h3, []);
+  const allowed = await aclManager.allowSystemACL(h3, ["settings:update"]);
   if (!allowed) throw createError({ statusCode: 403 });
 
   return Object.entries(MCP_TOKEN_PRESETS).map(([name, preset]) => ({

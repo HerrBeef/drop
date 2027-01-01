@@ -16,6 +16,10 @@ vi.mock("~/server/internal/db/database", () => ({
   },
 }));
 
+vi.mock("~/server/internal/audit", () => ({
+  default: { log: vi.fn(), logFromRequest: vi.fn() },
+}));
+
 const adminPrincipal: McpPrincipal = {
   profile: "admin",
   tokenMode: APITokenMode.System,
@@ -129,5 +133,66 @@ describe("McpToolRegistry", () => {
     await expect(
       registry.invoke(adminPrincipal, "nonexistent", {}),
     ).rejects.toThrow("Unknown MCP tool");
+  });
+
+  it("audits successful tool calls with sanitized metadata", async () => {
+    const auditModule = await import("~/server/internal/audit");
+    const auditLog = auditModule.default.log as ReturnType<typeof vi.fn>;
+    auditLog.mockClear();
+
+    const handler = vi.fn().mockResolvedValue({ result: 42 });
+    registry.register(makeTool({ handler }));
+    await registry.invoke(adminPrincipal, "test_tool", {});
+
+    expect(auditLog).toHaveBeenCalledWith(
+      "mcp:tool:call",
+      expect.objectContaining({
+        success: true,
+        metadata: expect.objectContaining({
+          principalType: "admin",
+          tokenId: "tok-admin",
+          tool: "test_tool",
+          outcome: "success",
+        }),
+      }),
+    );
+  });
+
+  it("audits denied tool calls", async () => {
+    const auditModule = await import("~/server/internal/audit");
+    const auditLog = auditModule.default.log as ReturnType<typeof vi.fn>;
+    auditLog.mockClear();
+
+    registry.register(makeTool({ profile: "admin" }));
+    await expect(
+      registry.invoke(userPrincipal, "test_tool", {}),
+    ).rejects.toThrow("Access denied");
+
+    expect(auditLog).toHaveBeenCalledWith(
+      "mcp:tool:denied",
+      expect.objectContaining({
+        success: false,
+        metadata: expect.objectContaining({
+          outcome: "denied",
+        }),
+      }),
+    );
+  });
+
+  it("never records raw input values in audit metadata", async () => {
+    const auditModule = await import("~/server/internal/audit");
+    const auditLog = auditModule.default.log as ReturnType<typeof vi.fn>;
+    auditLog.mockClear();
+
+    const handler = vi.fn().mockResolvedValue({ ok: true });
+    registry.register(makeTool({ handler }));
+    await registry.invoke(adminPrincipal, "test_tool", {
+      secret: "super-secret-value",
+    });
+
+    for (const call of auditLog.mock.calls) {
+      const metadataStr = JSON.stringify(call[1]?.metadata ?? {});
+      expect(metadataStr).not.toContain("super-secret-value");
+    }
   });
 });
